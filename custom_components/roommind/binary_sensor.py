@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import typing as ha_typing
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -15,6 +17,12 @@ from .utils.area_utils import assign_area_once, rooms_with_area
 
 # Coordinator entities: updates come from the coordinator, commands need no limit
 PARALLEL_UPDATES = 0
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.typing import UndefinedType
+
+# HA 2026.12 renamed the sentinel to Undefined and logs a warning for the old UNDEFINED
+_UNDEFINED = getattr(ha_typing, "Undefined", None) or ha_typing.UNDEFINED
 
 
 def _create_room_binary_sensors(
@@ -96,7 +104,7 @@ class RoomMindAirQualitySensor(CoordinatorEntity, BinarySensorEntity):
         # HA caches the name; built on every write so a renamed room shows without a restart
         platform_data = getattr(self, "platform_data", None)
         if platform_data is None:
-            return UNDEFINED
+            return _UNDEFINED
         return self._name_internal(None, platform_data.platform_translations)
 
     def _live(self) -> dict:

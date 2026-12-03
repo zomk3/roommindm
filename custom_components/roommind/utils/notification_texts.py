@@ -74,6 +74,27 @@ _TEXTS: dict[str, dict[str, tuple[str, str]]] = {
             "freddo della parete",
         ),
     },
+    "mold_risk_critical": {
+        "en": (
+            "RoomMind: critical mold risk",
+            "Mold risk in {room}: {humidity}% humidity in the room, about {surface}% at the coldest spot of the wall",
+        ),
+        "de": (
+            "RoomMind: Kritische Schimmelgefahr",
+            "Schimmelgefahr in {room}: {humidity} % Luftfeuchte im Raum, etwa {surface} % an der kältesten "
+            "Stelle der Wand",
+        ),
+        "fr": (
+            "RoomMind : risque de moisissure critique",
+            "Risque de moisissure dans {room} : {humidity} % d'humidité dans la pièce, environ {surface} % "
+            "à l'endroit le plus froid du mur",
+        ),
+        "it": (
+            "RoomMind: rischio muffa critico",
+            "Rischio muffa in {room}: {humidity}% di umidità nella stanza, circa {surface}% nel punto più "
+            "freddo della parete",
+        ),
+    },
     "mold_prevention": {
         "en": (
             "RoomMind: mold prevention",

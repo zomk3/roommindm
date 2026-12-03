@@ -15,6 +15,7 @@ from ..const import (
     DEFAULT_MOLD_HUMIDITY_THRESHOLD,
     DEFAULT_MOLD_SUSTAINED_MINUTES,
     MOLD_HYSTERESIS,
+    MOLD_NOTIFY_REMIND_HOURS,
     MOLD_PREVENTION_RELEASE_MINUTES,
     MOLD_RISK_CRITICAL,
     MOLD_RISK_OK,
@@ -30,6 +31,8 @@ from ..utils.notification_utils import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+_SEVERITY = {MOLD_RISK_OK: 0, MOLD_RISK_WARNING: 1, MOLD_RISK_CRITICAL: 2}
 
 
 def room_mold_settings(room: dict, settings: dict) -> dict:
@@ -67,6 +70,23 @@ class MoldManager:
         self._clear_since: dict[str, float] = {}
         self._throttler = NotificationThrottler()
 
+    @property
+    def dirty(self) -> bool:
+        """The notification state changed and wants saving."""
+        return self._throttler.dirty
+
+    @dirty.setter
+    def dirty(self, value: bool) -> None:
+        self._throttler.dirty = value
+
+    def get_state(self) -> dict[str, dict]:
+        """Return the notification state to persist (last message, running episode per key)."""
+        return self._throttler.get_state()
+
+    def load_state(self, data: dict) -> None:
+        """Restore the notification state; a restart during a risk must not notify again (#592)."""
+        self._throttler.load_state(data)
+
     async def evaluate(
         self,
         area_id: str,
@@ -99,10 +119,10 @@ class MoldManager:
             # Switched off (globally or for this room): drop a running risk
             # timer and its notifications so they don't outlive the setting.
             if area_id in self._risk_since or self._prevention_active.get(area_id):
-                self.remove_room(area_id)
                 dismiss_mold_notification(self.hass, area_id, "risk")
                 if not prevention_dismissed:
                     dismiss_mold_notification(self.hass, area_id, "prevention")
+            self.remove_room(area_id)
             return result
 
         if current_humidity is None or current_temp is None:
@@ -149,14 +169,19 @@ class MoldManager:
                     )
                     * 60
                 )
+                # One message per risk, again when it turns critical or after a day (#592)
+                severity = _SEVERITY.get(risk_level, 0)
                 if self._throttler.should_send(
                     f"detect_{area_id}",
                     cooldown,
+                    now,
+                    severity=severity,
+                    remind_after=max(cooldown, MOLD_NOTIFY_REMIND_HOURS * 3600),
                 ):
                     targets = settings.get("mold_notification_targets", [])
                     title, message = notification_text(
                         self.hass,
-                        "mold_risk",
+                        "mold_risk_critical" if severity == 2 else "mold_risk",
                         room=area_name,
                         humidity=f"{current_humidity:.0f}",
                         surface=f"{surface_rh:.0f}",
@@ -170,14 +195,13 @@ class MoldManager:
                         title=title,
                         tag_suffix="risk",
                     )
-                    self._throttler.record_sent(f"detect_{area_id}")
+                    self._throttler.record_sent(f"detect_{area_id}", now, severity)
 
         else:
             # Risk cleared -- use hysteresis for deactivation
             if surface_rh is not None and surface_rh < (MOLD_SURFACE_RH_WARNING - MOLD_HYSTERESIS):
                 self._risk_since.pop(area_id, None)
-                self._throttler.clear(f"detect_{area_id}")
-                self._throttler.clear(f"prevent_{area_id}")
+                self._throttler.end_episode(f"detect_{area_id}")
 
         await self._apply_prevention(
             result,
@@ -222,6 +246,8 @@ class MoldManager:
         else:
             self._clear_since.pop(area_id, None)
         if not wanted:
+            # Also after a restart, when the boost ended while HA was down
+            self._throttler.end_episode(f"prevent_{area_id}")
             if was_active:
                 self._prevention_active[area_id] = False
                 self._clear_since.pop(area_id, None)
@@ -235,11 +261,14 @@ class MoldManager:
         if was_active:
             return
         self._prevention_active[area_id] = True
+        now = time.time()
+        cooldown = settings.get("mold_notification_cooldown", DEFAULT_MOLD_COOLDOWN_MINUTES) * 60
         if (
             settings.get("mold_prevention_notify_enabled")
             and settings.get("mold_notifications_enabled", True)
             and celsius_delta_to_ha_fn is not None
             and ha_temp_unit_str_fn is not None
+            and self._throttler.should_send(f"prevent_{area_id}", cooldown, now)
         ):
             title, message = notification_text(
                 self.hass,
@@ -256,7 +285,13 @@ class MoldManager:
                 title=title,
                 tag_suffix="prevention",
             )
-            self._throttler.record_sent(f"prevent_{area_id}")
+            self._throttler.record_sent(f"prevent_{area_id}", now)
+
+    def prune(self, area_ids: set[str]) -> None:
+        """Drop the notification state of rooms no longer stored (deleted while HA was down)."""
+        for key in self._throttler.keys():
+            if key.partition("_")[2] not in area_ids:
+                self._throttler.clear(key)
 
     def remove_room(self, area_id: str) -> None:
         """Clean up state for a removed room."""

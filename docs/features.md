@@ -10,7 +10,7 @@ Per-room thermal model (Extended Kalman Filter) that learns your home's heating/
 
 ### Pre-heating and pre-cooling
 
-Before a warmer schedule block the room starts heating early enough to be warm when the block begins; rooms with an AC likewise start cooling before a cooler block. The lead is limited by the `Priority` slider in the settings and can be switched off per room ("Pre-heat before schedule blocks"). The room page and the room card show a running pre-heat with its target and start.
+Before a warmer schedule block the room starts heating early enough to be warm when the block begins; rooms with an AC likewise start cooling before a cooler block. The lead is limited by the `Priority` slider in the settings and can be switched off per room ("Pre-heat before schedule blocks"). A schedule block can switch it on or off or limit its lead, in the schedule editor or with `preheat` in its data, see [Per schedule block](control-and-devices.md#per-schedule-block). The room page and the room card show a running pre-heat with its target and start.
 
 ### Radiator afterglow
 
@@ -46,7 +46,7 @@ Boost, eco, or custom temperature with configurable duration and instant UI feed
 
 ### Changes made on the device
 
-Per room, optional (in the schedule settings). A temperature set on the TRV dial or the AC remote becomes the room target for the room's override duration (by default until the next schedule change), instead of being replaced by RoomMind. Needs devices that report their setpoint to Home Assistant; leave it off for devices that run their own schedule or are changed by automations, since RoomMind cannot tell those changes from a hand on the dial.
+Per room, optional (in the schedule settings). A temperature set on the TRV dial or the AC remote becomes the room target for the room's override duration (by default until the next schedule change), instead of being replaced by RoomMind. A device's lowest or highest setting is not taken over (some devices jump there by themselves). Needs devices that report their setpoint to Home Assistant; leave it off for devices that run their own schedule or are changed by automations, since RoomMind cannot tell those changes from a hand on the dial.
 
 ### Presence
 
