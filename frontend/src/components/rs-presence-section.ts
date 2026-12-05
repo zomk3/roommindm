@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import type { HomeAssistant, PresenceAwayAction } from "../types";
+import type { EffectiveMap, HomeAssistant, PresenceAwayAction } from "../types";
+import { provenanceHint } from "../utils/provenance";
 import { localize } from "../utils/localize";
 import { tokens } from "../styles/tokens";
 import { formStyles } from "../styles/form-styles";
@@ -16,6 +17,8 @@ export class RsPresenceSection extends LitElement {
   @property({ type: Boolean }) public presenceEnabled = false;
   @property({ attribute: false }) public presencePersons: string[] = [];
   @property({ attribute: false }) public selectedPresencePersons: string[] = [];
+  /** Effective settings of the room with their source (rooms/list). */
+  @property({ attribute: false }) public effective?: EffectiveMap;
   @property({ type: Boolean }) public ignorePresence = false;
   @property({ type: Boolean }) public editing = false;
   /** Global presence_away_action: eco, devices off, or the room's away level. */
@@ -146,7 +149,7 @@ export class RsPresenceSection extends LitElement {
         ${
           selected.length
             ? selected.map((pid) => this._renderAssigned(pid))
-            : html`<p class="note">${localize(this._allCountKey(), l)}</p>`
+            : html`<p class="note">${localize(this._allCountKey(), l)} ${this._inheritedHint()}</p>`
         }
         ${
           others.length
@@ -173,6 +176,12 @@ export class RsPresenceSection extends LitElement {
         }
       </div>
     </div>`;
+  }
+
+  /** "Inherited from settings: <names>" while the room has no persons of its own. */
+  private _inheritedHint(): string {
+    const names = this.presencePersons.map((pid) => this._name(pid)).join(", ");
+    return names ? provenanceHint(this.effective, "presence_persons", names, this.language) : "";
   }
 
   private _allCountKey() {

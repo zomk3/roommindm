@@ -1203,5 +1203,8 @@
   "compressor.section_more": "Más",
   "compressor.setpoints": "Fijar consignas",
   "compressor.setpoints_hint": "El termostato recibe una consigna fija al calentar y al apagarse, p. ej. la temperatura de impulsión de una caldera. Desactivado: solo se cambia el modo.",
-  "vacation.section_during": "Durante las vacaciones"
+  "vacation.section_during": "Durante las vacaciones",
+  "provenance.global": "Heredado de los ajustes: {value}",
+  "provenance.default": "Predeterminado: {value}",
+  "provenance.eco": "Sigue eco: {value}"
 }

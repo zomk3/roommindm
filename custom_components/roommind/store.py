@@ -33,6 +33,7 @@ from .utils.device_utils import (
     legacy_to_devices,
     migrate_heat_pump_devices,
 )
+from .utils.settings_resolver import default_preheat_max_minutes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -88,9 +89,16 @@ def _migrate_override_fields(room: dict) -> dict:
     return room
 
 
+def _migrate_mold_intensity(room: dict) -> None:
+    """Inherit is ``None`` on room level; older versions stored ``""``."""
+    if room.get("mold_prevention_intensity") == "":
+        room["mold_prevention_intensity"] = None
+
+
 def _migrate_room(room: dict) -> dict:
     """Apply all read-time migrations (safety net)."""
     _migrate_room_temps(room)
+    _migrate_mold_intensity(room)
     _migrate_override_fields(room)
     migrate_heat_pump_devices(room.get("devices", []))
     ensure_room_has_devices(room)
@@ -353,10 +361,12 @@ class RoomMindStore:
             "dehumidifier_switch": config.get("dehumidifier_switch", ""),
             "preheat_max_minutes": config.get(
                 "preheat_max_minutes",
-                720
-                if get_room_heating_system_type(config.get("devices", [])) == "underfloor"
-                or config.get("heating_system_type") == "underfloor"
-                else 60,
+                default_preheat_max_minutes(
+                    "underfloor"
+                    if get_room_heating_system_type(config.get("devices", [])) == "underfloor"
+                    or config.get("heating_system_type") == "underfloor"
+                    else None
+                ),
             ),
             "occupancy_sensors": config.get("occupancy_sensors", []),
             "occupancy_eco_enabled": config.get("occupancy_eco_enabled", False),
@@ -428,7 +438,7 @@ class RoomMindStore:
             "override_duration_mode": config.get("override_duration_mode", OVERRIDE_DURATION_SCHEDULE),
             "override_duration_minutes": config.get("override_duration_minutes", DEFAULT_OVERRIDE_DURATION_MINUTES),
             "mold_enabled": config.get("mold_enabled", True),
-            "mold_prevention_intensity": config.get("mold_prevention_intensity", ""),
+            "mold_prevention_intensity": config.get("mold_prevention_intensity"),
         }
         _single_temps_to_cool_side(room, config, room["climate_mode"])
         # Directional device sync for new rooms (truthiness check, not just presence)

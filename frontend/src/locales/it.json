@@ -1506,5 +1506,8 @@
   "compressor.section_more": "Altro",
   "compressor.setpoints": "Imporre i setpoint",
   "compressor.setpoints_hint": "Il termostato riceve un setpoint fisso in riscaldamento e allo spegnimento, ad es. la temperatura di mandata di una caldaia. Disattivato: viene cambiata solo la modalità.",
-  "vacation.section_during": "Durante le vacanze"
+  "vacation.section_during": "Durante le vacanze",
+  "provenance.global": "Ereditato dalle impostazioni: {value}",
+  "provenance.default": "Predefinito: {value}",
+  "provenance.eco": "Segue eco: {value}"
 }

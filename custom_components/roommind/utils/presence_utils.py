@@ -8,6 +8,7 @@ from homeassistant.core import State
 from homeassistant.helpers import entity_registry as er
 
 from ..const import DEFAULT_OCCUPANCY_ECO_DELAY_MINUTES
+from .settings_resolver import effective
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -32,8 +33,7 @@ def presence_state(hass: HomeAssistant, room: dict, settings: dict) -> str:
     if not global_persons:
         return PRESENCE_UNKNOWN
 
-    room_persons = room.get("presence_persons", [])
-    persons = room_persons if room_persons else global_persons
+    persons = effective(room, settings, "presence_persons").value
 
     evaluated = 0
     unknown = False

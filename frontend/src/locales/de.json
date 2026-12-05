@@ -1506,5 +1506,8 @@
   "compressor.section_more": "Weiteres",
   "compressor.setpoints": "Sollwerte vorgeben",
   "compressor.setpoints_hint": "Der Thermostat bekommt beim Heizen und beim Ausschalten einen festen Sollwert, z. B. die Vorlauftemperatur eines Kessels. Aus: nur der Modus wird geschaltet.",
-  "vacation.section_during": "Während des Urlaubs"
+  "vacation.section_during": "Während des Urlaubs",
+  "provenance.global": "Geerbt aus den Einstellungen: {value}",
+  "provenance.default": "Standard: {value}",
+  "provenance.eco": "Folgt Eco: {value}"
 }

@@ -93,6 +93,7 @@ from .utils.schedule_utils import (
     override_until_for_room,
     room_has_schedule,
 )
+from .utils.settings_resolver import effective_all
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -491,6 +492,7 @@ async def websocket_list_rooms(
     result = {}
     for area_id, room_config in rooms.items():
         room_data = dict(room_config)
+        room_data["effective"] = effective_all(room_config, settings)
         schedule_id = room_config.get("roommind_schedule_id", "")
         room_data["roommind_schedule"] = summaries.get(schedule_id)
         room_data["roommind_schedule_missing"] = bool(schedule_id and schedule_id not in reusable_schedules)
@@ -784,7 +786,7 @@ async def websocket_list_rooms(
             vol.Coerce(int), vol.Range(min=MIN_OVERRIDE_DURATION_MINUTES, max=MAX_OVERRIDE_DURATION_MINUTES)
         ),
         vol.Optional("mold_enabled"): bool,
-        vol.Optional("mold_prevention_intensity"): vol.In(["", "light", "medium", "strong"]),
+        vol.Optional("mold_prevention_intensity"): vol.In([None, "", "light", "medium", "strong"]),
     }
 )
 @websocket_api.async_response
@@ -828,6 +830,8 @@ async def websocket_save_room(
                 entities=", ".join(foreign),
             )
             return
+    if config.get("mold_prevention_intensity") == "":
+        config["mold_prevention_intensity"] = None  # "" is the legacy spelling of inherit
     merged = {**(store.get_room(area_id) or {}), **config}
     if merged.get("dehumidifier_lower_bound", 50) >= merged.get("dehumidifier_upper_bound", 60):
         _send_error(

@@ -1503,5 +1503,8 @@
   "compressor.section_more": "More",
   "compressor.setpoints": "Set setpoints",
   "compressor.setpoints_hint": "The thermostat gets a fixed setpoint when heating and when switched off, e.g. a boiler's flow temperature. Off: only the mode is switched.",
-  "vacation.section_during": "While you are away"
+  "vacation.section_during": "While you are away",
+  "provenance.global": "Inherited from settings: {value}",
+  "provenance.default": "Default: {value}",
+  "provenance.eco": "Follows eco: {value}"
 }

@@ -18,6 +18,7 @@ from ..const import (
     RADIATOR_LOOKAHEAD_TAUS,
     SLOW_SYSTEM_START_PENALTY,
 )
+from ..utils.settings_resolver import preheat_max_minutes_for
 from .residual_heat import advance_rebound, compute_residual_heat, get_min_run_blocks, mean_rebound, residual_tau
 from .thermal_model import RCModel
 
@@ -61,7 +62,7 @@ def room_preheat_blocks(comfort_weight: float, room: dict, system: str, *, enabl
     """
     if not (room.get("preheat_enabled", True) if enabled is None else enabled):
         return 0
-    maximum = room.get("preheat_max_minutes", 720 if system == "underfloor" else 60)
+    maximum = preheat_max_minutes_for(room, system)
     ceiling = max(0, int(maximum / 5))
     slider = preheat_max_blocks(comfort_weight)
     return min(ceiling, slider) if slider is not None else ceiling

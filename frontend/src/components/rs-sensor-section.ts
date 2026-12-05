@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { HomeAssistant, HassArea, RoomFanMode, RoomLiveData } from "../types";
+import type { EffectiveMap, HomeAssistant, HassArea, RoomFanMode, RoomLiveData } from "../types";
+import { effectiveValue, provenanceHint } from "../utils/provenance";
 import { getEntitiesForArea } from "../utils/room-state";
 import { localize, type TranslationKey } from "../utils/localize";
 import { openEntityInfo } from "../utils/events";
@@ -135,7 +136,10 @@ export class RsSensorSection extends LitElement {
   @property({ type: String }) public moldPreventionIntensityGlobal = "medium";
   @property({ type: Boolean }) public moldEnabled = true;
   /** Room override of the prevention intensity, "" = global. */
-  @property({ type: String }) public moldPreventionIntensity = "";
+  /** null: the room follows the global intensity. */
+  @property({ attribute: false }) public moldPreventionIntensity: string | null = null;
+  /** Effective settings of the room with their source (rooms/list). */
+  @property({ attribute: false }) public effective?: EffectiveMap;
   @property({ type: Boolean }) public editing = false;
   /** Outdoor area: only temperature and humidity, nothing that controls. */
   @property({ type: Boolean }) public outdoor = false;
@@ -729,6 +733,15 @@ export class RsSensorSection extends LitElement {
         @value-changed=${(e: CustomEvent<{ value: number }>) =>
           this._fireSensorChanged("preheat_max_minutes", e.detail.value)}
       ></rs-number-field>
+      ${(() => {
+        const hint = provenanceHint(
+          this.effective,
+          "preheat_max_minutes",
+          `${effectiveValue(this.effective, "preheat_max_minutes", this.preheatMaxMinutes)} min`,
+          l,
+        );
+        return hint ? html`<p class="note">${hint}</p>` : nothing;
+      })()}
     </section>`;
   }
 
@@ -1120,7 +1133,7 @@ export class RsSensorSection extends LitElement {
                 .options=${options}
                 .value=${this.moldPreventionIntensity || "global"}
                 @value-changed=${(e: CustomEvent<{ value: string }>) => {
-                  const v = e.detail.value === "global" ? "" : e.detail.value;
+                  const v = e.detail.value === "global" ? null : e.detail.value;
                   if (e.detail.value && v !== this.moldPreventionIntensity)
                     this._fireSensorChanged("mold_prevention_intensity", v);
                 }}

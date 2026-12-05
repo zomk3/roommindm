@@ -161,6 +161,13 @@ Reihenfolge nach Nutzen und Risiko. „Upstream“ heißt: Der Code stammt aus `
   - Frontend-Logik, die Vererbung heute selbst nachrechnet, wird auf `effective` umgestellt und entfernt.
   - Das Feld ist additiv. Ältere Karten-Bundles ignorieren es.
   - Tests: Snapshot von `effective` je Quelle; im Frontend ein Test pro Anzeige „geerbt“.
+- **Umgesetzt:** `utils/settings_resolver.py` mit `effective()` und `effective_all()`. `rooms/list` liefert `effective` je Raum.
+  - Schlüssel: `mold_prevention_intensity`, `presence_persons`, `preheat_enabled`, `preheat_max_minutes`, `override_duration_mode`, `override_duration_minutes`, `away_heat`, `away_cool`.
+  - Quellen: `room`, `global`, `default`. Für die Abwesenheitstemperaturen zusätzlich `eco`. `block` fehlt noch, Zeitplanblöcke sind nicht angebunden.
+  - `""` bei `mold_prevention_intensity` wird beim Lesen zu `null`. Das WS-Schema nimmt beides an.
+  - Der Resolver ersetzt die Auflösung in `room_mold_settings`, `presence_state`, `room_preheat_blocks` und `override_until_for_room`. Der Preheat-Default 60/720 steht in `const.py`.
+  - `away_target_temps` bleibt unverändert, weil es zwischen „nicht gesetzt“ und eco unterscheidet.
+  - UI: Hinweis „Geerbt aus den Einstellungen“, „Standard“ oder „Folgt Eco“ bei Vorheizen, Personen, Override-Dauer und Abwesenheitstemperatur. Die Schimmel-Auswahl zeigt den globalen Wert in der Option.
 
 ### M5 Vorheizen konsolidieren (B6) · Fork · Aufwand S · nach dem Merge von #565
 

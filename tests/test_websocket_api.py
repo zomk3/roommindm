@@ -2542,6 +2542,7 @@ def test_save_room_mold_prevention_intensity_rejects_unknown():
 
     schema = websocket_save_room._ws_schema
     schema({"id": 1, "type": "roommind/rooms/save", "area_id": "x", "mold_prevention_intensity": ""})
+    schema({"id": 1, "type": "roommind/rooms/save", "area_id": "x", "mold_prevention_intensity": None})
     with pytest.raises(vol.Invalid):
         schema({"id": 1, "type": "roommind/rooms/save", "area_id": "x", "mold_prevention_intensity": "max"})
 
@@ -4801,3 +4802,37 @@ async def test_save_settings_removes_persons_from_rooms(ws_hass, store, connecti
     assert store.get_room("r2")["presence_persons"] == []
     assert store.get_room("r3")["presence_persons"] == []
     assert store.get_settings()["presence_persons"] == ["person.a"]
+
+
+@pytest.mark.asyncio
+async def test_save_room_mold_intensity_empty_string_stored_as_none(ws_hass, store, connection):
+    """The legacy "" for inherit is stored as None."""
+    await store.async_load()
+
+    await _save_room(
+        ws_hass,
+        connection,
+        {"id": 10, "type": "roommind/rooms/save", "area_id": "bedroom", "mold_prevention_intensity": ""},
+    )
+
+    assert store.get_room("bedroom")["mold_prevention_intensity"] is None
+
+
+@pytest.mark.asyncio
+async def test_list_rooms_contains_effective_values_with_source(ws_hass, store, connection):
+    """rooms/list carries effective values per room with their source."""
+    await store.async_load()
+    await store.async_save_settings({"mold_prevention_intensity": "strong"})
+    await _save_room(
+        ws_hass,
+        connection,
+        {"id": 10, "type": "roommind/rooms/save", "area_id": "bedroom", "preheat_max_minutes": 30},
+    )
+
+    await _list_rooms(ws_hass, connection, {"id": 11, "type": "roommind/rooms/list"})
+
+    eff = connection.send_result.call_args[0][1]["rooms"]["bedroom"]["effective"]
+    assert eff["mold_prevention_intensity"] == {"value": "strong", "source": "global"}
+    assert eff["preheat_max_minutes"] == {"value": 30, "source": "room"}
+    assert eff["away_heat"]["source"] == "eco"
+    assert eff["presence_persons"] == {"value": [], "source": "default"}

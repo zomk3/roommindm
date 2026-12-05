@@ -15,6 +15,7 @@ import type {
   PresenceAwayAction,
   OverrideDurationMode,
 } from "../types";
+import { effectiveValue, provenanceHint } from "../utils/provenance";
 import "./room-detail/rs-room-hero";
 import "./rs-schedule-settings";
 import type { ScheduleCardPart } from "./rs-schedule-settings";
@@ -110,7 +111,13 @@ const ROOM_FIELDS: [string, RoomFieldSync][] = [
     "dehumidifier_power_sensor",
     plain("_dehumidifierPowerSensor", (c) => c?.dehumidifier_power_sensor ?? ""),
   ],
-  ["preheat_max_minutes", plain("_preheatMaxMinutes", (c) => c?.preheat_max_minutes ?? 60)],
+  [
+    "preheat_max_minutes",
+    plain(
+      "_preheatMaxMinutes",
+      (c) => c?.preheat_max_minutes ?? effectiveValue(c?.effective, "preheat_max_minutes", 60),
+    ),
+  ],
   ["dehumidifier_entity", plain("_dehumidifierEntity", (c) => c?.dehumidifier_entity ?? "")],
   ["dehumidifier_enabled", plain("_dehumidifierEnabled", (c) => c?.dehumidifier_enabled ?? false)],
   [
@@ -162,7 +169,7 @@ const ROOM_FIELDS: [string, RoomFieldSync][] = [
   ["mold_enabled", plain("_moldEnabled", (c) => c?.mold_enabled ?? true)],
   [
     "mold_prevention_intensity",
-    plain("_moldPreventionIntensity", (c) => c?.mold_prevention_intensity ?? ""),
+    plain("_moldPreventionIntensity", (c) => c?.mold_prevention_intensity || null),
   ],
   [
     "override_duration_mode",
@@ -170,7 +177,12 @@ const ROOM_FIELDS: [string, RoomFieldSync][] = [
   ],
   [
     "override_duration_minutes",
-    plain("_overrideDurationMinutes", (c) => c?.override_duration_minutes ?? 120),
+    plain(
+      "_overrideDurationMinutes",
+      (c) =>
+        c?.override_duration_minutes ??
+        effectiveValue(c?.effective, "override_duration_minutes", 120),
+    ),
   ],
   [
     "follow_device_setpoint",
@@ -340,7 +352,7 @@ export class RsRoomDetail extends LitElement {
   @state() private _roomFanMode: RoomFanMode = "both";
   @state() private _acDryEnabled = true;
   @state() private _moldEnabled = true;
-  @state() private _moldPreventionIntensity = "";
+  @state() private _moldPreventionIntensity: string | null = null;
   @state() private _selectedWindowSensors: Set<string> = new Set();
   @state() private _windowOpenDelay = 0;
   @state() private _windowCloseDelay = 0;
@@ -763,6 +775,7 @@ export class RsRoomDetail extends LitElement {
           .followDeviceSetpoint=${this._followDeviceSetpoint}
           .overrideDurationMode=${this._overrideDurationMode}
           .overrideDurationMinutes=${this._overrideDurationMinutes}
+          .effective=${this.config?.effective}
           .priceShift=${this._priceShift}
           .priceConfigured=${this.priceConfigured}
           .preheatSides=${this._preheatSides()}
@@ -812,6 +825,7 @@ export class RsRoomDetail extends LitElement {
                 .presenceEnabled=${this.presenceEnabled}
                 .presencePersons=${this.presencePersons}
                 .selectedPresencePersons=${this._selectedPresencePersons}
+                .effective=${this.config?.effective}
                 .ignorePresence=${this._ignorePresence}
                 .awayAction=${this.presenceAwayAction}
                 .editing=${false}
@@ -931,6 +945,7 @@ export class RsRoomDetail extends LitElement {
         .moldPreventionIntensityGlobal=${this.moldPreventionIntensityGlobal}
         .moldEnabled=${this._moldEnabled}
         .moldPreventionIntensity=${this._moldPreventionIntensity}
+        .effective=${this.config?.effective}
         .live=${this.config?.live}
         .windowSensors=${this._selectedWindowSensors}
         .windowOpenDelay=${this._windowOpenDelay}
@@ -1094,11 +1109,22 @@ export class RsRoomDetail extends LitElement {
         >
           <rs-field
             .label=${localize("schedule.manual_duration_label", lang)}
-            .hint=${
+            .hint=${[
               this._overrideDurationMode === "schedule" && this._schedules.length === 0
                 ? `${localize("schedule.manual_hint", lang)} ${localize("schedule.manual_no_schedule", lang)}`
-                : localize("schedule.manual_hint", lang)
-            }
+                : localize("schedule.manual_hint", lang),
+              provenanceHint(
+                this.config?.effective,
+                "override_duration_mode",
+                localize(
+                  `schedule.manual_duration_${effectiveValue(this.config?.effective, "override_duration_mode", "schedule")}` as TranslationKey,
+                  lang,
+                ),
+                lang,
+              ),
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
             <rs-segmented
               wrap
@@ -1207,6 +1233,7 @@ export class RsRoomDetail extends LitElement {
             .moldPreventionIntensityGlobal=${this.moldPreventionIntensityGlobal}
             .moldEnabled=${this._moldEnabled}
             .moldPreventionIntensity=${this._moldPreventionIntensity}
+            .effective=${this.config?.effective}
             .live=${this.config?.live}
             .windowSensors=${this._selectedWindowSensors}
             .windowOpenDelay=${this._windowOpenDelay}
@@ -1241,6 +1268,7 @@ export class RsRoomDetail extends LitElement {
             .presenceEnabled=${this.presenceEnabled}
             .presencePersons=${this.presencePersons}
             .selectedPresencePersons=${this._selectedPresencePersons}
+            .effective=${this.config?.effective}
             .ignorePresence=${this._ignorePresence}
             .awayAction=${this.presenceAwayAction}
             .editing=${true}
@@ -1605,7 +1633,7 @@ export class RsRoomDetail extends LitElement {
     } else if (key === "mold_enabled") {
       this._moldEnabled = value as boolean;
     } else if (key === "mold_prevention_intensity") {
-      this._moldPreventionIntensity = value as string;
+      this._moldPreventionIntensity = value as string | null;
     }
     this._autoSave();
   }

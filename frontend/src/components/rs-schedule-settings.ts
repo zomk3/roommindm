@@ -6,8 +6,10 @@ import type {
   OverrideDurationMode,
   ScheduleTempWarning,
   PresenceAwayAction,
+  EffectiveMap,
 } from "../types";
 import { localize } from "../utils/localize";
+import { effectiveValue, provenanceHint } from "../utils/provenance";
 import {
   formatTempLocale,
   tempUnit,
@@ -98,6 +100,8 @@ export class RsScheduleSettings extends RsScheduleBase {
   /** Away levels (presence_away_action "away"); null = eco. */
   @property({ attribute: false }) public awayHeat: number | null = null;
   @property({ attribute: false }) public awayCool: number | null = null;
+  /** Effective settings of the room with their source (rooms/list). */
+  @property({ attribute: false }) public effective?: EffectiveMap;
   /** Presence detection applies to this room (on globally, persons to watch, not ignored). */
   @property({ type: Boolean }) public presenceActive = false;
   /** An empty room drops to eco (occupancy eco with sensors). */
@@ -287,13 +291,21 @@ export class RsScheduleSettings extends RsScheduleBase {
               chevron
               icon="mdi:home-export-outline"
               .heading=${localize("override.away", l)}
-              .secondary=${localize(
-                this.presenceActive
-                  ? "detail.schedule.away_sub"
-                  : "detail.schedule.away_sub_inactive",
-                l,
+              .secondary=${[
+                localize(
+                  this.presenceActive
+                    ? "detail.schedule.away_sub"
+                    : "detail.schedule.away_sub_inactive",
+                  l,
+                ),
+                this._awayHint(l),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              .value=${band(
+                this.awayHeat ?? effectiveValue(this.effective, "away_heat", this.ecoHeat),
+                this.awayCool ?? effectiveValue(this.effective, "away_cool", this.ecoCool),
               )}
-              .value=${band(this.awayHeat ?? this.ecoHeat, this.awayCool ?? this.ecoCool)}
               @row-click=${open("temperatures")}
             ></rs-list-row>`
           : nothing
@@ -391,6 +403,19 @@ export class RsScheduleSettings extends RsScheduleBase {
   }
 
   /** When eco applies in this room: schedule off, nobody home, room empty, else only by choice. */
+  /** "Follows eco: ..." while no away temperature of the room is set. */
+  private _awayHint(l: string): string {
+    const heat = this.effective?.away_heat;
+    const cool = this.effective?.away_cool;
+    if (heat?.source !== "eco" || cool?.source !== "eco") return "";
+    return provenanceHint(
+      this.effective,
+      "away_heat",
+      `${formatNumber(Number(heat.value), { language: l })} – ${formatNumber(Number(cool.value), { language: l })}`,
+      l,
+    );
+  }
+
   private _ecoSub(): string {
     const l = this.hass.language;
     const when: string[] = [];

@@ -1506,5 +1506,8 @@
   "compressor.section_more": "Plus",
   "compressor.setpoints": "Imposer les consignes",
   "compressor.setpoints_hint": "Le thermostat reçoit une consigne fixe en chauffe et à l'arrêt, par ex. la température de départ d'une chaudière. Désactivé : seul le mode est changé.",
-  "vacation.section_during": "Pendant les vacances"
+  "vacation.section_during": "Pendant les vacances",
+  "provenance.global": "Hérité des réglages : {value}",
+  "provenance.default": "Par défaut : {value}",
+  "provenance.eco": "Suit éco : {value}"
 }

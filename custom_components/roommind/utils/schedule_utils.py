@@ -37,6 +37,7 @@ from ..const import (
     presence_override_mode,
 )
 from .price_utils import PriceSignal, apply_price_shift
+from .settings_resolver import effective
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -592,12 +593,12 @@ def override_until_for_room(hass: HomeAssistant, room: dict, now: float | None =
     Default is the active schedule's next change, like a thermostat's temporary hold
     (``override_hold_until``: a schedule that cannot be read ends it after a few hours).
     """
-    mode = room.get("override_duration_mode")
+    mode = effective(room, {}, "override_duration_mode").value
     if mode == OVERRIDE_DURATION_PERMANENT:
         return None
     if mode == OVERRIDE_DURATION_MINUTES:
         try:
-            minutes = int(room.get("override_duration_minutes", DEFAULT_OVERRIDE_DURATION_MINUTES))
+            minutes = int(effective(room, {}, "override_duration_minutes").value)
         except (TypeError, ValueError):
             minutes = DEFAULT_OVERRIDE_DURATION_MINUTES
         minutes = max(MIN_OVERRIDE_DURATION_MINUTES, min(MAX_OVERRIDE_DURATION_MINUTES, minutes))

@@ -217,6 +217,17 @@ export type PresenceOverrideMode = "keep" | "pause" | "end";
 
 export type MasterOffMode = "off" | "temperature";
 
+/** Where a room's effective setting comes from; "eco": away temperature unset, follows eco. */
+export type EffectiveSource = "room" | "global" | "default" | "eco";
+
+export interface EffectiveEntry {
+  value: unknown;
+  source: EffectiveSource;
+}
+
+/** Effective settings per key from `rooms/list` (absent on an older backend). */
+export type EffectiveMap = Record<string, EffectiveEntry>;
+
 export interface RoomConfig {
   area_id: string;
   thermostats: string[];
@@ -317,7 +328,9 @@ export interface RoomConfig {
   override_duration_mode?: OverrideDurationMode;
   override_duration_minutes?: number;
   mold_enabled?: boolean;
-  mold_prevention_intensity?: "" | "light" | "medium" | "strong";
+  /** null: use the global intensity ("" from older backends means the same). */
+  mold_prevention_intensity?: "" | "light" | "medium" | "strong" | null;
+  effective?: EffectiveMap;
   live?: RoomLiveData;
 }
 

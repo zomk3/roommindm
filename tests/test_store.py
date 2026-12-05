@@ -787,3 +787,31 @@ async def test_migration_override_temp_on_load(store):
     assert "override_temp" not in room
     assert room["override_heat"] == 21.0
     assert room["override_cool"] == 24.0
+
+
+@pytest.mark.asyncio
+async def test_migrate_mold_intensity_empty_string_to_none(store):
+    """A stored "" (inherit) reads as None."""
+    stored_data = {
+        "rooms": {
+            "bad": {
+                "area_id": "bad",
+                "mold_prevention_intensity": "",
+                "thermostats": [],
+                "acs": [],
+                "schedules": [],
+            },
+            "kueche": {
+                "area_id": "kueche",
+                "mold_prevention_intensity": "light",
+                "thermostats": [],
+                "acs": [],
+                "schedules": [],
+            },
+        }
+    }
+    store._store.async_load = AsyncMock(return_value=stored_data)
+    await store.async_load()
+
+    assert store.get_room("bad")["mold_prevention_intensity"] is None
+    assert store.get_room("kueche")["mold_prevention_intensity"] == "light"

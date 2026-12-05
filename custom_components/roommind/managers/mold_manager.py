@@ -29,6 +29,7 @@ from ..utils.notification_utils import (
     async_send_mold_notification,
     dismiss_mold_notification,
 )
+from ..utils.settings_resolver import SOURCE_ROOM, effective
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,13 +40,13 @@ def room_mold_settings(room: dict, settings: dict) -> dict:
     """Apply a room's mold overrides on top of the global settings.
 
     A room can opt out of mold detection and prevention entirely, and can
-    use its own prevention intensity ("" keeps the global one).
+    use its own prevention intensity (None keeps the global one).
     """
     if not room.get("mold_enabled", True):
         return {**settings, "mold_detection_enabled": False, "mold_prevention_enabled": False}
-    intensity = room.get("mold_prevention_intensity")
-    if intensity:
-        return {**settings, "mold_prevention_intensity": intensity}
+    intensity = effective(room, settings, "mold_prevention_intensity")
+    if intensity.source == SOURCE_ROOM:
+        return {**settings, "mold_prevention_intensity": intensity.value}
     return settings
 
 

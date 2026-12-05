@@ -1203,5 +1203,8 @@
   "compressor.section_more": "Więcej",
   "compressor.setpoints": "Ustaw temperatury zadane",
   "compressor.setpoints_hint": "Termostat otrzymuje stałą temperaturę zadaną podczas ogrzewania i po wyłączeniu, np. temperaturę zasilania kotła. Wyłączone: przełączany jest tylko tryb.",
-  "vacation.section_during": "Podczas nieobecności"
+  "vacation.section_during": "Podczas nieobecności",
+  "provenance.global": "Odziedziczone z ustawień: {value}",
+  "provenance.default": "Domyślnie: {value}",
+  "provenance.eco": "Zgodnie z eco: {value}"
 }
