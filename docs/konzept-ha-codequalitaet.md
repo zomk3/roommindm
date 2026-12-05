@@ -331,5 +331,8 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
   - Die Diagnose-Tests nutzen jetzt echte Manager statt Mocks mit privaten Feldern.
   - Neu ist `tests/ha/test_diagnostics.py`: Download über HAs eigenen Diagnose-Endpunkt mit einem Raum und Bewegungsmelder.
   - `async_redact_data` ist nicht eingeführt. Die Export-Daten enthalten keine Zugangsdaten. Der Datenschutz-Filter arbeitet nach Geräteklasse, nicht nach Schlüsseln, und bleibt.
-  - Offener Befund: `presence.person_states` exportiert die Personen-Entitäten und ihren Zustand (`home`/`not_home`). Das widerspricht dem Grundsatz in `diagnostics.py` („no person entities“), weil Exporte in öffentlichen Issues landen. Nicht geändert; Entscheidung steht aus.
+  - Personen im Export anonymisiert (Entscheidung vom 2026-12-05). Vorher standen die Personen-Entitäten mit Zustand im Export, entgegen dem Grundsatz „no person entities“ in `diagnostics.py`.
+    - `settings.presence_persons`, die `presence_persons` jeder Raum-Konfiguration sowie `presence.persons` und `presence.person_states` zeigen `person_1`, `person_2`, … Reihenfolge: globale Liste, dann Personen, die nur in Räumen stehen.
+    - Der Zustand (`home`/`not_home`) bleibt, die Diagnose für Anwesenheit also nutzbar.
+    - `sim import` macht aus `person_1` wieder die Entität `person.person_1`.
 
