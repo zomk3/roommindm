@@ -382,4 +382,30 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
     - Zwei Stellen geben den Fehler anders weiter und tragen `noqa: BLE001` mit Begründung: Benachrichtigung und Zeitplan-Abfrage.
     - Auch die übrigen `noqa` (`E731`, `PLW0603`) haben eine Begründung.
   - Keine Verhaltensänderung in der Regelung: 4933 Tests grün.
+- **Schritt 8 (Q-M8), nach Stufe 7 beendet:**
+  - Die Methodengruppen von `RoomMindCoordinator` liegen jetzt als Mixins im Paket `coordination/`. Die Klasse und alle Methodennamen bleiben gleich. Das ist ein reines Verschieben, kein Umbau zu eigenständigen Managern.
+
+    | Stufe | Modul | Inhalt |
+    | --- | --- | --- |
+    | 1 | `master_devices.py` | Master-Geräte, Kompressorgruppen, einheitlicher Modus |
+    | 2 | `humidity.py` | Feuchte, Luftqualität, Lüftung, Feuchtegeräte, Lüfter, AC-Trocknung |
+    | 3 | `targets.py` | Zielwerte aus Zeitplan, Anwesenheit, Leerstand, Override |
+    | 4 | `lifecycle.py` | Räume anlegen, ausschalten, ruhen, löschen, aufräumen |
+    | 5 | `learning.py` | Gerätebeobachtung, gelieferte Leistung, Training des Wärmemodells |
+    | 6 | `overrides.py`, `setpoints.py` | Override-Ende und -Seed, Geräte-Sollwerte |
+    | 7 | `sensors.py`, `room_state.py`, `prices.py` | Sensoren und Außentemperatur, Raumzustand, Preissignal |
+    | – | `shared.py` | Hilfen, die mehrere Teile brauchen |
+
+  - `coordinator.py`: von 5004 auf 2072 Zeilen.
+  - Das Ziel unter 1500 Zeilen ist mit Verschieben nicht erreichbar: `_async_room_steps` allein hat 1304 Zeilen. Diese Regelschleife aufzuteilen wäre ein echter Umbau. Entscheidung vom 2026-12-05: hier aufhören.
+  - Je Stufe geprüft:
+    - Ein Vergleich der Syntaxbäume zeigt die Methoden unverändert. Ausnahmen: Importe innerhalb von Methoden zeigen jetzt eine Ebene tiefer auf `..utils`, und `async_room_added` hat einen `cast` für mypy.
+    - 4935 Tests grün, ruff und mypy sauber. Angepasst wurden nur Patch-Pfade und Importe von Hilfsfunktionen.
+  - **Sim-Vergleich** aller 124 Szenarien, Stand vor dem Umbau (`9f7f604d`) gegen nachher (`a695bdf4`):
+    - 113 Zeitreihen sind identisch.
+    - 8 unterscheiden sich nur in zufälligen IDs (Zeitplan, Config Entry, Gerät) und um eine Millisekunde im Zeitpunkt des Beendens.
+    - 3 Szenarien sind nicht deterministisch, das zeigen Wiederholungen mit dem alten Code: `external-cooling-interlock`, `ac-dry-dehumidifier-dropout`, `device-setpoint-not-a-turn`.
+    - Damit gibt es keine Verhaltensänderung durch den Umbau.
+  - Nebenbei behoben (`9f7f604d`): Der Beobachter der Sim suchte den Coordinator seit v2.2.1b3 in `hass.data`. Er zeichnete nichts auf, und alle `room.*`-Prüfungen der Szenarien scheiterten.
+  - Offen, lokal: HA stürzt in der Sim beim Beenden mit Exit -11 ab (Python 3.14 auf macOS). Die Zeitreihen sind bis zum Ende vollständig, aber die Prüfung „run sanity“ scheitert. Darum melden 116 Szenarien BROKEN.
 
