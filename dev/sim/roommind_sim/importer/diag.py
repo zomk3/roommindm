@@ -49,7 +49,7 @@ def ws_keys(command: str) -> set[str]:
     """Keys the RoomMind WS command accepts (read from its schema, so new fields just work)."""
     if str(REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT))
-    from custom_components.roommind import websocket_api as ws
+    from custom_components.roommind import websocket as ws  # the package imports every command
 
     for obj in vars(ws).values():
         if getattr(obj, "_ws_command", None) == command:

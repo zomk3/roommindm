@@ -32,7 +32,8 @@ from .repairs import async_check_presence_persons
 from .store import DATA_STORE, RoomMindStore, find_store, get_store
 from .utils.area_utils import rooms_with_area
 from .utils.device_utils import configured_valves
-from .websocket_api import async_pause_room, async_register_websocket_commands, async_resume_room
+from .websocket import async_register_websocket_commands
+from .websocket.rooms import async_pause_room, async_resume_room
 
 _LOGGER = logging.getLogger(__name__)
 

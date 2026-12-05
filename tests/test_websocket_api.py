@@ -10,22 +10,20 @@ import pytest
 import voluptuous as vol
 
 from custom_components.roommind.const import DOMAIN, SCHEDULE_UNREADABLE_HOLD_HOURS
-from custom_components.roommind.websocket_api import (
-    _csv_to_points,
-    _safe_float,
-    websocket_covers_clear_override,
-    websocket_delete_room,
+from custom_components.roommind.services.analytics_service import _csv_to_points, _safe_float
+from custom_components.roommind.websocket.model import (
     websocket_get_analytics,
     websocket_get_diagnostics,
-    websocket_get_settings,
-    websocket_list_rooms,
-    websocket_override_clear,
-    websocket_override_set,
-    websocket_save_room,
-    websocket_save_settings,
     websocket_thermal_reset,
     websocket_thermal_reset_all,
 )
+from custom_components.roommind.websocket.overrides import (
+    websocket_covers_clear_override,
+    websocket_override_clear,
+    websocket_override_set,
+)
+from custom_components.roommind.websocket.rooms import websocket_delete_room, websocket_list_rooms, websocket_save_room
+from custom_components.roommind.websocket.settings import websocket_get_settings, websocket_save_settings
 from tests.conftest import wire_coordinator
 
 # The HA @async_response decorator wraps async handlers into synchronous
@@ -68,7 +66,7 @@ async def test_list_rooms_empty(ws_hass, store, connection):
     await store.async_load()
 
     msg = {"id": 1, "type": "roommind/rooms/list"}
-    with patch("custom_components.roommind.websocket_api.time.time", return_value=1_700_000_000.0):
+    with patch("custom_components.roommind.websocket.rooms.time.time", return_value=1_700_000_000.0):
         await _list_rooms(ws_hass, connection, msg)
 
     connection.send_result.assert_called_once_with(
@@ -1271,7 +1269,7 @@ async def test_save_settings_presence_new_key_wins_over_old_booleans(ws_hass, st
 
 @pytest.mark.asyncio
 async def test_save_settings_presence_override_rejects_unknown_value(ws_hass, store, connection):
-    from custom_components.roommind.websocket_api import websocket_save_settings
+    from custom_components.roommind.websocket.settings import websocket_save_settings
 
     schema = websocket_save_settings._ws_schema if hasattr(websocket_save_settings, "_ws_schema") else None
     if schema is None:
@@ -1598,7 +1596,7 @@ async def test_save_settings_mold_partial_update(ws_hass, store, connection):
 @pytest.mark.asyncio
 async def test_compute_target_forecast_includes_mold_delta(ws_hass):
     """_compute_target_forecast should add mold_prevention_delta to all targets."""
-    from custom_components.roommind.websocket_api import _compute_target_forecast
+    from custom_components.roommind.services.analytics_service import _compute_target_forecast
 
     room = {"comfort_temp": 21.0, "eco_temp": 17.0, "schedules": []}
     settings: dict = {}
@@ -2105,9 +2103,9 @@ def test_register_websocket_commands(hass):
     """async_register_websocket_commands registers all 17 commands."""
     from unittest.mock import patch
 
-    from custom_components.roommind.websocket_api import async_register_websocket_commands
+    from custom_components.roommind.websocket import async_register_websocket_commands
 
-    with patch("custom_components.roommind.websocket_api.websocket_api.async_register_command") as mock_reg:
+    with patch("custom_components.roommind.websocket.websocket_api.async_register_command") as mock_reg:
         async_register_websocket_commands(hass)
         assert mock_reg.call_count == 17
 
@@ -2206,7 +2204,7 @@ def test_save_room_heating_system_type_invalid_rejected():
     """Invalid heating_system_type value should be rejected by voluptuous schema."""
     import voluptuous as vol
 
-    # Test the vol.In validator directly (matches the schema in websocket_api.py)
+    # Test the vol.In validator directly (matches the schema in websocket/rooms.py)
     validator = vol.In(["", "radiator", "underfloor"])
     with pytest.raises(vol.Invalid):
         validator("geothermal")
@@ -2339,7 +2337,7 @@ async def test_override_clear_triggers_coordinator_refresh(ws_hass, store, conne
 @pytest.mark.asyncio
 async def test_boost_learning_no_coordinator_errors(ws_hass, store, connection):
     """boost_learning without coordinator sends an error."""
-    from custom_components.roommind.websocket_api import websocket_boost_learning
+    from custom_components.roommind.websocket.model import websocket_boost_learning
 
     _boost_learning = websocket_boost_learning.__wrapped__.__wrapped__
 
@@ -2355,7 +2353,7 @@ async def test_boost_learning_no_coordinator_errors(ws_hass, store, connection):
 @pytest.mark.asyncio
 async def test_boost_learning_success(ws_hass, store, connection):
     """boost_learning with coordinator boosts EKF and persists cooldown."""
-    from custom_components.roommind.websocket_api import websocket_boost_learning
+    from custom_components.roommind.websocket.model import websocket_boost_learning
 
     _boost_learning = websocket_boost_learning.__wrapped__.__wrapped__
 
@@ -2376,7 +2374,7 @@ async def test_boost_learning_success(ws_hass, store, connection):
 @pytest.mark.asyncio
 async def test_boost_learning_without_model_errors_and_stores_nothing(ws_hass, store, connection):
     """A room without a model has nothing to boost: error, no anchor."""
-    from custom_components.roommind.websocket_api import websocket_boost_learning
+    from custom_components.roommind.websocket.model import websocket_boost_learning
 
     await store.async_load()
     mock_coordinator = MagicMock()
@@ -2393,11 +2391,8 @@ async def test_boost_learning_without_model_errors_and_stores_nothing(ws_hass, s
 @pytest.mark.asyncio
 async def test_resets_and_delete_drop_the_boost_anchor(ws_hass, store, connection):
     """The anchor counts on the model; a reset or delete takes it along."""
-    from custom_components.roommind.websocket_api import (
-        websocket_delete_room,
-        websocket_thermal_reset,
-        websocket_thermal_reset_all,
-    )
+    from custom_components.roommind.websocket.model import websocket_thermal_reset, websocket_thermal_reset_all
+    from custom_components.roommind.websocket.rooms import websocket_delete_room
 
     await store.async_load()
     for area in ("a", "b", "c"):
@@ -2546,7 +2541,7 @@ def test_save_room_mold_prevention_intensity_rejects_unknown():
     """mold_prevention_intensity only takes the three levels or "" for the global one."""
     import voluptuous as vol
 
-    from custom_components.roommind.websocket_api import websocket_save_room
+    from custom_components.roommind.websocket.rooms import websocket_save_room
 
     schema = websocket_save_room._ws_schema
     schema({"id": 1, "type": "roommind/rooms/save", "area_id": "x", "mold_prevention_intensity": ""})
@@ -2669,7 +2664,7 @@ async def test_save_room_device_type_heat_pump_rejected(ws_hass, store, connecti
     """
     import voluptuous as vol
 
-    # Reproduce the device sub-schema from websocket_api.py
+    # Reproduce the device sub-schema from websocket/rooms.py
     device_schema = vol.Schema(
         {
             vol.Required("entity_id"): str,
@@ -2745,7 +2740,7 @@ async def test_save_room_rejects_ac_with_low_idle_action(ws_hass, store, connect
     """
     import voluptuous as vol
 
-    from custom_components.roommind.websocket_api import _validate_device_idle_action
+    from custom_components.roommind.websocket.rooms import _validate_device_idle_action
 
     device_schema = vol.All(
         vol.Schema(
@@ -2786,7 +2781,7 @@ async def test_validate_device_idle_action_unit():
     """Direct unit test of the real validator — catches regressions if the function changes."""
     import voluptuous as vol
 
-    from custom_components.roommind.websocket_api import _validate_device_idle_action
+    from custom_components.roommind.websocket.rooms import _validate_device_idle_action
 
     # TRV + low is allowed
     assert _validate_device_idle_action({"type": "trv", "idle_action": "low"}) == {
@@ -3405,7 +3400,7 @@ async def test_validate_device_coil_dry_unit():
     """Direct unit test of the real validator — catches regressions if the function changes."""
     import voluptuous as vol
 
-    from custom_components.roommind.websocket_api import _validate_device_coil_dry
+    from custom_components.roommind.websocket.rooms import _validate_device_coil_dry
 
     # TRV + off is allowed
     assert _validate_device_coil_dry({"type": "trv", "coil_dry": "off"}) == {
@@ -4082,7 +4077,7 @@ async def test_override_end_room_matches_climate_entity_path(ws_hass, store, con
     assert until == override_until_for_room(ws_hass, store.get_room("r")) == nxt.timestamp()
     await store.async_update_room("r", {"override_duration_mode": "minutes", "override_duration_minutes": 20})
     now = 1_700_000_000.0
-    with patch("custom_components.roommind.websocket_api.time.time", return_value=now):
+    with patch("custom_components.roommind.websocket.rooms.time.time", return_value=now):
         until = await _set_end(ws_hass, connection, end="room")
     assert until == override_until_for_room(ws_hass, store.get_room("r"), now) == now + 1200
 
@@ -4245,7 +4240,7 @@ async def test_list_rooms_forwards_air_quality(ws_hass, store, connection):
 def test_dehumidifier_delay_setting_schema():
     import voluptuous as vol
 
-    from custom_components.roommind.websocket_api import websocket_save_settings
+    from custom_components.roommind.websocket.settings import websocket_save_settings
 
     schema = websocket_save_settings._ws_schema
     base = {"type": "roommind/settings/save", "id": 1}
@@ -4582,7 +4577,7 @@ def test_configuration_commands_need_an_admin(handler_name):
     """A non-admin user is turned away before the handler runs."""
     from homeassistant.exceptions import Unauthorized
 
-    from custom_components.roommind import websocket_api as ws
+    from custom_components.roommind import websocket as ws
 
     conn = MagicMock()
     conn.user.is_admin = False
@@ -4659,7 +4654,7 @@ async def test_analytics_for_an_unknown_room_is_not_found(ws_hass, store, connec
     """No history file is read for an id that is no stored room."""
     await store.async_load()
 
-    with patch("custom_components.roommind.websocket_api.build_analytics_data") as build:
+    with patch("custom_components.roommind.websocket.model.build_analytics_data") as build:
         await _get_analytics(ws_hass, connection, {"id": 8, "area_id": area_id})
 
     build.assert_not_called()

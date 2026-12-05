@@ -11,7 +11,7 @@ from homeassistant.helpers import area_registry as ar
 from custom_components.roommind import async_track_area_changes
 from custom_components.roommind.const import DOMAIN
 from custom_components.roommind.utils.area_utils import REST_SWITCHED_OFF, rooms_with_area, rooms_without_area
-from custom_components.roommind.websocket_api import async_remove_room
+from custom_components.roommind.websocket.rooms import async_remove_room
 from tests.conftest import wire_coordinator
 
 ROOMS = {"kitchen": {"area_id": "kitchen"}, "old_room": {"area_id": "old_room", "display_name": "Old"}}
@@ -172,7 +172,7 @@ async def test_a_deleted_room_hands_its_valves_back_only_when_its_devices_stay_o
     )
     coordinator.note_room_deleted = MagicMock(return_value=queued)
 
-    with patch("custom_components.roommind.websocket_api.async_release_valve", AsyncMock()) as release:
+    with patch("custom_components.roommind.websocket.rooms.async_release_valve", AsyncMock()) as release:
         assert await async_remove_room(rm_hass, "old_room")
 
     assert release.await_args.kwargs["hand_back"] is not queued

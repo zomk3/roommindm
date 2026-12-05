@@ -335,4 +335,24 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
     - `settings.presence_persons`, die `presence_persons` jeder Raum-Konfiguration sowie `presence.persons` und `presence.person_states` zeigen `person_1`, `person_2`, … Reihenfolge: globale Liste, dann Personen, die nur in Räumen stehen.
     - Der Zustand (`home`/`not_home`) bleibt, die Diagnose für Anwesenheit also nutzbar.
     - `sim import` macht aus `person_1` wieder die Entität `person.person_1`.
+- **Schritt 6 (Q-M9):**
+  - `websocket_api.py` (1874 Zeilen) ist ersetzt durch das Paket `custom_components/roommind/websocket/`:
+
+    | Modul | Inhalt | Zeilen |
+    | --- | --- | --- |
+    | `__init__.py` | `async_register_websocket_commands()` | 44 |
+    | `common.py` | Fehlerausgabe, Coordinator, gemeinsame Prüfungen | 107 |
+    | `rooms.py` | `rooms/list`, `rooms/save`, `rooms/delete`, Ruhen und Fortsetzen | 891 |
+    | `settings.py` | `settings/get`, `settings/save` | 434 |
+    | `overrides.py` | `override/set`, `override/clear`, `covers/clear_override` | 201 |
+    | `model.py` | `analytics/get`, `thermal/reset`, `thermal/reset_all`, `model/boost_learning`, `diagnostics/get` | 203 |
+    | `schedules.py` | `schedules/list`, `schedules/save`, `schedules/delete`, `schedules/import` | 129 |
+
+  - Kommandonamen, Schemas und Antworten sind unverändert. Das Frontend merkt nichts.
+  - Der Code ist verschoben, nicht geändert. Nur die Importe sind angepasst.
+  - Tests und `sim import` importieren aus den neuen Modulen. Die Re-Exporte von `_compute_target_forecast`, `_csv_to_points` und `_safe_float` sind entfallen; Tests holen sie aus `services/analytics_service.py`.
+  - Geprüft:
+    - 4933 Tests grün, 197 Sim-Tests grün.
+    - Im Sim habe ich jeden Bereich live per WebSocket aufgerufen.
+    - `test_same_seed_same_timeline` scheitert lokal auch ohne diese Änderung: HA stürzt im zweiten Lauf mit Exit -11 ab (Python 3.14 auf macOS, ohne ffmpeg). Das ist offen und nicht von Schritt 6.
 

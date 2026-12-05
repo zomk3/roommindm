@@ -9,12 +9,11 @@ from homeassistant.util import dt as dt_util
 from custom_components.roommind.const import DOMAIN
 from custom_components.roommind.store import RoomMindStore
 from custom_components.roommind.utils.reusable_schedule import validate_schedule
-from custom_components.roommind.websocket_api import (
+from custom_components.roommind.websocket.overrides import websocket_override_set
+from custom_components.roommind.websocket.rooms import websocket_list_rooms, websocket_save_room
+from custom_components.roommind.websocket.schedules import (
     websocket_delete_schedule,
-    websocket_list_rooms,
     websocket_list_schedules,
-    websocket_override_set,
-    websocket_save_room,
     websocket_save_schedule,
 )
 from tests.utils.test_reusable_schedule import week
@@ -93,7 +92,7 @@ async def test_websocket_save_list_summary_assign_and_delete(hass, scheduled_sto
     await websocket_list_schedules.__wrapped__(hass, conn, {"id": 2})
     assert conn.send_result.call_args.args[1]["schedules"][sid]["area_ids"] == ["bedroom"]
     with patch(
-        "custom_components.roommind.websocket_api.time.time",
+        "custom_components.roommind.websocket.rooms.time.time",
         return_value=datetime(2026, 7, 6, 8, tzinfo=dt_util.get_default_time_zone()).timestamp(),
     ):
         await websocket_list_rooms.__wrapped__(hass, conn, {"id": 3})
@@ -134,7 +133,7 @@ async def test_override_until_next_schedule_change(hass, scheduled_store):
     await store.async_save_schedule("bedrooms", validate_schedule("Bedrooms", week()), ["bedroom"], 0)
     now = datetime(2026, 7, 6, 21, tzinfo=dt_util.get_default_time_zone()).timestamp()
     conn = MagicMock()
-    with patch("custom_components.roommind.websocket_api.time.time", return_value=now):
+    with patch("custom_components.roommind.websocket.rooms.time.time", return_value=now):
         await websocket_override_set.__wrapped__(
             hass,
             conn,
@@ -156,7 +155,7 @@ async def test_override_until_next_schedule_change(hass, scheduled_store):
 
 
 async def test_websocket_import_is_an_unassigned_draft(hass, scheduled_store):
-    from custom_components.roommind.websocket_api import websocket_import_schedule
+    from custom_components.roommind.websocket.schedules import websocket_import_schedule
 
     conn = MagicMock()
     hass.states.get.return_value = MagicMock(attributes={"friendly_name": "Bedrooms"})

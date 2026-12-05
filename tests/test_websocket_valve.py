@@ -9,7 +9,7 @@ import voluptuous as vol
 
 from custom_components.roommind.const import DOMAIN
 from custom_components.roommind.control import direct_valve
-from custom_components.roommind.websocket_api import (
+from custom_components.roommind.websocket.rooms import (
     _number_entity_or_empty,
     _validate_device_valve,
     websocket_delete_room,
@@ -130,7 +130,7 @@ async def test_release_failure_does_not_break_the_save(ws_hass, store, connectio
     await store.async_load()
     await _save(ws_hass, connection, [_device(valve_opening_entity=OPEN, valve_closing_entity=CLOSE)])
     _pinned(ws_hass)
-    with patch("custom_components.roommind.websocket_api.async_release_valve", side_effect=RuntimeError("boom")):
+    with patch("custom_components.roommind.websocket.rooms.async_release_valve", side_effect=RuntimeError("boom")):
         await _save(ws_hass, connection, [_device()], msg_id=2)
 
     assert connection.send_result.call_count == 2

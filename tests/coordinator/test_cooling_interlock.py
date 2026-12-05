@@ -109,7 +109,7 @@ async def test_another_room_can_still_heat(hass, mock_config_entry):
 
 async def test_store_round_trip_and_websocket_status(hass):
     from custom_components.roommind.store import RoomMindStore
-    from custom_components.roommind.websocket_api import websocket_list_rooms
+    from custom_components.roommind.websocket.rooms import websocket_list_rooms
 
     store = RoomMindStore(hass)
     store._store = AsyncMock()
