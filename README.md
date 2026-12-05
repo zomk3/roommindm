@@ -5,7 +5,7 @@
 | Name                                                               |    Stmts |     Miss |   Cover |   Missing |
 |------------------------------------------------------------------- | -------: | -------: | ------: | --------: |
 | custom\_components/roommind/\_\_init\_\_.py                        |      176 |       32 |     82% |133-134, 137-144, 149-166, 197-198, 201-211, 257, 275-276, 295-296 |
-| custom\_components/roommind/binary\_sensor.py                      |       59 |        0 |    100% |           |
+| custom\_components/roommind/binary\_sensor.py                      |       60 |        0 |    100% |           |
 | custom\_components/roommind/climate.py                             |      479 |        1 |     99% |       727 |
 | custom\_components/roommind/config\_flow.py                        |        9 |        0 |    100% |           |
 | custom\_components/roommind/const.py                               |      292 |        0 |    100% |           |
@@ -17,7 +17,19 @@
 | custom\_components/roommind/control/residual\_heat.py              |       48 |        0 |    100% |           |
 | custom\_components/roommind/control/solar.py                       |       83 |        1 |     99% |        75 |
 | custom\_components/roommind/control/thermal\_model.py              |      625 |        3 |     99% |502, 581, 1460 |
-| custom\_components/roommind/coordinator.py                         |     2247 |       53 |     98% |321-322, 627-628, 637, 645-650, 659-661, 719, 819-820, 1291, 1451, 1557, 2116, 2295-2296, 2306-2307, 2309, 3026, 3094, 3123-3124, 3175, 3387, 4265, 4291, 4299, 4305, 4490, 4495-4500, 4504, 4532, 4762, 4798-4799, 4893-4894, 4913, 4964-4965, 4984-4989, 5006-5007 |
+| custom\_components/roommind/coordination/\_\_init\_\_.py           |        0 |        0 |    100% |           |
+| custom\_components/roommind/coordination/humidity.py               |      142 |        0 |    100% |           |
+| custom\_components/roommind/coordination/learning.py               |      277 |        3 |     99% |391-392, 443 |
+| custom\_components/roommind/coordination/lifecycle.py              |      284 |        0 |    100% |           |
+| custom\_components/roommind/coordination/master\_devices.py        |      435 |       22 |     95% |70-71, 110, 118, 124, 309, 314-319, 323, 351, 581, 617-618, 712-713, 732, 783-784, 803-808, 825-826 |
+| custom\_components/roommind/coordination/overrides.py              |       58 |        0 |    100% |           |
+| custom\_components/roommind/coordination/prices.py                 |       39 |        1 |     97% |        56 |
+| custom\_components/roommind/coordination/room\_state.py            |       65 |        0 |    100% |           |
+| custom\_components/roommind/coordination/sensors.py                |       96 |        0 |    100% |           |
+| custom\_components/roommind/coordination/setpoints.py              |      154 |        2 |     99% |  193, 261 |
+| custom\_components/roommind/coordination/shared.py                 |       15 |        0 |    100% |           |
+| custom\_components/roommind/coordination/targets.py                |      115 |        0 |    100% |           |
+| custom\_components/roommind/coordinator.py                         |      870 |       25 |     97% |438-439, 448, 456-461, 470-472, 530, 630-631, 794, 954, 1060, 1619, 1798-1799, 1809-1810, 1812, 2065 |
 | custom\_components/roommind/deprecation.py                         |       57 |        0 |    100% |           |
 | custom\_components/roommind/diagnostics.py                         |      206 |        0 |    100% |           |
 | custom\_components/roommind/entity.py                              |       78 |        2 |     97% |   99, 106 |
@@ -78,7 +90,7 @@
 | custom\_components/roommind/websocket/rooms.py                     |      242 |        6 |     98% |678-685, 692-699, 856, 886 |
 | custom\_components/roommind/websocket/schedules.py                 |       69 |        5 |     93% |72, 92, 126-128 |
 | custom\_components/roommind/websocket/settings.py                  |       97 |        2 |     98% |   315-318 |
-| **TOTAL**                                                          | **14073** |  **204** | **99%** |           |
+| **TOTAL**                                                          | **14377** |  **204** | **99%** |           |
 
 
 ## Setup coverage badge
