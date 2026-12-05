@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.roommind.const import DEVICE_SETPOINT_ECHO_SECONDS, ROOMMIND_CONTEXT_ID
-from custom_components.roommind.coordinator import _setpoint_side
+from custom_components.roommind.coordination.setpoints import _setpoint_side
 
 from .conftest import SAMPLE_ROOM, _create_coordinator, _make_store_mock, make_mock_states_get
 
