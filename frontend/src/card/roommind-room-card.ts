@@ -1264,7 +1264,10 @@ export class RoomMindRoomCard extends LitElement {
         height: 16px;
         border-radius: 50%;
         background: var(--card-background-color, #fff);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        box-shadow: var(
+          --ha-switch-thumb-box-shadow,
+          var(--ha-box-shadow-s, 0 1px 2px rgba(0, 0, 0, 0.3))
+        );
         transition: transform 0.15s;
       }
 
