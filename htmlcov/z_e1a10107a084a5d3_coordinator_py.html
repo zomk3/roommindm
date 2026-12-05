@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Coverage for custom_components/roommind/coordinator.py: 97%</title>
+    <title>Coverage for custom_components/roommind/coordinator.py: 98%</title>
     <link rel="icon" sizes="32x32" href="favicon_32_cb_c827f16f.png">
     <link rel="stylesheet" href="style_cb_4667309f.css" type="text/css">
     <script src="coverage_html_cb_54cfdca1.js" defer></script>
@@ -12,7 +12,7 @@
     <div class="content">
         <h1>
             <span class="text">Coverage for </span><b>custom_components<span class="sep">/</span>roommind<span class="sep">/</span>coordinator.py</b>:
-            <span class="pc_cov">97%</span>
+            <span class="pc_cov">98%</span>
         </h1>
         <aside id="help_panel_wrapper">
             <input id="help_panel_state" type="checkbox">
@@ -55,8 +55,8 @@
         </aside>
         <h2>
             <span class="text">2239 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">2183<span class="text"> run</span></button>
-            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">56<span class="text"> missing</span></button>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">2186<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">53<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
         </h2>
         <p class="text">
@@ -65,7 +65,7 @@
             <a id="nextFileLink" class="nav" href="z_e1a10107a084a5d3_deprecation_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-05 18:45 +0000
+            created at 2026-12-05 19:31 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -3711,10 +3711,10 @@
     <p class="run run2"><span class="n"><a id="t3629" href="#t3629">3629</a></span><span class="t">            <span class="key">and</span> <span class="nam">hasattr</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="str">&quot;async_add_climate_entities&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t3630" href="#t3630">3630</a></span><span class="t">            <span class="key">and</span> <span class="nam">self</span><span class="op">.</span><span class="nam">async_add_climate_entities</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t3631" href="#t3631">3631</a></span><span class="t">        <span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t3632" href="#t3632">3632</a></span><span class="t">            <span class="key">from</span> <span class="op">.</span><span class="nam">climate</span> <span class="key">import</span> <span class="nam">_create_room_climates</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t3632" href="#t3632">3632</a></span><span class="t">            <span class="key">from</span> <span class="op">.</span><span class="nam">climate</span> <span class="key">import</span> <span class="nam">_create_room_climates</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t3633" href="#t3633">3633</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t3634" href="#t3634">3634</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">async_add_climate_entities</span><span class="op">(</span><span class="nam">_create_room_climates</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">area_id</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t3635" href="#t3635">3635</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">climate_entity_areas</span><span class="op">.</span><span class="nam">add</span><span class="op">(</span><span class="nam">area_id</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t3634" href="#t3634">3634</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">async_add_climate_entities</span><span class="op">(</span><span class="nam">_create_room_climates</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">area_id</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t3635" href="#t3635">3635</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">climate_entity_areas</span><span class="op">.</span><span class="nam">add</span><span class="op">(</span><span class="nam">area_id</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t3636" href="#t3636">3636</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t3637" href="#t3637">3637</a></span><span class="t">        <span class="key">if</span> <span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t3638" href="#t3638">3638</a></span><span class="t">            <span class="nam">area_id</span> <span class="key">not</span> <span class="key">in</span> <span class="nam">self</span><span class="op">.</span><span class="nam">climate_control_switch_areas</span>&nbsp;</span><span class="r"></span></p>
@@ -5093,7 +5093,7 @@
             <a class="nav" href="z_e1a10107a084a5d3_deprecation_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-05 18:45 +0000
+            created at 2026-12-05 19:31 +0000
         </p>
     </div>
 </footer>
