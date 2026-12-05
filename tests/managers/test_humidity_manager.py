@@ -212,3 +212,24 @@ def test_venting_rooms_persist_and_seed():
     assert not restarted.vented_before("bath")
     restarted.load_venting_rooms("garbage")
     assert not restarted.vented_before("bath")
+
+
+def test_a_dehumidifier_the_dehumidifier_manager_runs_is_not_claimed():
+    """One owner per device: with dehumidifier_enabled the humidity control leaves the entity alone."""
+    rooms = {"r": _room(humidity_max=60, dehumidifier_entity="switch.dryer", dehumidifier_enabled=True)}
+    wanted, blocked = humidity_device_claims(rooms, {"r": {"humidity_high": True}}, _states())
+    assert wanted == {}
+    assert blocked == set()
+
+
+def test_a_dehumidifier_without_the_dehumidifier_control_is_still_claimed():
+    rooms = {"r": _room(humidity_max=60, dehumidifier_entity="switch.dryer", dehumidifier_enabled=False)}
+    wanted, _ = humidity_device_claims(rooms, {"r": {"humidity_high": True}}, _states())
+    assert wanted == {"switch.dryer": True}
+
+
+def test_an_input_boolean_dehumidifier_stays_with_the_humidity_control():
+    """The DehumidifierManager only drives switch and humidifier entities."""
+    rooms = {"r": _room(humidity_max=60, dehumidifier_entity="input_boolean.dry", dehumidifier_enabled=True)}
+    wanted, _ = humidity_device_claims(rooms, {"r": {"humidity_high": True}}, _states())
+    assert wanted == {"input_boolean.dry": True}

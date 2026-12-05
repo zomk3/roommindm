@@ -285,6 +285,34 @@ async def test_presence_override_migration_keeps_existing_new_key(store):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("room", "expected"),
+    [
+        ({"dehumidifier_upper_bound": 60}, 60),
+        ({"dehumidifier_upper_bound": 62, "humidity_max": None}, 62),
+        ({"dehumidifier_upper_bound": 62, "humidity_max": 55}, 55),
+        ({}, None),
+    ],
+)
+async def test_dehumidifier_upper_bound_migrates_to_humidity_max(store, room, expected):
+    """An unset humidity_max takes the old bound; the old key is dropped from the store and saved once."""
+    store._store.async_load = AsyncMock(return_value={"rooms": {"bath": {"area_id": "bath", **room}}})
+    await store.async_load()
+
+    stored = store.get_room("bath")
+    assert stored.get("humidity_max") == expected
+    assert "dehumidifier_upper_bound" not in stored
+    assert "dehumidifier_upper_bound" not in store._data["bath"]
+
+
+@pytest.mark.asyncio
+async def test_new_room_has_no_dehumidifier_upper_bound(store):
+    await store.async_load()
+    room = await store.async_save_room("bath", {"dehumidifier_upper_bound": 65})
+    assert "dehumidifier_upper_bound" not in room
+
+
+@pytest.mark.asyncio
 async def test_room_lists_migrate_onto_room_flags(store):
     """Named rooms get the list's value, all others the opposite; the lists are dropped and saved once."""
     rooms = {a: {"area_id": a} for a in ("kitchen", "living", "bed")}

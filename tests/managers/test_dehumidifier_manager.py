@@ -21,7 +21,7 @@ def setup_manager():
         "dehumidifier_enabled": True,
         "dehumidifier_entity": "switch.dryer",
         "dehumidifier_lower_bound": 50,
-        "dehumidifier_upper_bound": 60,
+        "humidity_max": 60,
     }
     return DehumidifierManager(hass), hass, state, room
 
@@ -111,7 +111,7 @@ def _room(entity: str, area_id: str = "bathroom", **extra) -> dict:
         "dehumidifier_enabled": True,
         "dehumidifier_entity": entity,
         "dehumidifier_lower_bound": 50,
-        "dehumidifier_upper_bound": 60,
+        "humidity_max": 60,
         **extra,
     }
 
@@ -306,3 +306,31 @@ async def test_delay_does_not_restart_while_device_already_matches():
         )
     assert not manager._pending
     assert not _calls(hass)
+
+
+@pytest.mark.asyncio
+async def test_upper_bound_is_the_rooms_humidity_max(setup_manager):
+    manager, hass, state, room = setup_manager
+    room["humidity_max"] = 70
+    with patch(
+        "custom_components.roommind.managers.dehumidifier_manager.calculate_mold_risk", return_value=("ok", 55, None)
+    ):
+        await manager.evaluate(room, 22, 65, 15, settings=IMMEDIATE)
+        hass.services.async_call.assert_not_awaited()
+        await manager.evaluate(room, 22, 70, 15, settings=IMMEDIATE)
+        hass.services.async_call.assert_awaited_once_with(
+            "switch", "turn_on", {"entity_id": "switch.dryer"}, blocking=True
+        )
+
+
+@pytest.mark.asyncio
+async def test_upper_bound_defaults_to_60_without_humidity_max(setup_manager):
+    manager, hass, state, room = setup_manager
+    room["humidity_max"] = None
+    with patch(
+        "custom_components.roommind.managers.dehumidifier_manager.calculate_mold_risk", return_value=("ok", 55, None)
+    ):
+        await manager.evaluate(room, 22, 59, 15, settings=IMMEDIATE)
+        hass.services.async_call.assert_not_awaited()
+        await manager.evaluate(room, 22, 60, 15, settings=IMMEDIATE)
+        hass.services.async_call.assert_awaited_once()

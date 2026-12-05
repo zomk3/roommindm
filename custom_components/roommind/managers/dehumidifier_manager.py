@@ -50,10 +50,23 @@ from ..utils.notification_utils import (
     async_send_mold_notification,
     dismiss_mold_notification,
 )
+from ..utils.settings_resolver import effective
 
 _LOGGER = logging.getLogger(__name__)
 
 DEHUMIDIFIER_DOMAINS = ("switch", "humidifier")
+
+
+def dehumidifier_controlled(room: dict) -> bool:
+    """Whether the DehumidifierManager owns the room's dehumidifier entity (the humidity control must leave it)."""
+    entity = room.get("dehumidifier_entity") or ""
+    return (
+        bool(room.get("dehumidifier_enabled", False))
+        and not room.get("is_outdoor", False)
+        and entity.split(".")[0] in DEHUMIDIFIER_DOMAINS
+    )
+
+
 # A humidity sensor dropping out for a cycle or two must not short-cycle a compressor
 HUMIDITY_HOLD_SECONDS = 300
 # Longest gap counted as runtime between two cycles (a stalled loop is not runtime)
@@ -305,7 +318,7 @@ class DehumidifierManager:
             return
         self._paused.discard(area_id)
         entity = room.get("dehumidifier_entity", "")
-        enabled = room.get("dehumidifier_enabled", False) and not room.get("is_outdoor", False)
+        enabled = bool(room.get("dehumidifier_enabled", False)) and not room.get("is_outdoor", False)
         previous = self._entities.get(area_id)
         if previous and (previous != entity or not enabled):
             await self._release_device(area_id)
@@ -316,7 +329,7 @@ class DehumidifierManager:
         self._track_stats(area_id, entity)
 
         lower = room.get("dehumidifier_lower_bound", 50)
-        upper = room.get("dehumidifier_upper_bound", 60)
+        upper = effective(room, settings, "dehumidifier_upper").value
         humidity = self._held_humidity(area_id, humidity)
         if humidity is None and self._still_starting(area_id):
             self._status[area_id] = STATUS_IDLE
@@ -465,7 +478,7 @@ class DehumidifierManager:
         risk, _, _ = calculate_mold_risk(
             temperature, humidity, outdoor_temp, f_rsi=settings.get("mold_f_rsi", DEFAULT_MOLD_F_RSI)
         )
-        upper = room.get("dehumidifier_upper_bound", 60)
+        upper = effective(room, settings, "dehumidifier_upper").value
         if humidity < upper and risk not in ("warning", "critical"):
             self._clear_ventilation(area_id)
             return

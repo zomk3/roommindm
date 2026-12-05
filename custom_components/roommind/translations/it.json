@@ -63,6 +63,9 @@
     "dehumidifier_incomplete": {
       "message": "Seleziona prima un deumidificatore e un sensore di umidità."
     },
+    "dehumidifier_lower_not_below_upper": {
+      "message": "La soglia di spegnimento del deumidificatore deve essere inferiore al limite superiore di umidità della stanza."
+    },
     "dehumidifier_taken": {
       "message": "Questo deumidificatore è già assegnato a un'altra stanza."
     },
@@ -89,9 +92,6 @@
     },
     "helper_unreadable": {
       "message": "Impossibile leggere questo helper di programmazione di Home Assistant."
-    },
-    "humidity_bounds": {
-      "message": "Il limite inferiore di umidità deve essere sotto quello superiore."
     },
     "hvac_mode_not_supported": {
       "message": "{entity_id} non supporta la modalità HVAC {hvac_mode}."

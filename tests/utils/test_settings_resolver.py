@@ -98,3 +98,9 @@ def test_effective_all_covers_every_rule():
 def test_unknown_key_raises():
     with pytest.raises(KeyError):
         effective({}, {}, "nope")
+
+
+def test_dehumidifier_upper_is_the_room_humidity_max_or_the_default():
+    assert effective({"humidity_max": 65}, {}, "dehumidifier_upper") == (65, "room")
+    assert effective({"humidity_max": None}, {}, "dehumidifier_upper") == (60, "default")
+    assert effective({}, {}, "dehumidifier_upper") == (60, "default")

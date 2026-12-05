@@ -46,7 +46,7 @@ def _room(entity="switch.dryer", **extra) -> dict:
         "dehumidifier_enabled": True,
         "dehumidifier_entity": entity,
         "dehumidifier_lower_bound": 50,
-        "dehumidifier_upper_bound": 60,
+        "humidity_max": 60,
         **extra,
     }
 
@@ -276,7 +276,7 @@ async def test_no_airing_hint_without_a_window_sensor(room):
     [
         {"area_id": "bath", **WINDOW},  # no dehumidifier at all
         _room(dehumidifier_enabled=False, **WINDOW),
-        {"area_id": "bath", "dehumidifier_upper_bound": 62, **WINDOW},
+        {"area_id": "bath", "humidity_max": 62, **WINDOW},
     ],
 )
 async def test_airing_hint_needs_no_dehumidifier(room):
@@ -292,7 +292,7 @@ async def test_airing_hint_needs_no_dehumidifier(room):
 @pytest.mark.asyncio
 async def test_airing_hint_without_a_dehumidifier_follows_the_upper_bound_and_mold_risk():
     manager, _ = _manager({})
-    room = {"area_id": "bath", "dehumidifier_upper_bound": 70, **WINDOW}
+    room = {"area_id": "bath", "humidity_max": 70, **WINDOW}
     with patch(f"{MOD}.async_send_mold_notification", new_callable=AsyncMock):
         with patch(f"{MOD}.calculate_mold_risk", return_value=("ok", 60, 17)):
             await manager.evaluate(room, 21, 65, 2, IMMEDIATE, outdoor_humidity=85)

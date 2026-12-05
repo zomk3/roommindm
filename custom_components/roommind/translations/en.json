@@ -63,6 +63,9 @@
     "dehumidifier_incomplete": {
       "message": "Select a dehumidifier and a humidity sensor first."
     },
+    "dehumidifier_lower_not_below_upper": {
+      "message": "The dehumidifier's switch-off bound must be below the room's upper humidity limit."
+    },
     "dehumidifier_taken": {
       "message": "This dehumidifier is already assigned to another room."
     },
@@ -89,9 +92,6 @@
     },
     "helper_unreadable": {
       "message": "Cannot read that Home Assistant schedule helper."
-    },
-    "humidity_bounds": {
-      "message": "The lower humidity bound must be below the upper bound."
     },
     "hvac_mode_not_supported": {
       "message": "{entity_id} does not support HVAC mode {hvac_mode}."

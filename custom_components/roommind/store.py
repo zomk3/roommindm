@@ -95,6 +95,13 @@ def _migrate_mold_intensity(room: dict) -> None:
         room["mold_prevention_intensity"] = None
 
 
+def _migrate_dehumidifier_upper(room: dict) -> None:
+    """The dehumidifier's upper bound is the room's ``humidity_max``: carry an old value over, drop the key."""
+    upper = room.pop("dehumidifier_upper_bound", None)
+    if room.get("humidity_max") is None and upper is not None:
+        room["humidity_max"] = upper
+
+
 def _migrate_room(room: dict) -> dict:
     """Apply all read-time migrations (safety net)."""
     _migrate_room_temps(room)
@@ -102,6 +109,7 @@ def _migrate_room(room: dict) -> dict:
     _migrate_override_fields(room)
     migrate_heat_pump_devices(room.get("devices", []))
     ensure_room_has_devices(room)
+    _migrate_dehumidifier_upper(room)
     room.setdefault("learning_enabled", True)
     room.setdefault("ac_morning_boost", False)
     return room
@@ -177,7 +185,11 @@ class RoomMindStore:
         device_migrated = 0
         hp_migrated = 0
         override_migrated = 0
+        upper_migrated = 0
         for room in self._data.values():
+            if "dehumidifier_upper_bound" in room:
+                _migrate_dehumidifier_upper(room)
+                upper_migrated += 1
             if "devices" not in room:
                 ensure_room_has_devices(room)
                 device_migrated += 1
@@ -192,7 +204,14 @@ class RoomMindStore:
                 override_migrated += 1
         orphan_settings_removed = [k for k in _ORPHAN_SETTINGS_KEYS if self._settings.pop(k, None) is not None]
         settings_migrated = _migrate_settings(self._settings, self._data)
-        if device_migrated or hp_migrated or override_migrated or orphan_settings_removed or settings_migrated:
+        if (
+            device_migrated
+            or hp_migrated
+            or override_migrated
+            or upper_migrated
+            or orphan_settings_removed
+            or settings_migrated
+        ):
             await self._async_save()
         if device_migrated:
             _LOGGER.info("Migrated %d room(s) to unified device model", device_migrated)
@@ -200,6 +219,8 @@ class RoomMindStore:
             _LOGGER.info("Migrated %d room(s) from heat_pump to ac device type", hp_migrated)
         if override_migrated:
             _LOGGER.info("Migrated %d room(s) to split override heat/cool", override_migrated)
+        if upper_migrated:
+            _LOGGER.info("Migrated %d room(s): the dehumidifier upper bound is now humidity_max", upper_migrated)
         if settings_migrated:
             _LOGGER.info("Migrated settings (presence override, room lists) to their new places")
         if orphan_settings_removed:
@@ -395,7 +416,6 @@ class RoomMindStore:
             "dehumidifier_entity": config.get("dehumidifier_entity", ""),
             "dehumidifier_enabled": config.get("dehumidifier_enabled", False),
             "dehumidifier_lower_bound": config.get("dehumidifier_lower_bound", 50),
-            "dehumidifier_upper_bound": config.get("dehumidifier_upper_bound", 60),
             "mold_prevention_heating": config.get("mold_prevention_heating", True),
             "ventilation_hint_enabled": config.get("ventilation_hint_enabled", True),
             "dehumidifier_tank_sensor": config.get("dehumidifier_tank_sensor", ""),

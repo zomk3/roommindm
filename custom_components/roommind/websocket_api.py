@@ -93,7 +93,7 @@ from .utils.schedule_utils import (
     override_until_for_room,
     room_has_schedule,
 )
-from .utils.settings_resolver import effective_all
+from .utils.settings_resolver import effective, effective_all
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -197,7 +197,6 @@ _ROOM_SAVE_FIELDS = (
     "dehumidifier_entity",
     "dehumidifier_enabled",
     "dehumidifier_lower_bound",
-    "dehumidifier_upper_bound",
     "mold_prevention_heating",
     "ventilation_hint_enabled",
     "dehumidifier_tank_sensor",
@@ -686,6 +685,7 @@ async def websocket_list_rooms(
         vol.Optional("humidity_sensor"): str,
         vol.Optional("dehumidifier_enabled"): bool,
         vol.Optional("dehumidifier_lower_bound"): vol.All(vol.Coerce(float), vol.Range(min=1, max=99)),
+        # Deprecated: older clients send it; it maps onto humidity_max and is never stored
         vol.Optional("dehumidifier_upper_bound"): vol.All(vol.Coerce(float), vol.Range(min=2, max=100)),
         vol.Optional("mold_prevention_heating"): bool,
         vol.Optional("ventilation_hint_enabled"): bool,
@@ -809,6 +809,9 @@ async def websocket_save_room(
         if key in msg:
             config[key] = msg[key]
 
+    if "dehumidifier_upper_bound" in msg and "humidity_max" not in msg:
+        config["humidity_max"] = msg["dehumidifier_upper_bound"]
+
     # Non-admins (dashboard card) may change targets, mode and control of an existing room only
     user = connection.user
     if (user is None or not user.is_admin) and (store.get_room(area_id) is None or set(config) - _USER_ROOM_FIELDS):
@@ -837,13 +840,17 @@ async def websocket_save_room(
     if config.get("mold_prevention_intensity") == "":
         config["mold_prevention_intensity"] = None  # "" is the legacy spelling of inherit
     merged = {**(store.get_room(area_id) or {}), **config}
-    if merged.get("dehumidifier_lower_bound", 50) >= merged.get("dehumidifier_upper_bound", 60):
+    # Only where the dehumidifier is in play: the stored default of 50 must not cap humidity_max of other rooms
+    upper = effective(merged, {}, "dehumidifier_upper").value
+    if (merged.get("dehumidifier_enabled") or "dehumidifier_lower_bound" in config) and merged.get(
+        "dehumidifier_lower_bound", 50
+    ) >= upper:
         _send_error(
             connection,
             msg["id"],
-            "invalid_humidity_bounds",
-            "humidity_bounds",
-            "Lower humidity bound must be below upper bound",
+            "invalid",
+            "dehumidifier_lower_not_below_upper",
+            "The dehumidifier's switch-off bound must be below the room's upper humidity limit",
         )
         return
     if merged.get("dehumidifier_enabled") and (

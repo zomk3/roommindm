@@ -4332,6 +4332,71 @@ async def test_save_room_limits_keep_their_gap(ws_hass, store, connection, first
 
 
 @pytest.mark.asyncio
+async def test_save_room_old_upper_bound_key_maps_onto_humidity_max(ws_hass, store, connection):
+    await store.async_load()
+    await _save_room(
+        ws_hass, connection, {"id": 1, "type": "roommind/rooms/save", "area_id": "bath", "dehumidifier_upper_bound": 65}
+    )
+    connection.send_error.assert_not_called()
+    room = store.get_room("bath")
+    assert room["humidity_max"] == 65
+    assert "dehumidifier_upper_bound" not in room
+
+
+@pytest.mark.asyncio
+async def test_save_room_humidity_max_wins_over_the_old_upper_bound_key(ws_hass, store, connection):
+    await store.async_load()
+    await _save_room(
+        ws_hass,
+        connection,
+        {"id": 1, "type": "roommind/rooms/save", "area_id": "bath", "dehumidifier_upper_bound": 65, "humidity_max": 70},
+    )
+    assert store.get_room("bath")["humidity_max"] == 70
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"humidity_max": 55, "dehumidifier_lower_bound": 55},
+        {"dehumidifier_lower_bound": 65},  # against the default upper limit of 60
+        {"dehumidifier_upper_bound": 50, "dehumidifier_lower_bound": 50},  # old client key
+    ],
+)
+async def test_save_room_dehumidifier_lower_must_be_below_upper(ws_hass, store, connection, fields):
+    await store.async_load()
+    await _save_room(ws_hass, connection, {"id": 1, "type": "roommind/rooms/save", "area_id": "bath", **fields})
+    args = connection.send_error.call_args
+    assert args[0][1] == "invalid"
+    assert args[1]["translation_key"] == "dehumidifier_lower_not_below_upper"
+    assert store.get_room("bath") is None
+
+
+@pytest.mark.asyncio
+async def test_save_room_humidity_max_below_stored_lower_bound_fails_with_the_dehumidifier_on(
+    ws_hass, store, connection
+):
+    await store.async_load()
+    base = {"type": "roommind/rooms/save", "area_id": "bath"}
+    await _save_room(
+        ws_hass,
+        connection,
+        {
+            "id": 1,
+            **base,
+            "dehumidifier_entity": "switch.d",
+            "humidity_sensor": "sensor.h",
+            "dehumidifier_enabled": True,
+            "humidity_max": 60,
+        },
+    )
+    connection.send_error.assert_not_called()
+    await _save_room(ws_hass, connection, {"id": 2, **base, "humidity_max": 45})
+    assert connection.send_error.call_args[1]["translation_key"] == "dehumidifier_lower_not_below_upper"
+    assert store.get_room("bath")["humidity_max"] == 60
+
+
+@pytest.mark.asyncio
 async def test_save_room_limits_with_the_gap_and_cleared_ones_pass(ws_hass, store, connection):
     await store.async_load()
     for i, fields in enumerate(

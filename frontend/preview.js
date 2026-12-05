@@ -27,7 +27,7 @@ for(const component of [device,sensor]){component.hass=hass;component.area=hass.
 device.devices=[];
 let settings;
 try{settings=JSON.parse(localStorage.getItem('roommind-preview')||'null');}catch{}
-settings??={dehumidifier_entity:'switch.bathroom_dehumidifier',dehumidifier_enabled:true,dehumidifier_lower_bound:50,dehumidifier_upper_bound:60,humidity_sensor:'sensor.bathroom_humidity',temperature_sensor:'sensor.bathroom_temperature'};
-function sync(){device.dehumidifierEntity=sensor.dehumidifierEntity=settings.dehumidifier_entity;sensor.dehumidifierEnabled=settings.dehumidifier_enabled;sensor.dehumidifierLower=settings.dehumidifier_lower_bound;sensor.dehumidifierUpper=settings.dehumidifier_upper_bound;sensor.humiditySensor=settings.humidity_sensor;sensor.temperatureSensor=settings.temperature_sensor;}
+settings??={dehumidifier_entity:'switch.bathroom_dehumidifier',dehumidifier_enabled:true,dehumidifier_lower_bound:50,humidity_sensor:'sensor.bathroom_humidity',temperature_sensor:'sensor.bathroom_temperature'};
+function sync(){device.dehumidifierEntity=sensor.dehumidifierEntity=settings.dehumidifier_entity;sensor.dehumidifierEnabled=settings.dehumidifier_enabled;sensor.dehumidifierLower=settings.dehumidifier_lower_bound;sensor.dehumidifierUpper=settings.humidity_max;sensor.humiditySensor=settings.humidity_sensor;sensor.temperatureSensor=settings.temperature_sensor;}
 function change(e){const {key,value}=e.detail;settings[key]=value;if((key==='dehumidifier_entity'||key==='humidity_sensor')&&!value)settings.dehumidifier_enabled=false;sync();localStorage.setItem('roommind-preview',JSON.stringify(settings));document.querySelector('#saved').textContent='Preview settings saved in this browser';}
 device.addEventListener('dehumidifier-changed',change);sensor.addEventListener('sensor-changed',change);sync();

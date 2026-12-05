@@ -7,7 +7,7 @@
  */
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import type { HomeAssistant } from "../types";
+import type { EffectiveSource, HomeAssistant } from "../types";
 import { localize } from "../utils/localize";
 import { MOLD_INTENSITIES, moldIntensityLabel } from "../utils/mold";
 import { tokens } from "../styles/tokens";
@@ -27,7 +27,10 @@ export class RsMoldProtection extends LitElement {
   @property({ type: String }) public dehumidifierEntity = "";
   @property({ type: Boolean }) public dehumidifierEnabled = false;
   @property({ type: Number }) public dehumidifierLower = 50;
+  /** The room's upper humidity limit (`effective.dehumidifier_upper`); edited under Humidity, read-only here. */
   @property({ type: Number }) public dehumidifierUpper = 60;
+  /** Where `dehumidifierUpper` comes from: the room's limit or the built-in default. */
+  @property({ type: String }) public dehumidifierUpperSource: EffectiveSource = "room";
   @property({ type: Boolean }) public moldPreventionHeating = true;
   @property({ type: Boolean }) public ventilationHintEnabled = true;
   /** Global mold switches; the room's own switch and intensity only show while one is on. */
@@ -232,35 +235,37 @@ export class RsMoldProtection extends LitElement {
       ></rs-list-row>
       ${
         this.dehumidifierEnabled || (this.ventilationHintEnabled && this.humiditySensor)
-          ? html`<div class="bounds">
-              ${
-                this.dehumidifierEnabled
-                  ? html`<rs-number-field
-                      .label=${localize("dehumidifier.lower", l)}
-                      suffix="%"
-                      .min=${1}
-                      .max=${this.dehumidifierUpper - 1}
-                      .step=${1}
-                      .value=${this.dehumidifierLower}
-                      @value-changed=${(e: CustomEvent<{ value: number }>) =>
-                        this._fire("dehumidifier_lower_bound", e.detail.value)}
-                    ></rs-number-field>`
-                  : nothing
-              }
-              <rs-number-field
-                .label=${localize(
+          ? html`<rs-list-row
+                icon="mdi:water-percent"
+                wrap
+                .heading=${localize(
                   this.dehumidifierEnabled ? "dehumidifier.upper" : "mold.room_ventilation_upper",
                   l,
                 )}
-                suffix="%"
-                .min=${this.dehumidifierLower + 1}
-                .max=${100}
-                .step=${1}
-                .value=${this.dehumidifierUpper}
-                @value-changed=${(e: CustomEvent<{ value: number }>) =>
-                  this._fire("dehumidifier_upper_bound", e.detail.value)}
-              ></rs-number-field>
-            </div>`
+                .secondary=${localize(
+                  this.dehumidifierUpperSource === "room"
+                    ? "dehumidifier.upper_hint"
+                    : "dehumidifier.upper_hint_default",
+                  l,
+                )}
+                .value=${`${this.dehumidifierUpper} %`}
+              ></rs-list-row>
+              ${
+                this.dehumidifierEnabled
+                  ? html`<div class="bounds">
+                      <rs-number-field
+                        .label=${localize("dehumidifier.lower", l)}
+                        suffix="%"
+                        .min=${1}
+                        .max=${this.dehumidifierUpper - 1}
+                        .step=${1}
+                        .value=${this.dehumidifierLower}
+                        @value-changed=${(e: CustomEvent<{ value: number }>) =>
+                          this._fire("dehumidifier_lower_bound", e.detail.value)}
+                      ></rs-number-field>
+                    </div>`
+                  : nothing
+              }`
           : nothing
       }
     `;

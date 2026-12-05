@@ -63,6 +63,9 @@
     "dehumidifier_incomplete": {
       "message": "Sélectionnez d'abord un déshumidificateur et un capteur d'humidité."
     },
+    "dehumidifier_lower_not_below_upper": {
+      "message": "Le seuil d'arrêt du déshumidificateur doit être inférieur à la limite supérieure d'humidité de la pièce."
+    },
     "dehumidifier_taken": {
       "message": "Ce déshumidificateur est déjà attribué à une autre pièce."
     },
@@ -89,9 +92,6 @@
     },
     "helper_unreadable": {
       "message": "Impossible de lire cet assistant de programme Home Assistant."
-    },
-    "humidity_bounds": {
-      "message": "La limite d'humidité basse doit être inférieure à la limite haute."
     },
     "hvac_mode_not_supported": {
       "message": "{entity_id} ne prend pas en charge le mode CVC {hvac_mode}."

@@ -238,7 +238,6 @@ export interface RoomConfig {
   dehumidifier_entity?: string;
   dehumidifier_enabled?: boolean;
   dehumidifier_lower_bound?: number;
-  dehumidifier_upper_bound?: number;
   mold_prevention_heating?: boolean;
   ventilation_hint_enabled?: boolean;
   dehumidifier_tank_sensor?: string;

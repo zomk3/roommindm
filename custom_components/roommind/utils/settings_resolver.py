@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Any, NamedTuple
 
 from ..const import (
+    DEFAULT_DEHUMIDIFIER_UPPER,
     DEFAULT_ECO_COOL,
     DEFAULT_ECO_HEAT,
     DEFAULT_OVERRIDE_DURATION_MINUTES,
@@ -79,6 +80,8 @@ RULES: dict[str, _Rule] = {
         "mold_prevention_intensity", "mold_prevention_intensity", DEFAULT_MOLD_PREVENTION_INTENSITY, unset=("",)
     ),
     "presence_persons": _Rule("presence_persons", "presence_persons", [], unset=([],)),
+    # The dehumidifier switches on at the room's upper humidity limit (one setting, no copy)
+    "dehumidifier_upper": _Rule("humidity_max", None, DEFAULT_DEHUMIDIFIER_UPPER),
     "preheat_enabled": _Rule("preheat_enabled", None, True),
     "preheat_max_minutes": _Rule(
         "preheat_max_minutes", None, default_fn=lambda room: default_preheat_max_minutes(_room_heating_system(room))

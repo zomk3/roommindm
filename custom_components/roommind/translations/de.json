@@ -63,6 +63,9 @@
     "dehumidifier_incomplete": {
       "message": "Wähle zuerst einen Entfeuchter und einen Feuchtesensor."
     },
+    "dehumidifier_lower_not_below_upper": {
+      "message": "Die Ausschaltgrenze des Entfeuchters muss unter der Luftfeuchte-Obergrenze des Raums liegen."
+    },
     "dehumidifier_taken": {
       "message": "Dieser Entfeuchter ist bereits einem anderen Raum zugeordnet."
     },
@@ -89,9 +92,6 @@
     },
     "helper_unreadable": {
       "message": "Dieser Home-Assistant-Zeitplan-Helfer kann nicht gelesen werden."
-    },
-    "humidity_bounds": {
-      "message": "Die untere Feuchtegrenze muss unter der oberen liegen."
     },
     "hvac_mode_not_supported": {
       "message": "{entity_id} unterstützt den HVAC-Modus {hvac_mode} nicht."

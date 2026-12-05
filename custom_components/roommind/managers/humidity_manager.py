@@ -22,6 +22,7 @@ from ..const import (
     MAX_SENSOR_STALENESS,
 )
 from ..utils.mold_utils import absolute_humidity
+from .dehumidifier_manager import dehumidifier_controlled
 
 HUMIDITY_HIGH = "high"
 HUMIDITY_LOW = "low"
@@ -176,6 +177,7 @@ def humidity_device_claims(
     claimed by a room with the matching limit; it is wanted while the room is past that limit
     and the device of the other direction does not read on. A room past the other limit drops
     the device from its claim (off at once, not after the min run). An open window blocks it.
+    A dehumidifier the DehumidifierManager runs (``dehumidifier_enabled``) is not claimed at all.
     One device in several rooms runs while any of them wants it; a window open in one blocks it.
     """
     wanted: dict[str, bool] = {}
@@ -185,10 +187,12 @@ def humidity_device_claims(
             continue
         low, high = humidity_limits(room)
         rs = room_states.get(area_id) or {}
+        # One owner per device: with the dehumidifier control on, the DehumidifierManager switches it
         dehum = room.get("dehumidifier_entity") or ""
+        dehum_claim = "" if dehumidifier_controlled(room) else dehum
         hum = room.get("humidifier_entity") or ""
         sides = (
-            (dehum, high, bool(rs.get("humidity_high")), bool(rs.get("humidity_low")), hum),
+            (dehum_claim, high, bool(rs.get("humidity_high")), bool(rs.get("humidity_low")), hum),
             (hum, low, bool(rs.get("humidity_low")), bool(rs.get("humidity_high")), dehum),
         )
         for entity_id, limit, past, opposite, other in sides:

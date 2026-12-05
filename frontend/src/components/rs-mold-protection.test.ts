@@ -65,3 +65,40 @@ test("the intensity shows only while the room is on and prevention is on", async
   const noPrevention = await card({ ...base, moldDetectionEnabled: true, moldEnabled: true });
   expect(segmented(noPrevention.el)).toBeNull();
 });
+
+test("the upper bound is a read-only row from the room's humidity limit; only the lower one is editable", async () => {
+  const { el, rows, changes } = await card({
+    humiditySensor: "sensor.h",
+    editing: true,
+    dehumidifierEntity: "switch.d",
+    dehumidifierEnabled: true,
+    dehumidifierUpper: 65,
+    dehumidifierUpperSource: "room",
+    dehumidifierLower: 50,
+  });
+  const upper = rows.find((r) => r.heading === "Switch on at");
+  expect(upper!.value).toBe("65 %");
+  expect(upper!.secondary).toContain("upper humidity limit");
+  const fields = [...el.shadowRoot!.querySelectorAll("rs-number-field")] as unknown as {
+    label: string;
+    max: number;
+    dispatchEvent: (e: Event) => boolean;
+  }[];
+  expect(fields.map((f) => f.label)).toEqual(["Switch off at"]);
+  expect(fields[0].max).toBe(64);
+  fields[0].dispatchEvent(new CustomEvent("value-changed", { detail: { value: 45 } }));
+  expect(changes).toEqual([{ key: "dehumidifier_lower_bound", value: 45 }]);
+});
+
+test("without a room limit the row says it is the default", async () => {
+  const { rows } = await card({
+    humiditySensor: "sensor.h",
+    editing: true,
+    dehumidifierEntity: "switch.d",
+    dehumidifierEnabled: true,
+    dehumidifierUpperSource: "default",
+  });
+  const upper = rows.find((r) => r.heading === "Switch on at");
+  expect(upper!.value).toBe("60 %");
+  expect(upper!.secondary).toMatch(/^Default/);
+});

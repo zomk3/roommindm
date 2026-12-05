@@ -126,10 +126,6 @@ const ROOM_FIELDS: [string, RoomFieldSync][] = [
     plain("_dehumidifierLower", (c) => c?.dehumidifier_lower_bound ?? 50),
   ],
   [
-    "dehumidifier_upper_bound",
-    plain("_dehumidifierUpper", (c) => c?.dehumidifier_upper_bound ?? 60),
-  ],
-  [
     "mold_prevention_heating",
     plain("_moldPreventionHeating", (c) => c?.mold_prevention_heating ?? true),
   ],
@@ -324,7 +320,6 @@ export class RsRoomDetail extends LitElement {
   @state() private _dehumidifierEntity = "";
   @state() private _dehumidifierEnabled = false;
   @state() private _dehumidifierLower = 50;
-  @state() private _dehumidifierUpper = 60;
   @state() private _moldPreventionHeating = true;
   @state() private _ventilationHintEnabled = true;
   @state() private _dehumidifierTankSensor = "";
@@ -905,7 +900,14 @@ export class RsRoomDetail extends LitElement {
       .dehumidifierEntity=${this._dehumidifierEntity}
       .dehumidifierEnabled=${this._dehumidifierEnabled}
       .dehumidifierLower=${this._dehumidifierLower}
-      .dehumidifierUpper=${this._dehumidifierUpper}
+      .dehumidifierUpper=${
+        this._humidityMax ?? effectiveValue(this.config?.effective, "dehumidifier_upper", 60)
+      }
+      .dehumidifierUpperSource=${
+        this._humidityMax != null
+          ? "room"
+          : (this.config?.effective?.dehumidifier_upper?.source ?? "default")
+      }
       .moldPreventionHeating=${this._moldPreventionHeating}
       .ventilationHintEnabled=${this._ventilationHintEnabled}
       .moldDetectionEnabled=${this.moldDetectionEnabled}
@@ -1585,8 +1587,6 @@ export class RsRoomDetail extends LitElement {
       this._dehumidifierEnabled = value as boolean;
     } else if (key === "dehumidifier_lower_bound") {
       this._dehumidifierLower = value as number;
-    } else if (key === "dehumidifier_upper_bound") {
-      this._dehumidifierUpper = value as number;
     } else if (key === "mold_prevention_heating") {
       this._moldPreventionHeating = value as boolean;
     } else if (key === "ventilation_hint_enabled") {

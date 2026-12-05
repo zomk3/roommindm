@@ -15,7 +15,7 @@ ROOM = {
     "dehumidifier_entity": DRYER,
     "dehumidifier_enabled": True,
     "dehumidifier_lower_bound": 50,
-    "dehumidifier_upper_bound": 60,
+    "humidity_max": 60,
 }
 SETTINGS = {
     "mold_prevention_enabled": True,
@@ -110,7 +110,9 @@ async def test_room_can_turn_prevention_heat_off_and_keep_the_dehumidifier(hass,
 
 @pytest.mark.asyncio
 async def test_room_prevention_heat_alone_without_dehumidifier(hass, mock_config_entry):
-    room, dryer_calls = await _run_cycle(hass, mock_config_entry, "off", room={**ROOM, "dehumidifier_enabled": False})
+    room, dryer_calls = await _run_cycle(
+        hass, mock_config_entry, "off", room={**ROOM, "dehumidifier_enabled": False, "humidity_max": None}
+    )
     assert room["mold_prevention_active"] is True
     assert room["target_temp"] == 23.0
     assert dryer_calls == []
