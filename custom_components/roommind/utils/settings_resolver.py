@@ -49,7 +49,7 @@ def default_preheat_max_minutes(system: str | None) -> int:
 def _room_heating_system(room: dict) -> str | None:
     system = room.get("heating_system_type")
     if system:
-        return system
+        return str(system)
     # Local import: device_utils pulls in more than this module needs at import time
     from .device_utils import get_room_heating_system_type
 
