@@ -257,6 +257,8 @@ _ROOM_SAVE_FIELDS = (
     "heat_source_price_aware",
     "valve_protection_exclude",
     "climate_control_enabled",
+    "learning_enabled",
+    "ac_morning_boost",
     "co2_sensor",
     "co2_threshold",
     "voc_sensor",
@@ -480,7 +482,7 @@ async def websocket_list_rooms(
     # paused state per room so the frontend can show an explanatory badge.
     outdoor_available = coordinator is not None and coordinator.outdoor_temp_effective is not None
     settings = store.get_settings()
-    learning_disabled = set(settings.get("learning_disabled_rooms", []))
+    learning_disabled = {a for a, r in rooms.items() if not r.get("learning_enabled", True)}
     boost_anchors = settings.get("boost_applied_at", {})
 
     reusable_schedules = store.get_schedules()
@@ -753,6 +755,8 @@ async def websocket_list_rooms(
         vol.Optional("heat_source_ac_min_outdoor"): vol.All(vol.Coerce(float), vol.Range(min=-30, max=5)),
         vol.Optional("heat_source_price_aware"): bool,
         vol.Optional("climate_control_enabled"): bool,
+        vol.Optional("learning_enabled"): bool,
+        vol.Optional("ac_morning_boost"): bool,
         vol.Optional("co2_sensor"): str,
         vol.Optional("co2_threshold"): vol.All(
             vol.Coerce(int), vol.Range(min=MIN_CO2_THRESHOLD, max=MAX_CO2_THRESHOLD)
@@ -1011,7 +1015,7 @@ async def _async_forget_in_room_lists(store: RoomMindStore, area_id: str) -> Non
     settings = store.get_settings()
     changes = {
         key: [a for a in settings[key] if a != area_id]
-        for key in ("hidden_rooms", "room_order", "learning_disabled_rooms")
+        for key in ("hidden_rooms", "room_order")
         if area_id in (settings.get(key) or [])
     }
     if changes:
@@ -1224,7 +1228,9 @@ async def websocket_get_settings(
     """Return global settings."""
     store = get_store(hass)
     settings = store.get_settings()
-    connection.send_result(msg["id"], {"settings": {**settings, **_presence_override_fields(settings)}})
+    connection.send_result(
+        msg["id"], {"settings": {**settings, **_presence_override_fields(settings), **store.legacy_room_lists()}}
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1516,7 +1522,7 @@ async def websocket_save_settings(
 
     settings = await store.async_save_settings(changes)
     async_check_presence_persons(hass)
-    connection.send_result(msg["id"], {"settings": settings})
+    connection.send_result(msg["id"], {"settings": {**settings, **store.legacy_room_lists()}})
     coordinator = _get_coordinator(hass)
     if "climate_control_active" in changes and coordinator:
         # Stop or resume control now, which also updates switch.roommind_climate_control (#291).

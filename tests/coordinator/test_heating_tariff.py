@@ -23,9 +23,9 @@ def enable(store, boost=False):
     store.get_settings.return_value.update(
         ac_tariff_enabled=True,
         ac_morning_boost_enabled=boost,
-        ac_morning_boost_rooms=["living"],
         control_mode="bangbang",
     )
+    store.get_rooms.return_value["living"]["ac_morning_boost"] = True
     # No helper schedule in this test: constant independent-sensor comfort target.
     for room in store.get_rooms.return_value.values():
         room["schedules"] = []
@@ -347,7 +347,7 @@ async def test_reached_boost_target_yields_to_shared_standby_without_fan_cycle(h
     coordinator, store = setup(hass, mock_config_entry)
     enable(store, boost=True)
     settings = store.get_settings.return_value
-    settings["ac_morning_boost_rooms"] = ["living", "bedroom"]
+    store.get_rooms.return_value["bedroom"]["ac_morning_boost"] = True
     settings["compressor_groups"][0]["heating_idle_mode"] = policy
     bedroom = store.get_rooms.return_value["bedroom"]
     bedroom["climate_mode"] = "heat_only"

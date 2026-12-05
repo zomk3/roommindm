@@ -445,7 +445,7 @@ class TestGhostHeatingGuard:
 
     @pytest.mark.asyncio
     async def test_no_training_when_learning_disabled_for_room(self, hass, mock_config_entry):
-        """When the room is in learning_disabled_rooms the guard never runs —
+        """When the room has learning_enabled False the guard never runs —
         training is skipped entirely via the existing learning_active branch."""
         states_get = make_mock_states_get(
             temp="20.8",
@@ -463,7 +463,7 @@ class TestGhostHeatingGuard:
             hass,
             mock_config_entry,
             states_get,
-            settings={"learning_disabled_rooms": ["living_room_abc12345"]},
+            room={**_room_for_guard(), "learning_enabled": False},
         )
 
         # process should not be called at all when learning is disabled

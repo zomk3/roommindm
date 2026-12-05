@@ -14,10 +14,11 @@ def ts(value):
 
 ROOM = {
     "area_id": "living",
+    "ac_morning_boost": True,
     "temperature_sensor": "sensor.external",
     "devices": [{"entity_id": "climate.ac", "type": "ac"}],
 }
-SETTINGS = {"ac_tariff_enabled": True, "ac_morning_boost_enabled": True, "ac_morning_boost_rooms": ["living"]}
+SETTINGS = {"ac_tariff_enabled": True, "ac_morning_boost_enabled": True}
 NIGHT = TargetTemps(heat=19, cool=19.5)
 MORNING = TargetTemps(heat=21, cool=21.5)
 

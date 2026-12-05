@@ -325,6 +325,10 @@ export interface RoomConfig {
   /** Orchestration: expensive electricity prefers the primary source, cheap the AC. */
   heat_source_price_aware?: boolean;
   climate_control_enabled?: boolean;
+  /** false: the room does not train the thermal model (default true) */
+  learning_enabled?: boolean;
+  /** AC morning boost for this room (default false) */
+  ac_morning_boost?: boolean;
   override_duration_mode?: OverrideDurationMode;
   override_duration_minutes?: number;
   mold_enabled?: boolean;
@@ -357,6 +361,7 @@ export interface GlobalSettings {
   /** @deprecated ignored by the backend */
   ac_morning_boost_offset?: number;
   ac_morning_boost_stop_margin?: number;
+  /** @deprecated compatibility output derived from RoomConfig.ac_morning_boost; a save is translated to the room flags */
   ac_morning_boost_rooms?: string[];
   outdoor_temp_sensor: string;
   price_entity?: string;
@@ -368,6 +373,7 @@ export interface GlobalSettings {
   weather_entity?: string;
   outdoor_unavailable_notify?: boolean;
   climate_control_active?: boolean;
+  /** @deprecated compatibility output derived from RoomConfig.learning_enabled; a save is translated to the room flags */
   learning_disabled_rooms?: string[];
   hidden_rooms?: string[];
   prediction_enabled?: boolean;

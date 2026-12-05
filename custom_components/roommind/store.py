@@ -102,6 +102,8 @@ def _migrate_room(room: dict) -> dict:
     _migrate_override_fields(room)
     migrate_heat_pump_devices(room.get("devices", []))
     ensure_room_has_devices(room)
+    room.setdefault("learning_enabled", True)
+    room.setdefault("ac_morning_boost", False)
     return room
 
 
@@ -111,10 +113,36 @@ _ORPHAN_SETTINGS_KEYS = ("heating_threshold", "cooling_threshold")
 _LEGACY_PRESENCE_OVERRIDE_KEYS = ("presence_clears_override", "presence_ends_override")
 
 
-def _migrate_settings(settings: dict) -> bool:
-    """Fold the two presence override booleans into ``presence_override``. Returns True on change."""
+# Former global room lists, now one flag per room: key -> (room flag, value for a room named in the list)
+_LEGACY_ROOM_LISTS = {
+    "learning_disabled_rooms": ("learning_enabled", False),
+    "ac_morning_boost_rooms": ("ac_morning_boost", True),
+}
+
+
+def _apply_legacy_room_lists(settings: dict, rooms: dict[str, dict]) -> bool:
+    """Move the legacy room lists from ``settings`` onto the rooms and drop them. Returns True on change.
+
+    A room named in a list gets the flag value of the list; every other room the opposite.
+    An empty ``ac_morning_boost_rooms`` therefore means no room, as it always did.
+    """
+    found = [key for key in _LEGACY_ROOM_LISTS if key in settings]
+    for key in found:
+        flag, listed_value = _LEGACY_ROOM_LISTS[key]
+        listed = set(settings.pop(key) or [])
+        for area_id, room in rooms.items():
+            room[flag] = listed_value if area_id in listed else not listed_value
+    return bool(found)
+
+
+def _migrate_settings(settings: dict, rooms: dict[str, dict] | None = None) -> bool:
+    """Fold the two presence override booleans into ``presence_override``, the room lists onto the rooms.
+
+    Returns True on change.
+    """
+    changed = _apply_legacy_room_lists(settings, rooms if rooms is not None else {})
     if not any(k in settings for k in _LEGACY_PRESENCE_OVERRIDE_KEYS):
-        return False
+        return changed
     if "presence_override" not in settings:
         settings["presence_override"] = presence_override_from_legacy(settings)
     for key in _LEGACY_PRESENCE_OVERRIDE_KEYS:
@@ -163,7 +191,7 @@ class RoomMindStore:
                 _migrate_override_fields(room)
                 override_migrated += 1
         orphan_settings_removed = [k for k in _ORPHAN_SETTINGS_KEYS if self._settings.pop(k, None) is not None]
-        settings_migrated = _migrate_settings(self._settings)
+        settings_migrated = _migrate_settings(self._settings, self._data)
         if device_migrated or hp_migrated or override_migrated or orphan_settings_removed or settings_migrated:
             await self._async_save()
         if device_migrated:
@@ -173,7 +201,7 @@ class RoomMindStore:
         if override_migrated:
             _LOGGER.info("Migrated %d room(s) to split override heat/cool", override_migrated)
         if settings_migrated:
-            _LOGGER.info("Migrated presence override settings to presence_override")
+            _LOGGER.info("Migrated settings (presence override, room lists) to their new places")
         if orphan_settings_removed:
             _LOGGER.info("Removed orphan setting(s): %s", ", ".join(orphan_settings_removed))
 
@@ -219,9 +247,24 @@ class RoomMindStore:
                 room_persons = room.get("presence_persons")
                 if room_persons and not kept.issuperset(room_persons):
                     room["presence_persons"] = [p for p in room_persons if p in kept]
+        # Legacy room lists (older clients) become room flags and are never stored
+        changes = dict(changes)
+        for key, (flag, listed_value) in _LEGACY_ROOM_LISTS.items():
+            if key in changes:
+                listed = set(changes.pop(key) or [])
+                for area_id, room in self._data.items():
+                    room[flag] = listed_value if area_id in listed else not listed_value
         self._settings.update(changes)
         await self._async_save()
         return dict(self._settings)
+
+    def legacy_room_lists(self) -> dict[str, list[str]]:
+        """Compatibility output: the former global room lists, derived from the room flags."""
+        rooms = self.get_rooms()
+        return {
+            "learning_disabled_rooms": [a for a, r in rooms.items() if not r["learning_enabled"]],
+            "ac_morning_boost_rooms": [a for a, r in rooms.items() if r["ac_morning_boost"]],
+        }
 
     def get_schedules(self) -> dict[str, dict]:
         """Return reusable schedules, with detached values."""
@@ -423,6 +466,8 @@ class RoomMindStore:
             "heat_source_ac_min_outdoor": config.get("heat_source_ac_min_outdoor", DEFAULT_HEAT_SOURCE_AC_MIN_OUTDOOR),
             "heat_source_price_aware": config.get("heat_source_price_aware", False),
             "climate_control_enabled": config.get("climate_control_enabled", True),
+            "learning_enabled": config.get("learning_enabled", True),
+            "ac_morning_boost": config.get("ac_morning_boost", False),
             "co2_sensor": config.get("co2_sensor", ""),
             "co2_threshold": config.get("co2_threshold", DEFAULT_CO2_THRESHOLD),
             "voc_sensor": config.get("voc_sensor", ""),

@@ -285,6 +285,67 @@ async def test_presence_override_migration_keeps_existing_new_key(store):
 
 
 @pytest.mark.asyncio
+async def test_room_lists_migrate_onto_room_flags(store):
+    """Named rooms get the list's value, all others the opposite; the lists are dropped and saved once."""
+    rooms = {a: {"area_id": a} for a in ("kitchen", "living", "bed")}
+    settings = {"learning_disabled_rooms": ["kitchen"], "ac_morning_boost_rooms": ["living"], "hidden_rooms": ["bed"]}
+    store._store.async_load = AsyncMock(return_value={"rooms": rooms, "settings": settings})
+    await store.async_load()
+
+    assert store.get_settings() == {"hidden_rooms": ["bed"]}
+    assert {a: r["learning_enabled"] for a, r in store.get_rooms().items()} == {
+        "kitchen": False,
+        "living": True,
+        "bed": True,
+    }
+    assert {a: r["ac_morning_boost"] for a, r in store.get_rooms().items()} == {
+        "kitchen": False,
+        "living": True,
+        "bed": False,
+    }
+    store._store.async_save.assert_awaited_once()
+    assert store.legacy_room_lists() == {"learning_disabled_rooms": ["kitchen"], "ac_morning_boost_rooms": ["living"]}
+
+
+@pytest.mark.asyncio
+async def test_empty_morning_boost_list_migrates_to_no_room_boosting(store):
+    """An empty ac_morning_boost_rooms never matched a room, so every room stays off."""
+    rooms = {a: {"area_id": a} for a in ("kitchen", "living")}
+    store._store.async_load = AsyncMock(
+        return_value={"rooms": rooms, "settings": {"ac_morning_boost_rooms": [], "learning_disabled_rooms": []}}
+    )
+    await store.async_load()
+    assert all(r["ac_morning_boost"] is False and r["learning_enabled"] is True for r in store.get_rooms().values())
+    assert store.get_settings() == {}
+
+
+@pytest.mark.asyncio
+async def test_rooms_without_flags_get_defaults_and_new_rooms_too(store):
+    store._store.async_load = AsyncMock(return_value={"rooms": {"old": {"area_id": "old"}}, "settings": {}})
+    await store.async_load()
+    assert store.get_room("old")["learning_enabled"] is True
+    assert store.get_room("old")["ac_morning_boost"] is False
+    new = await store.async_save_room("new", {})
+    assert new["learning_enabled"] is True and new["ac_morning_boost"] is False
+
+
+@pytest.mark.asyncio
+async def test_save_settings_translates_legacy_room_lists(store):
+    await store.async_load()
+    for area in ("a", "b"):
+        await store.async_save_room(area, {})
+    await store.async_save_settings({"learning_disabled_rooms": ["a"], "ac_morning_boost_rooms": ["b"]})
+    assert store.get_room("a")["learning_enabled"] is False
+    assert store.get_room("b")["learning_enabled"] is True
+    assert store.get_room("a")["ac_morning_boost"] is False
+    assert store.get_room("b")["ac_morning_boost"] is True
+    assert "learning_disabled_rooms" not in store.get_settings()
+    assert "ac_morning_boost_rooms" not in store.get_settings()
+    await store.async_save_settings({"learning_disabled_rooms": []})
+    assert store.get_room("a")["learning_enabled"] is True
+
+
+@pytest.mark.asyncio
 async def test_thermal_data_persistence(store):
     """Thermal data can be saved and retrieved."""
     await store.async_load()

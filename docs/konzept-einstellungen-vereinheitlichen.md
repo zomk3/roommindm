@@ -181,6 +181,7 @@ Reihenfolge nach Nutzen und Risiko. „Upstream“ heißt: Der Code stammt aus `
 - `learning_disabled_rooms` wird zu `room.learning_enabled`, `ac_morning_boost_rooms` zu `room.ac_morning_boost`.
 - Migration einmalig beim Laden. Die WS-API nimmt die alten Listen weiter an und verteilt sie auf die Räume.
 - Die Bereinigung beim Löschen eines Raums entfällt.
+- **Umgesetzt:** Beide Flags liegen im Raum (`learning_enabled`, Default `true`; `ac_morning_boost`, Default `false`). Alle Leser im Backend (Koordinator, `heating_tariff`, `rooms/list`) nutzen das Raum-Flag. Leere Liste: Der alte Code prüfte `area_id in ac_morning_boost_rooms`, eine leere `ac_morning_boost_rooms` bedeutete also **kein** Raum (nicht „alle"). Die Migration setzt deshalb für Räume in der Liste `true`, für alle anderen `false`; bei `learning_disabled_rooms` genannte Räume `false`, alle anderen `true`. Die Migration läuft beim Laden in `_migrate_settings` und speichert einmal. `settings/save` nimmt die alten Listen weiter an, übersetzt sie in Raum-Flags und speichert sie nie; `settings/get` und die `settings/save`-Antwort liefern sie als Kompatibilitätsausgabe aus den Raum-Flags. `rooms/save` nimmt beide Flags an (nur Admin, wie die übrigen Konfigurationsfelder; `climate_control_enabled` bleibt als Steuerflag auch für Nutzer). Beim Löschen eines Raums werden nur noch `hidden_rooms` und `room_order` bereinigt. Die Einstellungs-UI sendet weiter die Liste. Tests in `tests/test_store.py` und `tests/test_websocket_api.py`.
 
 ### M7 Kleinkram · Upstream · Aufwand XS
 

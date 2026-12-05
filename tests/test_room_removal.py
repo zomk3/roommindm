@@ -135,7 +135,6 @@ async def test_deleting_a_room_queues_its_devices_and_forgets_it_in_the_room_lis
         {
             "hidden_rooms": ["old_room", "kitchen"],
             "room_order": ["kitchen", "old_room"],
-            "learning_disabled_rooms": ["old_room"],
         }
     )
     coordinator.note_room_deleted = MagicMock(return_value=True)
@@ -148,7 +147,7 @@ async def test_deleting_a_room_queues_its_devices_and_forgets_it_in_the_room_lis
     settings = store.get_settings()
     assert settings["hidden_rooms"] == ["kitchen"]
     assert settings["room_order"] == ["kitchen"]
-    assert settings["learning_disabled_rooms"] == []
+    assert "learning_disabled_rooms" not in settings
 
 
 @pytest.mark.asyncio

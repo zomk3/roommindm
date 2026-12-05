@@ -455,10 +455,7 @@ class TestCoverageGaps:
         """Learning-disabled rooms are skipped in history recording."""
         from custom_components.roommind.const import HISTORY_WRITE_CYCLES
 
-        store = _make_store_mock({"living_room_abc12345": SAMPLE_ROOM})
-        store.get_settings.return_value = {
-            "learning_disabled_rooms": ["living_room_abc12345"],
-        }
+        store = _make_store_mock({"living_room_abc12345": {**SAMPLE_ROOM, "learning_enabled": False}})
         hass.data = {"roommind": {"store": store}}
         hass.states.get = MagicMock(side_effect=make_mock_states_get())
         hass.services.async_call = AsyncMock()

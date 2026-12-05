@@ -280,11 +280,11 @@ async def test_list_rooms_learning_paused_none_when_outdoor_available(ws_hass, s
 
 @pytest.mark.asyncio
 async def test_list_rooms_learning_paused_respects_learning_disabled(ws_hass, store, connection):
-    """Rooms in ``learning_disabled_rooms`` do not get a paused reason — they
+    """Rooms with ``learning_enabled`` False do not get a paused reason — they
     are intentionally not learning regardless of outdoor availability."""
     await store.async_load()
-    await store.async_save_settings({"learning_disabled_rooms": ["kitchen"]})
     save_msg = {
+        "learning_enabled": False,
         "id": 2,
         "type": "roommind/rooms/save",
         "area_id": "kitchen",
@@ -1194,7 +1194,15 @@ async def test_get_settings_empty(ws_hass, store, connection):
 
     connection.send_result.assert_called_once_with(
         10,
-        {"settings": {"presence_override": "keep", "presence_clears_override": False, "presence_ends_override": False}},
+        {
+            "settings": {
+                "presence_override": "keep",
+                "presence_clears_override": False,
+                "presence_ends_override": False,
+                "learning_disabled_rooms": [],
+                "ac_morning_boost_rooms": [],
+            }
+        },
     )
 
 
@@ -3631,9 +3639,14 @@ async def test_tariff_settings_round_trip_and_zero_bias(ws_hass, store, connecti
         ws_hass, connection, {"id": 1, "type": "roommind/settings/save", **settings, "ac_morning_boost_offset": 0.0}
     )
     connection.send_error.assert_not_called()
+    stored = store.get_settings()
     for key, value in settings.items():
-        assert store.get_settings()[key] == value
-    assert "ac_morning_boost_offset" not in store.get_settings()
+        if key != "ac_morning_boost_rooms":
+            assert stored[key] == value
+    # The legacy list is translated to the room flag and never stored
+    assert "ac_morning_boost_rooms" not in stored
+    assert store.get_room("living")["ac_morning_boost"] is True
+    assert "ac_morning_boost_offset" not in stored
 
 
 async def test_morning_stop_margin_settings_round_trip(ws_hass, store, connection):
@@ -4836,3 +4849,47 @@ async def test_list_rooms_contains_effective_values_with_source(ws_hass, store, 
     assert eff["preheat_max_minutes"] == {"value": 30, "source": "room"}
     assert eff["away_heat"]["source"] == "eco"
     assert eff["presence_persons"] == {"value": [], "source": "default"}
+
+
+async def test_rooms_save_accepts_learning_and_boost_flags_admin_only(ws_hass, store, connection):
+    await store.async_load()
+    await store.async_save_room("kitchen", {})
+    await _save_room(
+        ws_hass,
+        connection,
+        {
+            "id": 1,
+            "type": "roommind/rooms/save",
+            "area_id": "kitchen",
+            "learning_enabled": False,
+            "ac_morning_boost": True,
+        },
+    )
+    room = store.get_room("kitchen")
+    assert room["learning_enabled"] is False and room["ac_morning_boost"] is True
+    await _get_settings(ws_hass, connection, {"id": 2, "type": "roommind/settings/get"})
+    settings = connection.send_result.call_args[0][1]["settings"]
+    assert settings["learning_disabled_rooms"] == ["kitchen"]
+    assert settings["ac_morning_boost_rooms"] == ["kitchen"]
+    assert "learning_disabled_rooms" not in store.get_settings()
+
+    connection.user.is_admin = False
+    connection.send_error.reset_mock()
+    await _save_room(
+        ws_hass, connection, {"id": 3, "type": "roommind/rooms/save", "area_id": "kitchen", "learning_enabled": True}
+    )
+    assert connection.send_error.call_args.args[1] == "unauthorized"
+    assert store.get_room("kitchen")["learning_enabled"] is False
+
+
+async def test_settings_save_with_legacy_lists_sets_room_flags(ws_hass, store, connection):
+    await store.async_load()
+    for area in ("a", "b"):
+        await store.async_save_room(area, {})
+    await _save_settings(
+        ws_hass, connection, {"id": 1, "type": "roommind/settings/save", "learning_disabled_rooms": ["a"]}
+    )
+    assert store.get_room("a")["learning_enabled"] is False
+    assert store.get_room("b")["learning_enabled"] is True
+    assert connection.send_result.call_args[0][1]["settings"]["learning_disabled_rooms"] == ["a"]
+    assert "learning_disabled_rooms" not in store.get_settings()

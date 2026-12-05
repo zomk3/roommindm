@@ -96,7 +96,7 @@ class HeatingTariffManager:
         eligible = (
             enabled
             and settings.get("ac_morning_boost_enabled", False)
-            and area_id in settings.get("ac_morning_boost_rooms", [])
+            and room.get("ac_morning_boost", False)
             and get_ac_eids(room.get("devices", []))
             and room.get("temperature_sensor")
             and room.get("climate_mode", "auto") != "cool_only"

@@ -27,11 +27,9 @@ def _states(action: str):
     )
 
 
-async def _run(hass, entry, action: str, settings: dict | None = None):
-    room = _room_for_guard()
+async def _run(hass, entry, action: str, room_updates: dict | None = None):
+    room = {**_room_for_guard(), **(room_updates or {})}
     store = _make_store_mock({room["area_id"]: room})
-    if settings:
-        store.get_settings.return_value = settings
     hass.data = {"roommind": {"store": store}}
     hass.states.get = MagicMock(side_effect=_states(action))
     hass.services.async_call = AsyncMock()
@@ -63,10 +61,7 @@ async def test_the_ghost_heating_guard_records_idle(hass, mock_config_entry):
 
 @pytest.mark.asyncio
 async def test_no_inputs_while_the_room_does_not_learn(hass, mock_config_entry):
-    room_id = _room_for_guard()["area_id"]
-    coordinator, area_id, records = await _run(
-        hass, mock_config_entry, "heating", settings={"learning_disabled_rooms": [room_id]}
-    )
+    coordinator, area_id, records = await _run(hass, mock_config_entry, "heating", {"learning_enabled": False})
     assert area_id not in coordinator._model_inputs
 
 

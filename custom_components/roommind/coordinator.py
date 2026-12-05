@@ -698,7 +698,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         await self._async_record_recent_temps(room_states)
 
         # Record to history store (throttled)
-        learning_disabled = set(settings.get("learning_disabled_rooms", []))
+        learning_disabled = {a for a, r in rooms.items() if not r.get("learning_enabled", True)}
         self._history_write_count += 1
         if self._history_write_count >= HISTORY_WRITE_CYCLES and self.history_store:
             self._history_write_count = 0
@@ -2152,7 +2152,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                 or not climate_active
                 or not has_external_sensor
                 or room.get("is_outdoor", False)
-                or area_id in settings.get("learning_disabled_rooms", [])
+                or not room.get("learning_enabled", True)
                 or check_acs_can_heat(self.hass, room)
                 # A min-run hold keeps a device running while the room reads idle
                 or bool(compressor_forced_on)
@@ -2709,8 +2709,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         # accumulated batch — when no real outdoor source is available.
         # Same flush for a coil dry run in "dry" mode: the compressor is really
         # cooling, so training that window as idle would drift alpha (spec 9.3).
-        learning_disabled = settings.get("learning_disabled_rooms", [])
-        learning_active = area_id not in learning_disabled
+        learning_active = room.get("learning_enabled", True)
         source_observation = room.get("_thermal_inputs")
         if source_observation is None:
             source_observation = self._source_observer.observe(self.hass, room, settings, ekf_mode)
