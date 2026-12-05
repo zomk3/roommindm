@@ -30,7 +30,7 @@ Changing the selected temperature sensor through RoomMind resets only that room'
 
 ## Preventing all-night preheating
 
-Room → Sensors → **Maximum predictive preheating (minutes)** defaults to 60 for fast heating systems (radiators/AC) and 720 for underfloor heating. Set it to 0 to disable schedule anticipation. The comfort/efficiency slider can shorten this maximum. The limit also bounds the predictive guard/lead targets, so an implausibly weak learned heater cannot send tomorrow's comfort setpoint all night. The same limit is used in analytics forecasts.
+Room → **Schedule & temperatures** → **Pre-heat before schedule blocks** → **Maximum lead time** (minutes; shown while pre-heating is on) defaults to 60 for fast heating systems (radiators/AC) and 720 for underfloor heating. Set it to 0 to disable schedule anticipation. The comfort/efficiency slider can shorten this maximum. The limit also bounds the predictive guard/lead targets, so an implausibly weak learned heater cannot send tomorrow's comfort setpoint all night. The same limit is used in analytics forecasts.
 
 The separate, explicitly configured morning boost can still advance the target in its own preparation window. Current scheduled heating demand is unaffected.
 

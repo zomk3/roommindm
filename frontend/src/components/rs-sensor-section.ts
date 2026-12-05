@@ -1,13 +1,11 @@
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { EffectiveMap, HomeAssistant, HassArea, RoomFanMode, RoomLiveData } from "../types";
-import { effectiveValue, provenanceHint } from "../utils/provenance";
+import type { HomeAssistant, HassArea, RoomFanMode, RoomLiveData } from "../types";
 import { getEntitiesForArea } from "../utils/room-state";
 import { localize, type TranslationKey } from "../utils/localize";
 import { openEntityInfo } from "../utils/events";
 import { tempUnit } from "../utils/temperature";
 import { formatMinutes, formatNumber, formatPercent } from "../utils/format";
-import { MOLD_INTENSITIES, moldIntensityLabel } from "../utils/mold";
 import { tokens } from "../styles/tokens";
 import { inputStyles } from "../styles/input-styles";
 import { formStyles } from "../styles/form-styles";
@@ -98,7 +96,6 @@ export class RsSensorSection extends LitElement {
   @property({ type: String }) public temperatureSensor = "";
   @property({ type: String }) public humiditySensor = "";
   @property({ type: String }) public dehumidifierPowerSensor = "";
-  @property({ type: Number }) public preheatMaxMinutes = 60;
   /** The room's dehumidifier: its power sensor is offered only then, suggested from its device. */
   @property({ type: String }) public dehumidifierEntity = "";
   @property({ attribute: false }) public occupancySensors: Set<string> = new Set();
@@ -130,16 +127,6 @@ export class RsSensorSection extends LitElement {
   /** Live state of the room: air quality judgement and whether RoomMind runs the ventilation. */
   @property({ attribute: false }) public live?: RoomLiveData;
   @property({ type: String }) public heatingSystemType = "";
-  /** Global mold switches; the per-room options only show while one of them is on. */
-  @property({ type: Boolean }) public moldDetectionEnabled = false;
-  @property({ type: Boolean }) public moldPreventionEnabled = false;
-  @property({ type: String }) public moldPreventionIntensityGlobal = "medium";
-  @property({ type: Boolean }) public moldEnabled = true;
-  /** Room override of the prevention intensity, "" = global. */
-  /** null: the room follows the global intensity. */
-  @property({ attribute: false }) public moldPreventionIntensity: string | null = null;
-  /** Effective settings of the room with their source (rooms/list). */
-  @property({ attribute: false }) public effective?: EffectiveMap;
   @property({ type: Boolean }) public editing = false;
   /** Outdoor area: only temperature and humidity, nothing that controls. */
   @property({ type: Boolean }) public outdoor = false;
@@ -250,9 +237,7 @@ export class RsSensorSection extends LitElement {
           ? this._row(
               this.humiditySensor,
               "mdi:water-percent",
-              [localize("detail.sensors.humidity", l), this._moldViewText(l)]
-                .filter(Boolean)
-                .join(" · "),
+              localize("detail.sensors.humidity", l),
               this._humidityValue(this.humiditySensor),
             )
           : nothing
@@ -665,7 +650,7 @@ export class RsSensorSection extends LitElement {
 
     return html`
       ${this._renderKind("temp", inArea("temp"), nothing, this._renderTempNote(l))}
-      ${this._renderKind("humidity", inArea("humidity"), this._renderMoldSettings(l))}
+      ${this._renderKind("humidity", inArea("humidity"), nothing)}
       ${
         this.outdoor
           ? nothing
@@ -702,8 +687,7 @@ export class RsSensorSection extends LitElement {
               this.dehumidifierEntity || this.dehumidifierPowerSensor
                 ? this._renderKind("dehumidifier_power", this._dehumidifierCandidates(), nothing)
                 : nothing
-            }
-            ${this._renderPreheat(l)}`
+            } `
       }
     `;
   }
@@ -715,34 +699,6 @@ export class RsSensorSection extends LitElement {
     return Object.values(this.hass.entities)
       .filter((e) => e.device_id === deviceId && this._accepts("dehumidifier_power", e.entity_id))
       .map((e) => e.entity_id);
-  }
-
-  private _renderPreheat(l: string) {
-    return html`<section class="group" data-kind="preheat">
-      <h4 class="group-title">
-        <ha-icon icon="mdi:clock-start" aria-hidden="true"></ha-icon>
-        ${localize("sensors.preheat", l)}
-        <rs-info-icon .text=${localize("learning.preheat_hint", l)}></rs-info-icon>
-      </h4>
-      <rs-number-field
-        .label=${localize("learning.preheat_limit", l)}
-        suffix="min"
-        .min=${0}
-        .max=${720}
-        .value=${this.preheatMaxMinutes}
-        @value-changed=${(e: CustomEvent<{ value: number }>) =>
-          this._fireSensorChanged("preheat_max_minutes", e.detail.value)}
-      ></rs-number-field>
-      ${(() => {
-        const hint = provenanceHint(
-          this.effective,
-          "preheat_max_minutes",
-          `${effectiveValue(this.effective, "preheat_max_minutes", this.preheatMaxMinutes)} min`,
-          l,
-        );
-        return hint ? html`<p class="note">${hint}</p>` : nothing;
-      })()}
-    </section>`;
   }
 
   /** Opened: focus the picker; closed with its button: back to the row that opened it. */
@@ -1079,66 +1035,6 @@ export class RsSensorSection extends LitElement {
               <ha-icon icon="mdi:information-outline" aria-hidden="true"></ha-icon>
               <span>${localize("devices.underfloor_delay_hint", l)}</span>
             </p>`
-          : nothing
-      }
-    `;
-  }
-
-  private _intensityLabel(intensity: string, l: string): string {
-    return moldIntensityLabel(intensity, this.hass, l);
-  }
-
-  /** Short note on the humidity row when the room differs from the global mold settings. */
-  private _moldViewText(l: string): string {
-    if (this.outdoor || !(this.moldDetectionEnabled || this.moldPreventionEnabled)) return "";
-    if (!this.moldEnabled) return localize("mold.room_off_view", l);
-    if (this.moldPreventionEnabled && this.moldPreventionIntensity) {
-      return localize("mold.room_intensity_view", l, {
-        intensity: this._intensityLabel(this.moldPreventionIntensity, l),
-      });
-    }
-    return "";
-  }
-
-  /** Mold protection of this room, on top of the global mold settings. */
-  private _renderMoldSettings(l: string) {
-    if (this.outdoor || !this.humiditySensor) return nothing;
-    if (!(this.moldDetectionEnabled || this.moldPreventionEnabled)) return nothing;
-    const options = [
-      {
-        value: "global",
-        label: localize("mold.room_intensity_global", l, {
-          intensity: this._intensityLabel(this.moldPreventionIntensityGlobal, l),
-        }),
-      },
-      ...MOLD_INTENSITIES.map((v) => ({ value: v, label: this._intensityLabel(v, l) })),
-    ];
-    return html`
-      <rs-list-row
-        switch
-        wrap
-        .heading=${localize("mold.room_enabled", l)}
-        .checked=${this.moldEnabled}
-        @toggle-changed=${(e: CustomEvent<boolean>) =>
-          this._fireSensorChanged("mold_enabled", e.detail)}
-      >
-        <rs-info-icon slot="end" .text=${localize("mold.room_enabled_hint", l)}></rs-info-icon>
-      </rs-list-row>
-      ${
-        this.moldEnabled && this.moldPreventionEnabled
-          ? html`<rs-field .label=${localize("mold.room_intensity", l)}>
-              <rs-segmented
-                wrap
-                .label=${localize("mold.room_intensity", l)}
-                .options=${options}
-                .value=${this.moldPreventionIntensity || "global"}
-                @value-changed=${(e: CustomEvent<{ value: string }>) => {
-                  const v = e.detail.value === "global" ? null : e.detail.value;
-                  if (e.detail.value && v !== this.moldPreventionIntensity)
-                    this._fireSensorChanged("mold_prevention_intensity", v);
-                }}
-              ></rs-segmented>
-            </rs-field>`
           : nothing
       }
     `;

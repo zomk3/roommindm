@@ -780,12 +780,14 @@ export class RsRoomDetail extends LitElement {
           .priceShift=${this._priceShift}
           .priceConfigured=${this.priceConfigured}
           .preheatSides=${this._preheatSides()}
+          .preheatMaxMinutes=${this._preheatMaxMinutes}
           .scheduleOffAction=${this.scheduleOffAction}
           .presenceAwayAction=${this.presenceAwayAction}
           .presenceActive=${this._presenceActive()}
           .occupancyEco=${this._occupancyEcoEnabled && this._selectedOccupancySensors.size > 0}
           .editing=${false}
           @preheat-changed=${this._onPreheatChanged}
+          @preheat-max-changed=${this._onPreheatMaxChanged}
           @follow-device-setpoint-changed=${this._onFollowDeviceSetpointChanged}
         ></rs-schedule-settings>
       </rs-list-card>
@@ -906,6 +908,11 @@ export class RsRoomDetail extends LitElement {
       .dehumidifierUpper=${this._dehumidifierUpper}
       .moldPreventionHeating=${this._moldPreventionHeating}
       .ventilationHintEnabled=${this._ventilationHintEnabled}
+      .moldDetectionEnabled=${this.moldDetectionEnabled}
+      .moldPreventionEnabled=${this.moldPreventionEnabled}
+      .moldPreventionIntensityGlobal=${this.moldPreventionIntensityGlobal}
+      .moldEnabled=${this._moldEnabled}
+      .moldPreventionIntensity=${this._moldPreventionIntensity}
       @sensor-changed=${this._onSensorChanged}
     ></rs-mold-protection>`;
   }
@@ -941,12 +948,6 @@ export class RsRoomDetail extends LitElement {
         .roomFanChoice=${this._roomFanChoice()}
         .acDryEnabled=${this._acDryEnabled}
         .acDryChoice=${this._acDryChoice()}
-        .moldDetectionEnabled=${this.moldDetectionEnabled}
-        .moldPreventionEnabled=${this.moldPreventionEnabled}
-        .moldPreventionIntensityGlobal=${this.moldPreventionIntensityGlobal}
-        .moldEnabled=${this._moldEnabled}
-        .moldPreventionIntensity=${this._moldPreventionIntensity}
-        .effective=${this.config?.effective}
         .live=${this.config?.live}
         .windowSensors=${this._selectedWindowSensors}
         .windowOpenDelay=${this._windowOpenDelay}
@@ -1042,7 +1043,12 @@ export class RsRoomDetail extends LitElement {
             .roomName=${this._displayName || this.area.name}
             .rooms=${this.rooms}
             .roomId=${this.area.area_id}
+            .preheatSides=${this._preheatSides()}
+            .preheatEnabled=${this._preheatEnabled}
+            .preheatMaxMinutes=${this._preheatMaxMinutes}
+            .effective=${this.config?.effective}
             @schedules-changed=${this._onSchedulesChanged}
+            @preheat-max-changed=${this._onPreheatMaxChanged}
             @schedule-selector-changed=${this._onScheduleSelectorChanged}
             @open-schedule-editor=${this._onOpenScheduleEditor}
           ></rs-schedule-settings>
@@ -1210,7 +1216,6 @@ export class RsRoomDetail extends LitElement {
             .temperatureSensor=${this._selectedTempSensor}
             .dehumidifierPowerSensor=${this._dehumidifierPowerSensor}
             .dehumidifierEntity=${this._dehumidifierEntity}
-            .preheatMaxMinutes=${this._preheatMaxMinutes}
             .humiditySensor=${this._selectedHumiditySensor}
             .occupancySensors=${this._selectedOccupancySensors}
             .occupancyEcoEnabled=${this._occupancyEcoEnabled}
@@ -1229,12 +1234,6 @@ export class RsRoomDetail extends LitElement {
             .roomFanChoice=${this._roomFanChoice()}
             .acDryEnabled=${this._acDryEnabled}
             .acDryChoice=${this._acDryChoice()}
-            .moldDetectionEnabled=${this.moldDetectionEnabled}
-            .moldPreventionEnabled=${this.moldPreventionEnabled}
-            .moldPreventionIntensityGlobal=${this.moldPreventionIntensityGlobal}
-            .moldEnabled=${this._moldEnabled}
-            .moldPreventionIntensity=${this._moldPreventionIntensity}
-            .effective=${this.config?.effective}
             .live=${this.config?.live}
             .windowSensors=${this._selectedWindowSensors}
             .windowOpenDelay=${this._windowOpenDelay}
@@ -1475,6 +1474,11 @@ export class RsRoomDetail extends LitElement {
     this._autoSave();
   }
 
+  private _onPreheatMaxChanged(e: CustomEvent<{ value: number }>) {
+    this._preheatMaxMinutes = e.detail.value;
+    this._autoSave();
+  }
+
   private _onPriceShiftChanged(e: CustomEvent<{ value: number }>) {
     this._priceShift = e.detail.value;
     this._autoSave();
@@ -1558,8 +1562,6 @@ export class RsRoomDetail extends LitElement {
       this._selectedTempSensor = value as string;
     } else if (key === "dehumidifier_power_sensor") {
       this._dehumidifierPowerSensor = value as string;
-    } else if (key === "preheat_max_minutes") {
-      this._preheatMaxMinutes = value as number;
     } else if (key === "humidity_sensor") {
       this._selectedHumiditySensor = value as string;
       if (!value) this._dehumidifierEnabled = false;

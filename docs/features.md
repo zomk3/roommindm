@@ -10,7 +10,7 @@ Per-room thermal model (Extended Kalman Filter) that learns your home's heating/
 
 ### Pre-heating and pre-cooling
 
-Before a warmer schedule block the room starts heating early enough to be warm when the block begins; rooms with an AC likewise start cooling before a cooler block. The lead is limited by the `Priority` slider in the settings and can be switched off per room ("Pre-heat before schedule blocks"). A schedule block can switch it on or off or limit its lead, in the schedule editor or with `preheat` in its data, see [Per schedule block](control-and-devices.md#per-schedule-block). The lead is the shortest of three limits: the block's own minutes, the room's maximum pre-heating lead (default 60 min, underfloor 12 h) and the comfort/efficiency slider. A block can switch pre-heating on or off for itself, but it cannot exceed the room's maximum. The room page and the room card show a running pre-heat with its target and start.
+Before a warmer schedule block the room starts heating early enough to be warm when the block begins; rooms with an AC likewise start cooling before a cooler block. The lead is limited by the `Priority` slider in the settings and can be switched off per room ("Pre-heat before schedule blocks"). A schedule block can switch it on or off or limit its lead, in the schedule editor or with `preheat` in its data, see [Per schedule block](control-and-devices.md#per-schedule-block). The lead is the shortest of three limits: the block's own minutes, the room's maximum pre-heating lead (default 60 min, underfloor 12 h; set under **Schedule & temperatures**, below the pre-heat switch) and the comfort/efficiency slider. A block can switch pre-heating on or off for itself, but it cannot exceed the room's maximum. The room page and the room card show a running pre-heat with its target and start.
 
 ### Radiator afterglow
 
@@ -106,7 +106,7 @@ Smart cover deployment based on predicted solar overheating. Includes night clos
 
 ### Mold risk
 
-Surface humidity estimation using the DIN 4108-2 method. Configurable notifications and automatic temperature raise to prevent mold growth. Each room can switch mold protection off or use its own prevention intensity (sensor settings of the room, humidity section).
+Surface humidity estimation using the DIN 4108-2 method. Configurable notifications and automatic temperature raise to prevent mold growth. Each room can switch mold protection off or use its own prevention intensity (first entries of the room's **Mold protection** card).
 
 ### Mold protection & dehumidifiers
 

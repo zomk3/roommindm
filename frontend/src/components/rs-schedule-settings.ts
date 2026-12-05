@@ -26,6 +26,7 @@ import { isAdmin, isEditableSchedule, readWeek } from "../utils/schedule-api";
 import { dayTimes, nowInZone, type Week } from "../utils/schedule-week";
 import "./shared/rs-list-row";
 import "./shared/rs-info-icon";
+import "./shared/rs-number-field";
 import "./schedule/rs-schedule-create";
 import "./schedule/rs-day-timeline";
 
@@ -86,6 +87,8 @@ export class RsScheduleSettings extends RsScheduleBase {
   @property({ type: Boolean }) public preheatEnabled = true;
   /** Which lead the pre-heat switch controls here ("" hides it). */
   @property({ type: String }) public preheatSides: "" | "heat" | "cool" | "both" = "";
+  /** Room's maximum pre-heat lead in minutes; shown while pre-heating is on (see `preheatSides`). */
+  @property({ type: Number }) public preheatMaxMinutes = 60;
   @property({ type: Boolean }) public followDeviceSetpoint = false;
   /** How long a target set on the room climate entity holds (per room). */
   @property({ type: String }) public overrideDurationMode: OverrideDurationMode = "schedule";
@@ -329,6 +332,7 @@ export class RsScheduleSettings extends RsScheduleBase {
             </rs-list-row>`
           : nothing
       }
+      ${this._renderPreheatLimitRow(l)}
       <rs-list-row
         switch
         wrap
@@ -371,6 +375,29 @@ export class RsScheduleSettings extends RsScheduleBase {
           : nothing
       }
     `;
+  }
+
+  /** The maximum pre-heat lead shows only while pre-heating is on. */
+  private _preheatLimitShown(): boolean {
+    return !!this.preheatSides && this.preheatEnabled;
+  }
+
+  private _preheatLimitText(): string {
+    return `${effectiveValue(this.effective, "preheat_max_minutes", this.preheatMaxMinutes)} min`;
+  }
+
+  /** View mode: the lead as a row under the pre-heat switch; its dialog holds the field. */
+  private _renderPreheatLimitRow(l: string) {
+    if (!this._preheatLimitShown()) return nothing;
+    return html`<rs-list-row
+      clickable
+      chevron
+      icon="mdi:clock-start"
+      .heading=${localize("learning.preheat_limit", l)}
+      .secondary=${provenanceHint(this.effective, "preheat_max_minutes", this._preheatLimitText(), l)}
+      .value=${this._preheatLimitText()}
+      @row-click=${(e: Event) => this._onEditClick(e, "schedule")}
+    ></rs-list-row>`;
   }
 
   /** Today's blocks of the active schedule as a bar under its row. */
@@ -482,7 +509,25 @@ export class RsScheduleSettings extends RsScheduleBase {
         localize("schedule.selector_warning", l),
         (value) => this._onSelectorEntityChange(value),
       )}
+      ${this._renderPreheatLimitField(l)}
     `;
+  }
+
+  /** Edit mode (schedule dialog): the lead field, under the same condition as the row. */
+  private _renderPreheatLimitField(l: string) {
+    if (!this._preheatLimitShown()) return nothing;
+    const hint = provenanceHint(this.effective, "preheat_max_minutes", this._preheatLimitText(), l);
+    return html`<rs-number-field
+        .label=${localize("learning.preheat_limit", l)}
+        .info=${localize("learning.preheat_hint", l)}
+        suffix="min"
+        .min=${0}
+        .max=${720}
+        .value=${this.preheatMaxMinutes}
+        @value-changed=${(e: CustomEvent<{ value: number }>) =>
+          this._fireValue("preheat-max-changed", e.detail.value)}
+      ></rs-number-field>
+      ${hint ? html`<p class="note">${hint}</p>` : nothing}`;
   }
 
   /**
