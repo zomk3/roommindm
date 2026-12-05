@@ -226,6 +226,7 @@ Reihenfolge nach Nutzen und Risiko. „Upstream“ heißt: Der Code stammt aus `
 - **Entschieden (E6), kleine Stufe:**
   - Die maximale Vorlaufzeit zieht in die Karte **Zeitplan**, direkt unter den Schalter „Vorheizen“.
   - Schimmelschutz an/aus und die Intensität ziehen in die Karte **Schimmelschutz**.
+  - Umgesetzt: Die Luftfeuchte-Regelung (Grenzen, Ent-/Befeuchter, AC-Trocknen) ist eine eigene Karte **Luftfeuchte** vor dem Schimmelschutz. Ohne Feuchtesensor zeigt sie „Braucht einen Luftfeuchtesensor“, im Außenraum fehlt sie.
 - **Große Stufe, nur als Upstream-Vorschlag:**
   - Die Sensor-Karte zeigt nur noch die zugeordneten Sensoren und Geräte.
   - Funktionskarten mit Unterabschnitten: **Zeitplan**, **Anwesenheit** (inkl. Eco bei leerem Raum), **Luft & Feuchte** (Grenzen, Ent-/Befeuchter, AC-Trocknen, CO₂/VOC, Lüftung, Raumlüfter), **Schimmelschutz**, **Fenster**.

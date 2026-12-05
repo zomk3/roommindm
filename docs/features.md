@@ -116,12 +116,12 @@ Each room protects itself against mold in two independent ways, set in the room'
 | Per room | What it does | Needs |
 |---|---|---|
 | **Mold-prevention heating** (default on) | Raises the heating target on mold risk by the intensity from Settings → Mold protection | Mold prevention enabled in the settings |
-| **Automatic dehumidification** (default off) | Runs the room's dehumidifier from the room's upper humidity limit (**Sensors** → humidity control, default 60 %) down to its "switch off at" bound (default 50 %) | A dehumidifier under **Devices**, a humidity sensor under **Sensors** |
+| **Automatic dehumidification** (default off) | Runs the room's dehumidifier from the room's upper humidity limit (**Humidity** card, default 60 %) down to its "switch off at" bound (default 50 %) | A dehumidifier under **Devices**, a humidity sensor under **Sensors** |
 
 The dehumidifier is a `humidifier` entity or the `switch` of its smart plug, chosen in the
 room's **Devices** section. RoomMind switches it on at the room's upper humidity limit (`humidity_max`, 60 % when the room sets none) or when the surface-humidity
 estimate shows mold risk, and off at the "switch off at" bound, which must lie below the upper limit; inside the band it leaves the device as it is,
-so it runs for long stretches instead of cycling. With automatic dehumidification on, only this control switches the dehumidifier: the room's humidity control (**Sensors**) still handles ventilation, humidifier and AC dry, but leaves that device alone. When RoomMind switches a `humidifier` entity on it
+so it runs for long stretches instead of cycling. With automatic dehumidification on, only this control switches the dehumidifier: the room's humidity control (**Humidity** card) still handles ventilation, humidifier and AC dry, but leaves that device alone. When RoomMind switches a `humidifier` entity on it
 lowers the device's own target, so the built-in humidistat (often a poor sensor next to the unit) does
 not stop it before the room reaches the lower bound. **Target on the device** under **Devices** sets the
 value: **Automatic** uses the lowest value the device reports, but some devices report a lower one than
@@ -166,7 +166,7 @@ dehumidifier, gets "air the room" while its humidity is at or above the room's u
 or there is mold risk, and outdoor air (outdoor temperature and humidity sensor) holds at least
 2 g/m³ less water than the room. The window sensor is required: without it RoomMind cannot see the
 airing it asks for. While it reports the window open, the hint ends. Each room
-switches the hint on or off, in its **Mold protection** card (on by default); the limit is the one under **Sensors** → humidity control.
+switches the hint on or off, in its **Mold protection** card (on by default); the limit is the one in the **Humidity** card.
 The hint is advice only and also shows while climate control is off.
 
 Notifications (tank full, airing) go to the mold notification targets, or to a persistent

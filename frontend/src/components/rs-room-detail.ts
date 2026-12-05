@@ -21,6 +21,7 @@ import "./rs-schedule-settings";
 import type { ScheduleCardPart } from "./rs-schedule-settings";
 import "./room-detail/rs-target-temps";
 import "./room-detail/rs-price-shift";
+import "./rs-humidity-section";
 import "./rs-mold-protection";
 import "./rs-device-section";
 import "./rs-sensor-section";
@@ -58,7 +59,14 @@ import { NO_OVERRIDE, type EffectiveOverride } from "../utils/override";
 import { tokens } from "../styles/tokens";
 
 type EditableSection =
-  ScheduleCardPart | "devices" | "sensors" | "mold" | "presence" | "covers" | "heatSource";
+  | ScheduleCardPart
+  | "devices"
+  | "sensors"
+  | "humidity"
+  | "mold"
+  | "presence"
+  | "covers"
+  | "heatSource";
 
 type RoomFields = Record<string, unknown>;
 
@@ -810,7 +818,7 @@ export class RsRoomDetail extends LitElement {
         ></rs-device-section>
       </rs-list-card>
 
-      ${this._renderSensorsCard()} ${this._renderMoldCard()}
+      ${this._renderSensorsCard()} ${this._renderHumidityCard()} ${this._renderMoldCard()}
       ${
         this.presenceEnabled || this._selectedPresencePersons.length > 0 || this._ignorePresence
           ? html`<rs-list-card
@@ -880,6 +888,36 @@ export class RsRoomDetail extends LitElement {
     `;
   }
 
+  /** Humidity limits and their devices; outdoor rooms regulate nothing, so no card there. */
+  private _renderHumidityCard() {
+    const l = this.hass.language;
+    if (this._isOutdoor) return nothing;
+    return html`<rs-list-card
+      .heading=${localize("room.section.humidity", l)}
+      @edit-click=${this._openEdit("humidity")}
+    >
+      ${this._renderHumiditySection(false)}
+    </rs-list-card>`;
+  }
+
+  private _renderHumiditySection(editing: boolean) {
+    return html`<rs-humidity-section
+      .hass=${this.hass}
+      .area=${this.area}
+      .editing=${editing}
+      .humiditySensor=${this._selectedHumiditySensor}
+      .humidityMax=${this._humidityMax}
+      .humidityMin=${this._humidityMin}
+      .dehumidifierEntity=${this._dehumidifierEntity}
+      .humidifierEntity=${this._humidifierEntity}
+      .acDryEnabled=${this._acDryEnabled}
+      .acDryChoice=${this._acDryChoice()}
+      .live=${this.config?.live}
+      .language=${this.hass.language}
+      @sensor-changed=${this._onSensorChanged}
+    ></rs-humidity-section>`;
+  }
+
   /** Mold-prevention heating and the room's dehumidifier (bounds, on/off). */
   private _renderMoldCard() {
     const l = this.hass.language;
@@ -941,15 +979,11 @@ export class RsRoomDetail extends LitElement {
         .vocThreshold=${this._vocThreshold}
         .ventilationEntity=${this._ventilationEntity}
         .humidityMax=${this._humidityMax}
-        .humidityMin=${this._humidityMin}
         .dehumidifierEntity=${this._dehumidifierEntity}
-        .humidifierEntity=${this._humidifierEntity}
         .solarSensor=${this._solarSensor}
         .roomFanEntity=${this._roomFanEntity}
         .roomFanMode=${this._roomFanMode}
         .roomFanChoice=${this._roomFanChoice()}
-        .acDryEnabled=${this._acDryEnabled}
-        .acDryChoice=${this._acDryChoice()}
         .live=${this.config?.live}
         .windowSensors=${this._selectedWindowSensors}
         .windowOpenDelay=${this._windowOpenDelay}
@@ -1228,14 +1262,10 @@ export class RsRoomDetail extends LitElement {
             .vocThreshold=${this._vocThreshold}
             .ventilationEntity=${this._ventilationEntity}
             .humidityMax=${this._humidityMax}
-            .humidityMin=${this._humidityMin}
-            .humidifierEntity=${this._humidifierEntity}
             .solarSensor=${this._solarSensor}
             .roomFanEntity=${this._roomFanEntity}
             .roomFanMode=${this._roomFanMode}
             .roomFanChoice=${this._roomFanChoice()}
-            .acDryEnabled=${this._acDryEnabled}
-            .acDryChoice=${this._acDryChoice()}
             .live=${this.config?.live}
             .windowSensors=${this._selectedWindowSensors}
             .windowOpenDelay=${this._windowOpenDelay}
@@ -1244,6 +1274,16 @@ export class RsRoomDetail extends LitElement {
             .language=${this.hass.language}
             @sensor-changed=${this._onSensorChanged}
           ></rs-sensor-section>
+        </rs-edit-dialog>`;
+      case "humidity":
+        return html`<rs-edit-dialog
+          open
+          icon="mdi:water-sync"
+          .heading=${localize("room.section.humidity", lang)}
+          .error=${this._error}
+          @rs-dialog-closed=${this._closeEdit}
+        >
+          ${this._renderHumiditySection(true)}
         </rs-edit-dialog>`;
       case "mold":
         return html`<rs-edit-dialog

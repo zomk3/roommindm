@@ -11,16 +11,9 @@ import { inputStyles } from "../styles/input-styles";
 import { formStyles } from "../styles/form-styles";
 import {
   DEFAULT_CO2_THRESHOLD,
-  DEFAULT_HUMIDITY_MAX,
-  DEFAULT_HUMIDITY_MIN,
   DEFAULT_OCCUPANCY_ECO_DELAY,
-  HUMIDITY_LIMIT_GAP,
   MAX_CO2_THRESHOLD,
-  MAX_HUMIDITY_MAX,
-  MAX_HUMIDITY_MIN,
   MIN_CO2_THRESHOLD,
-  MIN_HUMIDITY_MAX,
-  MIN_HUMIDITY_MIN,
   MIN_OCCUPANCY_ECO_DELAY,
 } from "../utils/constants";
 import "./shared/rs-field";
@@ -39,8 +32,6 @@ type SensorKind =
   | "voc"
   | "ventilation"
   | "dehumidifier_power"
-  | "dehumidifier"
-  | "humidifier"
   | "room_fan"
   | "sun";
 type SingleKind = Exclude<SensorKind, "occupancy" | "window">;
@@ -50,7 +41,6 @@ const WINDOW_CLASSES = ["window", "door", "opening"];
 // VOC sensors report an index, ppb or µg/m³; ESPHome's SGP4x index comes as aqi or without a class
 const VOC_CLASSES = ["volatile_organic_compounds", "volatile_organic_compounds_parts", "aqi"];
 const VENTILATION_DOMAINS = ["fan", "switch", "input_boolean"];
-const HUMIDITY_DEVICE_DOMAINS = ["humidifier", "switch", "input_boolean"];
 type SunKind = "irradiance" | "illuminance" | "percent";
 
 /** What a sun sensor measures; same rule as the backend (solar_sensor_manager.solar_sensor_kind). */
@@ -69,8 +59,6 @@ const SINGLE_KEYS: Record<SingleKind, string> = {
   voc: "voc_sensor",
   ventilation: "ventilation_entity",
   dehumidifier_power: "dehumidifier_power_sensor",
-  dehumidifier: "dehumidifier_entity",
-  humidifier: "humidifier_entity",
   room_fan: "room_fan_entity",
   sun: "solar_sensor",
 };
@@ -78,8 +66,6 @@ const SINGLE_KEYS: Record<SingleKind, string> = {
 /** What an empty single-entity group says instead of "none assigned". */
 const EMPTY_KEYS: Partial<Record<SensorKind, TranslationKey>> = {
   ventilation: "sensors.no_ventilation",
-  dehumidifier: "sensors.no_dehumidifier",
-  humidifier: "sensors.no_humidifier",
   room_fan: "sensors.no_room_fan",
 };
 
@@ -109,10 +95,8 @@ export class RsSensorSection extends LitElement {
   @property({ type: String }) public vocSensor = "";
   @property({ attribute: false }) public vocThreshold: number | null = null;
   @property({ type: String }) public ventilationEntity = "";
-  /** Humidity limits in % RH, null = that side not regulated (#518, #526). */
+  /** Upper humidity limit in % RH, null = not regulated: it runs the ventilation too (#526). */
   @property({ attribute: false }) public humidityMax: number | null = null;
-  @property({ attribute: false }) public humidityMin: number | null = null;
-  @property({ type: String }) public humidifierEntity = "";
   /** Sunlight on the room (#303). */
   @property({ type: String }) public solarSensor = "";
   /** Ceiling or standing fan RoomMind runs while the room heats or cools (#266). */
@@ -120,10 +104,6 @@ export class RsSensorSection extends LitElement {
   @property({ type: String }) public roomFanMode: RoomFanMode = "both";
   /** The room can heat and cool: the fan's heat/cool/both choice is offered. */
   @property({ type: Boolean }) public roomFanChoice = false;
-  /** An AC may dry the room past the upper humidity limit (#440). */
-  @property({ type: Boolean }) public acDryEnabled = true;
-  /** The room has an AC that can dry (see rs-room-detail `_acDryChoice`): the switch is offered. */
-  @property({ type: Boolean }) public acDryChoice = false;
   /** Live state of the room: air quality judgement and whether RoomMind runs the ventilation. */
   @property({ attribute: false }) public live?: RoomLiveData;
   @property({ type: String }) public heatingSystemType = "";
@@ -243,7 +223,6 @@ export class RsSensorSection extends LitElement {
           : nothing
       }
       ${this.outdoor ? nothing : this._renderControlRows(delays, occupancyNote)}
-      ${this.outdoor ? nothing : this._renderHumidityRows()}
       ${this.outdoor ? nothing : this._renderAirRows()}
       ${this.outdoor || !this.roomFanEntity ? nothing : this._renderRoomFanRow()}
       ${this.outdoor || !this.solarSensor ? nothing : this._renderSunRow()}
@@ -282,70 +261,6 @@ export class RsSensorSection extends LitElement {
           on ? "var(--rs-ok)" : "",
         );
       })}
-    `;
-  }
-
-  /** The humidity limits and the devices RoomMind runs past them (#518, #526). */
-  private _renderHumidityRows() {
-    if (!this.humiditySensor || (this.humidityMax == null && this.humidityMin == null)) {
-      return nothing;
-    }
-    const l = this.hass.language;
-    const live = this.live;
-    const range = [
-      this.humidityMax != null
-        ? localize("sensors.humidity_range_high", l, { value: this.humidityMax })
-        : "",
-      this.humidityMin != null
-        ? localize("sensors.humidity_range_low", l, { value: this.humidityMin })
-        : "",
-    ].filter(Boolean);
-    const past = live?.humidity_high ? "high" : live?.humidity_low ? "low" : null;
-    const running = localize("sensors.ventilation_running_humidity", l);
-    return html`
-      <rs-list-row
-        clickable
-        chevron
-        icon="mdi:water-sync"
-        .iconColor=${past ? "var(--rs-warn)" : ""}
-        .heading=${localize("detail.sensors.humidity_control", l)}
-        .secondary=${range.join(" · ")}
-        .value=${localize(
-          past === "high"
-            ? "sensors.humidity_too_high"
-            : past === "low"
-              ? "sensors.humidity_too_low"
-              : "sensors.humidity_in_range",
-          l,
-        )}
-        @row-click=${this._fireEdit}
-      ></rs-list-row>
-      ${
-        this.dehumidifierEntity && this.humidityMax != null
-          ? this._row(
-              this.dehumidifierEntity,
-              "mdi:water-minus",
-              [localize("detail.sensors.dehumidifier", l), live?.dehumidifier_active ? running : ""]
-                .filter(Boolean)
-                .join(" · "),
-              this._onOffValue(this.dehumidifierEntity),
-              live?.dehumidifier_active ? "var(--rs-ok)" : "",
-            )
-          : nothing
-      }
-      ${
-        this.humidifierEntity && this.humidityMin != null
-          ? this._row(
-              this.humidifierEntity,
-              "mdi:water-plus",
-              [localize("detail.sensors.humidifier", l), live?.humidifier_active ? running : ""]
-                .filter(Boolean)
-                .join(" · "),
-              this._onOffValue(this.humidifierEntity),
-              live?.humidifier_active ? "var(--rs-ok)" : "",
-            )
-          : nothing
-      }
     `;
   }
 
@@ -544,8 +459,6 @@ export class RsSensorSection extends LitElement {
       "co2Sensor",
       "vocSensor",
       "ventilationEntity",
-      "dehumidifierEntity",
-      "humidifierEntity",
       "roomFanEntity",
       "solarSensor",
     ];
@@ -593,11 +506,6 @@ export class RsSensorSection extends LitElement {
         return VENTILATION_DOMAINS.includes(domain);
       case "dehumidifier_power":
         return domain === "sensor" && dc === "power";
-      // A humidifier entity's device class tells its direction; plugs and helpers fit both
-      case "dehumidifier":
-        return HUMIDITY_DEVICE_DOMAINS.includes(domain) && dc !== "humidifier";
-      case "humidifier":
-        return HUMIDITY_DEVICE_DOMAINS.includes(domain) && dc !== "dehumidifier";
       case "sun":
         return domain === "sensor" && sunKind(attrs) !== null;
     }
@@ -611,8 +519,6 @@ export class RsSensorSection extends LitElement {
       voc: this.vocSensor,
       ventilation: this.ventilationEntity,
       dehumidifier_power: this.dehumidifierPowerSensor,
-      dehumidifier: this.dehumidifierEntity,
-      humidifier: this.humidifierEntity,
       room_fan: this.roomFanEntity,
       sun: this.solarSensor,
     }[kind];
@@ -640,8 +546,6 @@ export class RsSensorSection extends LitElement {
               !id.startsWith("input_number.") &&
               !id.startsWith("climate.") &&
               ((kind !== "ventilation" && kind !== "room_fan") || id.startsWith("fan.")) &&
-              ((kind !== "dehumidifier" && kind !== "humidifier") ||
-                id.startsWith("humidifier.")) &&
               (kind !== "sun" || sunKind(this.hass.states[id]?.attributes ?? {}) !== "percent") &&
               this._accepts(kind, id),
           )
@@ -654,8 +558,7 @@ export class RsSensorSection extends LitElement {
       ${
         this.outdoor
           ? nothing
-          : html`${this._renderHumidityControl(l, inArea)}
-            ${this._renderKind("window", inArea("window"), this._renderWindowSettings(l))}
+          : html`${this._renderKind("window", inArea("window"), this._renderWindowSettings(l))}
             ${this._renderKind("occupancy", inArea("occupancy"), this._renderOccupancySettings(l))}
             ${this._renderKind("co2", inArea("co2"), this._renderCo2Settings(l))}
             ${this._renderKind("voc", inArea("voc"), this._renderVocSettings(l))}
@@ -765,18 +668,6 @@ export class RsSensorSection extends LitElement {
           icon: "mdi:flash",
           title: "learning.dehumidifier_power",
           info: "learning.dehumidifier_hint",
-        } as const;
-      case "dehumidifier":
-        return {
-          icon: "mdi:water-minus",
-          title: "detail.sensors.dehumidifier",
-          info: "sensors.dehumidifier_info",
-        } as const;
-      case "humidifier":
-        return {
-          icon: "mdi:water-plus",
-          title: "detail.sensors.humidifier",
-          info: "sensors.humidifier_info",
         } as const;
       case "room_fan":
         return {
@@ -906,8 +797,6 @@ export class RsSensorSection extends LitElement {
       voc: ["sensor"],
       ventilation: VENTILATION_DOMAINS,
       dehumidifier_power: ["sensor"],
-      dehumidifier: HUMIDITY_DEVICE_DOMAINS,
-      humidifier: HUMIDITY_DEVICE_DOMAINS,
       room_fan: VENTILATION_DOMAINS,
       sun: ["sensor"],
     }[kind];
@@ -944,14 +833,7 @@ export class RsSensorSection extends LitElement {
     if (kind === "humidity") return this._humidityValue(entityId);
     if (kind === "co2" || kind === "voc" || kind === "sun" || kind === "dehumidifier_power")
       return this._numberValue(entityId);
-    if (
-      kind === "ventilation" ||
-      kind === "dehumidifier" ||
-      kind === "humidifier" ||
-      kind === "room_fan"
-    ) {
-      return this._onOffValue(entityId);
-    }
+    if (kind === "ventilation" || kind === "room_fan") return this._onOffValue(entityId);
     return kind === "window"
       ? this._binaryValue(entityId, "detail.sensors.open", "detail.sensors.closed")
       : this._binaryValue(entityId, "detail.sensors.occupied", "detail.sensors.free");
@@ -1068,122 +950,6 @@ export class RsSensorSection extends LitElement {
           : nothing
       }
     `;
-  }
-
-  /**
-   * Humidity limits (#518, #526): one switch per direction, its limit and its device. The
-   * ventilation group further down runs for the upper limit too.
-   */
-  private _renderHumidityControl(l: string, inArea: (kind: SensorKind) => string[]) {
-    if (!this.humiditySensor) return nothing;
-    const high = this.humidityMax != null;
-    const low = this.humidityMin != null;
-    return html`<section class="group" data-kind="humidity_control">
-        <h4 class="group-title">
-          <ha-icon icon="mdi:water-sync" aria-hidden="true"></ha-icon>
-          ${localize("detail.sensors.humidity_control", l)}
-          <rs-info-icon .text=${localize("sensors.humidity_control_info", l)}></rs-info-icon>
-        </h4>
-        <rs-list-row
-          switch
-          wrap
-          .heading=${localize("sensors.humidity_lower_high", l)}
-          .checked=${high}
-          @toggle-changed=${(e: CustomEvent<boolean>) =>
-            this._fireSensorChanged(
-              "humidity_max",
-              e.detail
-                ? Math.min(
-                    MAX_HUMIDITY_MAX,
-                    Math.max(DEFAULT_HUMIDITY_MAX, (this.humidityMin ?? 0) + HUMIDITY_LIMIT_GAP),
-                  )
-                : null,
-            )}
-        >
-          <rs-info-icon
-            slot="end"
-            .text=${localize("sensors.humidity_lower_high_info", l)}
-          ></rs-info-icon>
-        </rs-list-row>
-        ${
-          high
-            ? html`<rs-number-field
-                .label=${localize("sensors.humidity_max", l)}
-                .info=${localize("sensors.humidity_max_info", l)}
-                suffix="%"
-                .min=${Math.max(MIN_HUMIDITY_MAX, (this.humidityMin ?? 0) + HUMIDITY_LIMIT_GAP)}
-                .max=${MAX_HUMIDITY_MAX}
-                .value=${this.humidityMax}
-                @value-changed=${(e: CustomEvent<{ value: number }>) =>
-                  this._fireSensorChanged("humidity_max", e.detail.value)}
-              ></rs-number-field>`
-            : nothing
-        }
-        ${
-          high && this.acDryChoice
-            ? html`<rs-list-row
-                switch
-                wrap
-                .heading=${localize("sensors.ac_dry", l)}
-                .checked=${this.acDryEnabled}
-                @toggle-changed=${(e: CustomEvent<boolean>) =>
-                  this._fireSensorChanged("ac_dry_enabled", e.detail)}
-              >
-                <rs-info-icon slot="end" .text=${localize("sensors.ac_dry_info", l)}></rs-info-icon>
-              </rs-list-row>`
-            : nothing
-        }
-        <rs-list-row
-          switch
-          wrap
-          .heading=${localize("sensors.humidity_raise_low", l)}
-          .checked=${low}
-          @toggle-changed=${(e: CustomEvent<boolean>) =>
-            this._fireSensorChanged(
-              "humidity_min",
-              e.detail
-                ? Math.max(
-                    MIN_HUMIDITY_MIN,
-                    Math.min(DEFAULT_HUMIDITY_MIN, (this.humidityMax ?? 100) - HUMIDITY_LIMIT_GAP),
-                  )
-                : null,
-            )}
-        >
-          <rs-info-icon
-            slot="end"
-            .text=${localize("sensors.humidity_raise_low_info", l)}
-          ></rs-info-icon>
-        </rs-list-row>
-        ${
-          low
-            ? html`<rs-number-field
-                .label=${localize("sensors.humidity_min", l)}
-                .info=${localize("sensors.humidity_min_info", l)}
-                suffix="%"
-                .min=${MIN_HUMIDITY_MIN}
-                .max=${Math.min(MAX_HUMIDITY_MIN, (this.humidityMax ?? 100) - HUMIDITY_LIMIT_GAP)}
-                .value=${this.humidityMin}
-                @value-changed=${(e: CustomEvent<{ value: number }>) =>
-                  this._fireSensorChanged("humidity_min", e.detail.value)}
-              ></rs-number-field>`
-            : nothing
-        }
-        ${
-          high || low
-            ? html`<p class="note">${localize("sensors.humidity_device_note", l)}</p>`
-            : nothing
-        }
-      </section>
-      ${
-        high || this.dehumidifierEntity
-          ? this._renderKind("dehumidifier", inArea("dehumidifier"), nothing)
-          : nothing
-      }
-      ${
-        low || this.humidifierEntity
-          ? this._renderKind("humidifier", inArea("humidifier"), nothing)
-          : nothing
-      }`;
   }
 
   /** Occupancy and window hold a list, every other kind one entity (a new one replaces it). */
