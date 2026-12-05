@@ -1002,6 +1002,8 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .current {
+        /* number and unit keep their order in right-to-left languages */
+        unicode-bidi: plaintext;
         font-size: var(--ha-font-size-5xl, 40px);
         font-weight: 300;
         line-height: 1;
@@ -1397,6 +1399,8 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .value {
+        /* number and unit keep their order in right-to-left languages */
+        unicode-bidi: plaintext;
         flex: 1;
         min-width: 48px;
         display: inline-flex;

@@ -238,6 +238,12 @@ export class RsRoomHero extends LitElement {
         font-variant-numeric: tabular-nums;
         display: flex;
         align-items: flex-start;
+        /* number before unit in right-to-left languages too, still at the start side */
+        direction: ltr;
+      }
+
+      :host(:dir(rtl)) .now {
+        justify-content: flex-end;
       }
 
       .now small {
@@ -262,6 +268,8 @@ export class RsRoomHero extends LitElement {
       }
 
       .facts span {
+        /* number and unit keep their order in right-to-left languages */
+        unicode-bidi: plaintext;
         display: inline-flex;
         align-items: center;
         gap: 3px;
@@ -308,6 +316,8 @@ export class RsRoomHero extends LitElement {
       }
 
       .target .v {
+        /* number and unit keep their order in right-to-left languages */
+        unicode-bidi: plaintext;
         font-size: var(--ha-font-size-3xl, 28px);
         line-height: 1.2;
         white-space: nowrap;

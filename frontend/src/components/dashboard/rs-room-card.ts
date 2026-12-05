@@ -177,6 +177,8 @@ export class RsRoomCard extends LitElement {
       }
 
       .now {
+        /* number and unit keep their order in right-to-left languages */
+        unicode-bidi: plaintext;
         font-size: var(--rs-font-display);
         font-weight: 300;
         line-height: 1;

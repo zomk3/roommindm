@@ -78,6 +78,8 @@ export class RsStatTile extends LitElement {
       }
 
       .value {
+        /* number and unit keep their order in right-to-left languages */
+        unicode-bidi: plaintext;
         margin-top: var(--rs-space-1);
         font-size: calc(22px * var(--ha-font-size-scale, 1));
         line-height: 28px;
