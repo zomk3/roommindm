@@ -268,3 +268,19 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
     - action-exceptions und exception-translations: Die meisten `ServiceValidationError` in `climate.py` haben feste englische Texte.
     - strict-typing: mypy läuft ohne `strict`.
   - `manifest.json`: `documentation` zeigt auf den Fork, `codeowners` enthält `@zomk3`. `issue_tracker` bleibt bei Upstream.
+- **Schritt 2 (Q-M7):**
+  - Neuer Ordner `tests/ha/`: Die Tests dort laufen in einem echten Home Assistant aus `pytest-homeassistant`. Die übrigen Tests behalten den `MagicMock` aus `tests/conftest.py`.
+  - `tests/ha/conftest.py` stellt bereit:
+    - `mock_config_entry` als `MockConfigEntry`
+    - `init_integration`: Setup über `hass.config_entries.async_setup`, mit dem Fixture `platforms` auf einzelne Plattformen begrenzbar
+    - einen Bereich „Wohnzimmer“ mit Thermostat, Temperatursensor, Rollo und CO2-Sensor
+    - `frontend_stub`: Das Paket `hass_frontend` fehlt in der Testumgebung. Darum gilt `frontend` als geladen, und nur die vier Aufrufe für Panel und Karte sind ersetzt.
+  - Räume werden über das echte WebSocket-Kommando `roommind/rooms/save` angelegt.
+  - Neue Tests (11):
+    - `test_entities.py`: Snapshots aller Entitäten mit Registry-Eintrag und Zustand, je Plattform (`snapshot_platform`). Sie halten den Ausgangszustand für Q-M2 bis Q-M4 fest, etwa die Raum-ID im Namen und `device_id: None`.
+    - `test_config_flow.py`: Formular, Eintrag, Abbruch bei einem zweiten Eintrag.
+    - `test_init.py`: Setup ohne Räume, Entitäten eines neuen Raums, Entladen und erneutes Setup.
+    - `test_set_override.py`: `roommind.set_override` über `hass.services.async_call`, mit gültigem und ungültigem Aufruf.
+  - Die 11 Tests allein decken 38 % des Codes ab. Gesamt: 4933 Tests, Abdeckung 98,5 %.
+  - Snapshots aktualisieren: `pytest tests/ha --snapshot-update`.
+  - Lokal läuft die Suite in `.venv-ci` (Python 3.14, `requirements-dev.txt`, wie die CI). Die alte `.venv` hat Home Assistant 2025.1 ohne `pytest_homeassistant` und kann `tests/ha/` nicht laden.

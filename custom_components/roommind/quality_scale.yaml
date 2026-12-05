@@ -18,8 +18,8 @@ rules:
       The coordinator lives in coordinator.py, but the shared entity base logic is repeated
       per platform. Add an entity.py base class (Q-M3).
   config-flow-test-coverage:
-    status: todo
-    comment: No tests for config_flow.py yet (Q-M7).
+    status: done
+    comment: tests/ha/test_config_flow.py runs the flow through Home Assistant.
   config-flow: done
   dependency-transparency:
     status: exempt
