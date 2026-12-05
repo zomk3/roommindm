@@ -10,6 +10,7 @@ import logging
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from time import monotonic
+from typing import Any
 
 from ..const import (
     DEFAULT_COMPRESSOR_MIN_OFF_MINUTES,
@@ -397,6 +398,48 @@ class CompressorGroupManager:
         if state is not None:
             state.delay_wanted = None
             state.delay_wanted_since = None
+
+    def diagnostics(self) -> dict[str, dict[str, Any]]:
+        """Each group's members, timers and master state for the diagnostics export."""
+        now = monotonic()  # the stamps are monotonic, not wall-clock time
+        groups: dict[str, dict[str, Any]] = {}
+        for gid, state in self._states.items():
+            group_cfg = self._groups.get(gid)
+            entry: dict[str, Any] = {
+                "active_members": sorted(state.active_members),
+                "min_run_s": group_cfg.min_run_seconds if group_cfg else None,
+                "min_off_s": group_cfg.min_off_seconds if group_cfg else None,
+            }
+            if state.compressor_on_since:
+                entry["on_for_s"] = round(now - state.compressor_on_since)
+            if state.compressor_off_since:
+                entry["off_for_s"] = round(now - state.compressor_off_since)
+            if group_cfg and (group_cfg.master_entity or group_cfg.enforce_uniform_mode):
+                entry["master_entity"] = group_cfg.master_entity
+                entry["master_action"] = state.master_action
+                entry["desired_action"] = state.desired_action
+                entry["last_mode_action"] = state.last_mode_action
+                if state.switch_wait_action:
+                    entry["switch_wait_action"] = state.switch_wait_action
+                entry["conflict_resolution"] = group_cfg.conflict_resolution
+                entry["enforce_uniform_mode"] = group_cfg.enforce_uniform_mode
+                if group_cfg.action_script:
+                    entry["action_script"] = group_cfg.action_script
+                if state.master_on_since:
+                    entry["master_on_for_s"] = round(now - state.master_on_since)
+                entry["min_rooms"] = group_cfg.min_rooms
+                if group_cfg.start_delay_seconds or group_cfg.run_on_seconds:
+                    entry["start_delay_s"] = group_cfg.start_delay_seconds
+                    entry["run_on_s"] = group_cfg.run_on_seconds
+                    pending = self.delay_pending(gid)
+                    if pending:
+                        entry["delay_pending"] = {"action": pending[0], "left_s": round(pending[1])}
+                if group_cfg.on_temperature is not None or group_cfg.off_temperature is not None:
+                    entry["on_temperature"] = group_cfg.on_temperature
+                    entry["off_temperature"] = group_cfg.off_temperature
+                    entry["off_mode"] = group_cfg.off_mode
+            groups[gid] = entry
+        return groups
 
     def delay_pending(self, group_id: str) -> tuple[str, float] | None:
         """The switch a start delay or run-on holds back and its seconds left, else None."""

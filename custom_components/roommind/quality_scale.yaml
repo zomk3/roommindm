@@ -76,7 +76,7 @@ rules:
     comment: One service device per room, placed in its area once, and one for RoomMind itself.
   diagnostics:
     status: done
-    comment: Reads private estimator fields; a public method is planned (Q-M5).
+    comment: Built from public diagnostics() methods of the managers and the thermal model.
   discovery:
     status: exempt
     comment: Nothing to discover; RoomMind controls existing Home Assistant entities.

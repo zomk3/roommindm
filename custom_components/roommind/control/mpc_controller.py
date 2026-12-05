@@ -161,6 +161,21 @@ def _now() -> float:
     return time.monotonic()
 
 
+def command_diagnostics(entity_id: str) -> dict[str, Any]:
+    """The last command sent to a device, the age (s) per service and the target it holds."""
+    result: dict[str, Any] = {}
+    last_cmd = _last_commands.get(entity_id)
+    if last_cmd:
+        result["last_command"] = dict(last_cmd)
+    now = _now()
+    ages = {service: round(now - ts) for (eid, service), ts in _sent_at.items() if eid == entity_id}
+    if ages:
+        result["command_age_s"] = ages
+    if entity_id in _active_targets:
+        result["active_target"] = list(_active_targets[entity_id])
+    return result
+
+
 def _controlled_setpoints(data: dict, temp_intent: str) -> dict[str, float]:
     """The setpoint values of a send that RoomMind computed (a range device's other side is copied)."""
     if data.get("temperature") is not None:

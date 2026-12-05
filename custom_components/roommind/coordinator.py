@@ -4186,6 +4186,11 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         self._ac_dry.remove_room(area_id)
         self._mold_manager.remove_room(area_id)
 
+    @property
+    def schedule_blocks(self) -> dict[str, dict]:
+        """Blocks read from each schedule helper, by entity id (diagnostics)."""
+        return self._schedule_blocks_cache
+
     def cleanup_orphaned_entities(self) -> None:
         """Remove entities that no longer match any registered entity type.
 

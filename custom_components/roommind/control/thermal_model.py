@@ -29,6 +29,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from typing import Any
 
 from ..const import (
     RESIDUAL_SCALE_EMA_ALPHA,
@@ -413,6 +414,29 @@ class ThermalEKF:
         ]
 
     # -- public API ----------------------------------------------------------
+
+    def diagnostics(self) -> dict[str, Any]:
+        """Learned state for the diagnostics export: parameters, sample counts, uncertainty."""
+        rc = self.get_model()
+        return {
+            "alpha": round(self._x[1], 6),
+            "beta_h": round(self._x[2], 4),
+            "beta_ac": round(self._x[7], 4),
+            "beta_dehumidifier_per_kw": round(self._x[8], 4),
+            "n_ac_heating": self._n_ac_heating,
+            "beta_c": round(self._x[3], 4),
+            "beta_f": round(self._x[6], 4),
+            "n_updates": self._n_updates,
+            "n_idle": self._n_idle,
+            "n_heating": self._n_heating,
+            "n_cooling": self._n_cooling,
+            "applicable_modes": sorted(self._applicable_modes),
+            "P_diagonal": [round(self._P[i][i], 6) for i in range(len(self._x))],
+            "prediction_std_idle": round(self.prediction_std(0.0, 20.0, 15.0, 5.0), 4),
+            "prediction_std_heating": round(self.prediction_std(rc.Q_heat, 20.0, 10.0, 5.0), 4),
+            "confidence": round(self.confidence, 4),
+            "model_params": rc.to_dict(),
+        }
 
     @property
     def confidence(self) -> float:
@@ -1295,6 +1319,10 @@ class RoomModelManager:
     def get_room_ids(self) -> list[str]:
         """Return list of room IDs with learned models."""
         return list(self._estimators.keys())
+
+    def find_estimator(self, area_id: str) -> ThermalEKF | None:
+        """The estimator for *area_id* if it exists; unlike get_estimator, creates none."""
+        return self._estimators.get(area_id)
 
     def get_estimator(self, area_id: str) -> ThermalEKF:
         """Return the estimator for *area_id*, creating one if needed."""

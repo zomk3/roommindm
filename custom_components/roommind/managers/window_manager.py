@@ -140,6 +140,18 @@ class WindowManager:
 
         return self._paused.get(area_id, False)
 
+    def diagnostics(self, area_id: str) -> dict[str, bool | int]:
+        """Pause and open/closed durations (s) of a room for the diagnostics export."""
+        now = time.time()
+        result: dict[str, bool | int] = {"paused": self._paused.get(area_id, False)}
+        open_since = self._open_since.get(area_id)
+        if open_since:
+            result["open_since"] = round(now - open_since)
+        closed_since = self._closed_since.get(area_id)
+        if closed_since:
+            result["closed_since"] = round(now - closed_since)
+        return result
+
     def remove_room(self, area_id: str) -> None:
         """Clean up state for a removed room."""
         self._open_since.pop(area_id, None)

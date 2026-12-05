@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass, replace
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 
@@ -336,6 +337,27 @@ class CoverManager:
         snapshot.seen_unforced = snapshot.seen_unforced or self._get_state(area_id).seen_unforced
         self._states[area_id] = snapshot
         return CoverDecision(target_position=snapshot.current_position, changed=False, reason=reason)
+
+    def diagnostics(self, area_id: str) -> dict[str, Any] | None:
+        """A room's cover state for the diagnostics export; None for a room without covers."""
+        cs = self._states.get(area_id)
+        if cs is None:
+            return None
+        now = time.time()
+        result: dict[str, Any] = {
+            "current_position": cs.current_position,
+            "last_commanded_position": cs.last_commanded_position,
+            "last_was_forced": cs.last_was_forced,
+            "owned": cs.owned,
+            "baseline_position": cs.baseline_position,
+        }
+        if cs.last_change_ts:
+            result["last_change_ago_s"] = round(now - cs.last_change_ts)
+        if cs.last_command_ts:
+            result["last_command_ago_s"] = round(now - cs.last_command_ts)
+        if cs.user_override_until > now:
+            result["user_override_remaining_s"] = round(cs.user_override_until - now)
+        return result
 
     def remove_room(self, area_id: str) -> None:
         """Clean up state when a room is deleted."""

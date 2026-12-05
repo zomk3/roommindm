@@ -8,12 +8,18 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from custom_components.roommind.const import DOMAIN
+from custom_components.roommind.control.thermal_model import RoomModelManager, ThermalEKF
 from custom_components.roommind.diagnostics import (
     _build_device_states,
     _build_model_info,
     async_get_config_entry_diagnostics,
 )
 from custom_components.roommind.managers.ac_coil_dry_manager import AcCoilDryManager
+from custom_components.roommind.managers.compressor_group_manager import CompressorGroupManager
+from custom_components.roommind.managers.cover_manager import CoverManager
+from custom_components.roommind.managers.valve_manager import ValveManager
+from custom_components.roommind.managers.weather_manager import WeatherManager
+from custom_components.roommind.managers.window_manager import WindowManager
 
 
 def _make_estimator():
@@ -28,6 +34,8 @@ def _make_estimator():
     est._applicable_modes = {"idle", "heating"}
     est._P = [[0.01 * (i == j) for j in range(9)] for i in range(9)]
     est.prediction_std.return_value = 0.25
+    # The export logic of ThermalEKF itself, run on the mocked state
+    est.diagnostics.side_effect = lambda: ThermalEKF.diagnostics(est)
     est.confidence = 0.85
     rc = MagicMock()
     rc.Q_heat = 100.0
@@ -58,26 +66,32 @@ def _make_coordinator(
     coordinator.rooms = rooms or {}
     coordinator.outdoor_temp = outdoor_temp
     coordinator.outdoor_humidity = outdoor_humidity
-    coordinator.weather_manager._outdoor_forecast = forecast or []
     coordinator.history_store = history_store
+    coordinator.schedule_blocks = {}
+
+    # Real managers, their state seeded directly: diagnostics reads it through their public methods
+    coordinator.weather_manager = WeatherManager(MagicMock())
+    coordinator.weather_manager._outdoor_forecast = forecast or []
+    coordinator.model_manager = RoomModelManager()
     coordinator.model_manager._estimators = estimators or {}
 
-    # Window manager
+    coordinator.window_manager = WindowManager()
     coordinator.window_manager._paused = window_paused or {}
     coordinator.window_manager._open_since = window_open_since or {}
     coordinator.window_manager._closed_since = window_closed_since or {}
 
-    # Cover manager
+    coordinator.cover_manager = CoverManager()
     coordinator.cover_manager._states = cover_states or {}
 
-    # Heat source states
     coordinator.heat_source_states = heat_source_states or {}
 
-    # Compressor manager
+    coordinator.compressor_manager = CompressorGroupManager()
     coordinator.compressor_manager._groups = compressor_groups or {}
     coordinator.compressor_manager._states = compressor_states or {}
+    # The tests' group configs are mocks; the start delay is not what they check
+    coordinator.compressor_manager.delay_pending = MagicMock(return_value=None)
 
-    # Valve manager
+    coordinator.valve_manager = ValveManager(MagicMock())
     coordinator.valve_manager._cycling = valve_cycling or {}
     coordinator.valve_manager._last_actuation = valve_last_actuation or {}
 
@@ -323,7 +337,7 @@ def test_build_device_states_with_ha_state(hass):
     ]
 
     with patch(
-        "custom_components.roommind.diagnostics._last_commands",
+        "custom_components.roommind.control.mpc_controller._last_commands",
         {"climate.ac1": {"service": "set_hvac_mode", "hvac_mode": "heat"}},
     ):
         result = _build_device_states(hass, devices)
@@ -347,7 +361,7 @@ def test_build_device_states_entity_not_found(hass):
     hass.states.get = MagicMock(return_value=None)
     devices = [{"entity_id": "climate.gone", "type": "trv", "role": "auto"}]
 
-    with patch("custom_components.roommind.diagnostics._last_commands", {}):
+    with patch("custom_components.roommind.control.mpc_controller._last_commands", {}):
         result = _build_device_states(hass, devices)
 
     assert result[0]["ha_state"] == "not_found"
@@ -802,6 +816,8 @@ async def test_diagnostics_radiator_room_reports_its_learned_afterglow(hass, moc
         "hall": {"heating_system_type": "underfloor", "thermostats": ["climate.ufh"]},
     }
     coordinator = _make_coordinator(rooms={"bed": {"mode": "idle"}, "hall": {"mode": "idle"}})
+    coordinator.model_manager = MagicMock()
+    coordinator.model_manager.find_estimator.return_value = None
     coordinator.model_manager.get_residual_scale.return_value = 4.25
     coordinator.model_manager.get_residual_tau.return_value = 35.0
     coordinator.residual_tracker.get_q_residual.return_value = 0.123456

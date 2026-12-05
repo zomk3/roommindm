@@ -318,4 +318,18 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
     - Raum-Climates behalten ihren bisher gesetzten Bereich.
     - Das Panel läuft unverändert.
   - `quality_scale.yaml`: common-modules, devices, dynamic-devices, entity-translations und stale-devices erledigt. Stand: 33 `done`, 7 `todo`, 12 `exempt`.
+- **Schritt 5 (Q-M5):**
+  - `diagnostics.py` liest keine privaten Felder und Funktionen mehr. Neue öffentliche Methoden:
+    - `ThermalEKF.diagnostics()`
+    - `RoomModelManager.find_estimator()`, legt anders als `get_estimator()` keinen Schätzer an
+    - `WindowManager.diagnostics(area_id)`, `CoverManager.diagnostics(area_id)`
+    - `CompressorGroupManager.diagnostics()`, `ValveManager.diagnostics()`
+    - `command_diagnostics(entity_id)` in `control/mpc_controller.py`
+    - `RoomMindCoordinator.schedule_blocks`
+    - Die Vorhersage liest `WeatherManager.forecast`, die es schon gab.
+  - Die Ausgabe ist unverändert (`DIAGNOSTICS_SCHEMA_VERSION` bleibt 2); die bestehenden Tests prüfen sie Feld für Feld.
+  - Die Diagnose-Tests nutzen jetzt echte Manager statt Mocks mit privaten Feldern.
+  - Neu ist `tests/ha/test_diagnostics.py`: Download über HAs eigenen Diagnose-Endpunkt mit einem Raum und Bewegungsmelder.
+  - `async_redact_data` ist nicht eingeführt. Die Export-Daten enthalten keine Zugangsdaten. Der Datenschutz-Filter arbeitet nach Geräteklasse, nicht nach Schlüsseln, und bleibt.
+  - Offener Befund: `presence.person_states` exportiert die Personen-Entitäten und ihren Zustand (`home`/`not_home`). Das widerspricht dem Grundsatz in `diagnostics.py` („no person entities“), weil Exporte in öffentlichen Issues landen. Nicht geändert; Entscheidung steht aus.
 

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from .coordinator import RoomMindCoordinator
 
 from .const import DEFAULT_CONTROL_MODE, DOMAIN, HEATING_SYSTEM_RADIATOR, VERSION
-from .control.mpc_controller import _active_targets, _last_commands, _now, _sent_at, setback_limits
+from .control.mpc_controller import command_diagnostics, setback_limits
 from .control.residual_heat import residual_tau
 from .store import find_store
 from .utils.history_store import DETAIL_FIELDS
@@ -40,26 +40,8 @@ HISTORY_48H_FIELDS = [f for f in DETAIL_FIELDS if f != "occupancy"]
 
 def _build_model_info(estimator: Any) -> dict[str, Any]:
     """Build model diagnostics from a ThermalEKF estimator."""
-    rc = estimator.get_model()
-    return {
-        "alpha": round(estimator._x[1], 6),
-        "beta_h": round(estimator._x[2], 4),
-        "beta_ac": round(estimator._x[7], 4),
-        "beta_dehumidifier_per_kw": round(estimator._x[8], 4),
-        "n_ac_heating": estimator._n_ac_heating,
-        "beta_c": round(estimator._x[3], 4),
-        "beta_f": round(estimator._x[6], 4),
-        "n_updates": estimator._n_updates,
-        "n_idle": estimator._n_idle,
-        "n_heating": estimator._n_heating,
-        "n_cooling": estimator._n_cooling,
-        "applicable_modes": sorted(estimator._applicable_modes),
-        "P_diagonal": [round(estimator._P[i][i], 6) for i in range(len(estimator._x))],
-        "prediction_std_idle": round(estimator.prediction_std(0.0, 20.0, 15.0, 5.0), 4),
-        "prediction_std_heating": round(estimator.prediction_std(rc.Q_heat, 20.0, 10.0, 5.0), 4),
-        "confidence": round(estimator.confidence, 4),
-        "model_params": rc.to_dict(),
-    }
+    info: dict[str, Any] = estimator.diagnostics()
+    return info
 
 
 def _build_device_states(hass: HomeAssistant, devices: list[dict]) -> list[dict[str, Any]]:
@@ -108,15 +90,7 @@ def _build_device_states(hass: HomeAssistant, devices: list[dict]) -> list[dict[
             entry["assumed_state"] = attrs.get("assumed_state", False)
         else:
             entry["ha_state"] = "not_found"
-        last_cmd = _last_commands.get(eid)
-        if last_cmd:
-            entry["last_command"] = dict(last_cmd)
-        now = _now()
-        ages = {service: round(now - ts) for (cmd_eid, service), ts in _sent_at.items() if cmd_eid == eid}
-        if ages:
-            entry["command_age_s"] = ages
-        if eid in _active_targets:
-            entry["active_target"] = list(_active_targets[eid])
+        entry.update(command_diagnostics(eid))
         result.append(entry)
     return result
 
@@ -162,99 +136,26 @@ def _build_entity_states(hass: HomeAssistant, config: dict) -> dict[str, dict[st
 
 def _build_window_state(coordinator: Any, area_id: str) -> dict[str, Any]:
     """Build window manager state for a room."""
-    wm = coordinator.window_manager
-    now = time.time()
-    result: dict[str, Any] = {
-        "paused": wm._paused.get(area_id, False),
-    }
-    open_since = wm._open_since.get(area_id)
-    if open_since:
-        result["open_since"] = round(now - open_since)
-    closed_since = wm._closed_since.get(area_id)
-    if closed_since:
-        result["closed_since"] = round(now - closed_since)
-    return result
+    state: dict[str, Any] = coordinator.window_manager.diagnostics(area_id)
+    return state
 
 
 def _build_cover_state(coordinator: Any, area_id: str) -> dict[str, Any] | None:
     """Build cover manager state for a room."""
-    cm = coordinator.cover_manager
-    if area_id not in cm._states:
-        return None
-    cs = cm._states[area_id]
-    now = time.time()
-    result: dict[str, Any] = {
-        "current_position": cs.current_position,
-        "last_commanded_position": cs.last_commanded_position,
-        "last_was_forced": cs.last_was_forced,
-        "owned": cs.owned,
-        "baseline_position": cs.baseline_position,
-    }
-    if cs.last_change_ts:
-        result["last_change_ago_s"] = round(now - cs.last_change_ts)
-    if cs.last_command_ts:
-        result["last_command_ago_s"] = round(now - cs.last_command_ts)
-    if cs.user_override_until > now:
-        result["user_override_remaining_s"] = round(cs.user_override_until - now)
-
-    return result
+    state: dict[str, Any] | None = coordinator.cover_manager.diagnostics(area_id)
+    return state
 
 
 def _build_compressor_state(coordinator: Any) -> dict[str, Any]:
     """Build compressor group manager state."""
-    cgm = coordinator.compressor_manager
-    # CompressorGroupManager stores time.monotonic() stamps, not wall-clock time
-    now = time.monotonic()
-    groups: dict[str, Any] = {}
-    for gid, state in cgm._states.items():
-        group_cfg = cgm._groups.get(gid)
-        entry: dict[str, Any] = {
-            "active_members": sorted(state.active_members),
-            "min_run_s": group_cfg.min_run_seconds if group_cfg else None,
-            "min_off_s": group_cfg.min_off_seconds if group_cfg else None,
-        }
-        if state.compressor_on_since:
-            entry["on_for_s"] = round(now - state.compressor_on_since)
-        if state.compressor_off_since:
-            entry["off_for_s"] = round(now - state.compressor_off_since)
-        if group_cfg and (group_cfg.master_entity or group_cfg.enforce_uniform_mode):
-            entry["master_entity"] = group_cfg.master_entity
-            entry["master_action"] = state.master_action
-            entry["desired_action"] = state.desired_action
-            entry["last_mode_action"] = state.last_mode_action
-            if state.switch_wait_action:
-                entry["switch_wait_action"] = state.switch_wait_action
-            entry["conflict_resolution"] = group_cfg.conflict_resolution
-            entry["enforce_uniform_mode"] = group_cfg.enforce_uniform_mode
-            if group_cfg.action_script:
-                entry["action_script"] = group_cfg.action_script
-            if state.master_on_since:
-                entry["master_on_for_s"] = round(now - state.master_on_since)
-            entry["min_rooms"] = group_cfg.min_rooms
-            if group_cfg.start_delay_seconds or group_cfg.run_on_seconds:
-                entry["start_delay_s"] = group_cfg.start_delay_seconds
-                entry["run_on_s"] = group_cfg.run_on_seconds
-                pending = cgm.delay_pending(gid)
-                if pending:
-                    entry["delay_pending"] = {"action": pending[0], "left_s": round(pending[1])}
-            if group_cfg.on_temperature is not None or group_cfg.off_temperature is not None:
-                entry["on_temperature"] = group_cfg.on_temperature
-                entry["off_temperature"] = group_cfg.off_temperature
-                entry["off_mode"] = group_cfg.off_mode
-        groups[gid] = entry
+    groups: dict[str, Any] = coordinator.compressor_manager.diagnostics()
     return groups
 
 
 def _build_valve_state(coordinator: Any) -> dict[str, Any]:
     """Build valve manager state."""
-    vm = coordinator.valve_manager
-    now = time.time()
-    result: dict[str, Any] = {
-        "currently_cycling": {eid: round(now - ts) for eid, ts in vm._cycling.items()},
-    }
-    if vm._last_actuation:
-        result["last_actuation"] = {eid: round(now - ts) for eid, ts in vm._last_actuation.items()}
-    return result
+    state: dict[str, Any] = coordinator.valve_manager.diagnostics()
+    return state
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: ConfigEntry) -> dict[str, Any]:
@@ -360,11 +261,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
 
         # Model info from EKF estimator
         if coordinator:
-            mgr = coordinator.model_manager
-            if area_id in mgr._estimators:
-                room_diag["model"] = _build_model_info(mgr._estimators[area_id])
-                room_diag["model_state"] = mgr._estimators[area_id].to_dict()
-            cache = getattr(coordinator, "_schedule_blocks_cache", None) or {}
+            estimator = coordinator.model_manager.find_estimator(area_id)
+            if estimator is not None:
+                room_diag["model"] = _build_model_info(estimator)
+                room_diag["model_state"] = estimator.to_dict()
+            cache = coordinator.schedule_blocks
             blocks = {
                 s["entity_id"]: _plain(cache[s["entity_id"]])
                 for s in config.get("schedules") or []
@@ -398,7 +299,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
         "humidity": coordinator.outdoor_humidity if coordinator else None,
     }
     if coordinator:
-        forecast = coordinator.weather_manager._outdoor_forecast
+        forecast = coordinator.weather_manager.forecast
         outdoor["forecast_available"] = bool(forecast)
         outdoor["forecast_points"] = len(forecast) if forecast else 0
 

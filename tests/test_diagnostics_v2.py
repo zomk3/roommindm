@@ -63,10 +63,10 @@ def test_device_states_include_capabilities_and_command_ages(hass):
     )
     hass.states.get = MagicMock(return_value=state)
     with (
-        patch("custom_components.roommind.diagnostics._last_commands", {}),
-        patch("custom_components.roommind.diagnostics._sent_at", {("climate.trv", "set_temperature"): 90.0}),
-        patch("custom_components.roommind.diagnostics._active_targets", {"climate.trv": (21.0, None)}),
-        patch("custom_components.roommind.diagnostics._now", return_value=100.0),
+        patch("custom_components.roommind.control.mpc_controller._last_commands", {}),
+        patch("custom_components.roommind.control.mpc_controller._sent_at", {("climate.trv", "set_temperature"): 90.0}),
+        patch("custom_components.roommind.control.mpc_controller._active_targets", {"climate.trv": (21.0, None)}),
+        patch("custom_components.roommind.control.mpc_controller._now", return_value=100.0),
     ):
         dev = _build_device_states(hass, [{"entity_id": "climate.trv", "type": "trv"}])[0]
     assert dev["target_temp_step"] == 0.5
@@ -111,7 +111,7 @@ async def test_room_has_full_model_schedule_blocks_and_entities(hass, mock_confi
     est = _make_estimator()
     est.to_dict.return_value = {"x": [20.0, 0.5], "P": [[1.0]], "n_updates": 200}
     coordinator = _make_coordinator(estimators={"room_a": est})
-    coordinator._schedule_blocks_cache = {
+    coordinator.schedule_blocks = {
         "schedule.plan": {"monday": [{"from": dt_time(6, 0), "to": dt_time(22, 0), "data": {"temperature": 21}}]}
     }
     room = {"temperature_sensor": "sensor.t", "schedules": [{"entity_id": "schedule.plan"}]}

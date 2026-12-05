@@ -33,6 +33,14 @@ class ValveManager:
         self._actuation_dirty: bool = False
         self._check_count: int = 0
 
+    def diagnostics(self) -> dict[str, dict[str, int]]:
+        """Valves cycling now and the age (s) of each valve's last actuation, for the diagnostics export."""
+        now = time.time()
+        result = {"currently_cycling": {eid: round(now - ts) for eid, ts in self._cycling.items()}}
+        if self._last_actuation:
+            result["last_actuation"] = {eid: round(now - ts) for eid, ts in self._last_actuation.items()}
+        return result
+
     def should_run_cycle_check(self) -> bool:
         """Increment throttle counter and return True if cycle check is due."""
         self._check_count += 1
