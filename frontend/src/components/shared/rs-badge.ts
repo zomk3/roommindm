@@ -33,6 +33,14 @@ export class RsBadge extends LitElement {
       font-family: inherit;
       line-height: inherit;
       cursor: help;
+      position: relative;
+    }
+
+    /* Hit area of at least 24 px high (WCAG 2.5.8) without growing the pill */
+    button.badge::before {
+      content: "";
+      position: absolute;
+      inset: -5px 0;
     }
 
     button.badge:focus-visible {

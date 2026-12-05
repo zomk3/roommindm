@@ -426,6 +426,7 @@ export class RsAnalyticsChart extends LitElement {
         display: flex;
         align-items: center;
         gap: 6px;
+        min-height: 24px;
         padding: 4px 10px;
         border: none;
         border-radius: 12px;

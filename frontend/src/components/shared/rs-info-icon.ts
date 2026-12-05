@@ -68,14 +68,18 @@ export class RsInfoIcon extends LitElement {
       --mdc-icon-size: 16px;
     }
 
-    /* 44 px tap area on touch without growing the icon or moving its neighbours */
+    /* Hit area of at least 24 px (WCAG 2.5.8), 44 px on touch, without growing the icon
+       or moving its neighbours */
+    button {
+      position: relative;
+    }
+    button::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+    }
     @media (pointer: coarse) {
-      button {
-        position: relative;
-      }
       button::before {
-        content: "";
-        position: absolute;
         inset: -12px;
       }
     }

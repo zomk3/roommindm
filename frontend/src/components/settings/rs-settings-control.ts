@@ -189,6 +189,7 @@ export class RsSettingsControl extends RsSettingsBase {
       }
       .slider-row input[type="range"] {
         flex: 1;
+        min-height: 24px;
         accent-color: var(--primary-color);
       }
       .slider-label {
@@ -198,7 +199,8 @@ export class RsSettingsControl extends RsSettingsBase {
       }
       .helper-link {
         display: inline-block;
-        margin-top: 6px;
+        margin-top: 1px;
+        padding-block: 5px;
         font-size: var(--ha-font-size-s, 12px);
         color: var(--primary-color);
         text-decoration: none;
