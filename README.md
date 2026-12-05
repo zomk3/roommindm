@@ -4,7 +4,7 @@
 
 | Name                                                               |    Stmts |     Miss |   Cover |   Missing |
 |------------------------------------------------------------------- | -------: | -------: | ------: | --------: |
-| custom\_components/roommind/\_\_init\_\_.py                        |      175 |       32 |     82% |132-133, 136-143, 148-165, 196-197, 200-210, 256, 274-275, 294-295 |
+| custom\_components/roommind/\_\_init\_\_.py                        |      176 |       32 |     82% |133-134, 137-144, 149-166, 197-198, 201-211, 257, 275-276, 295-296 |
 | custom\_components/roommind/binary\_sensor.py                      |       59 |        0 |    100% |           |
 | custom\_components/roommind/climate.py                             |      476 |        1 |     99% |       723 |
 | custom\_components/roommind/config\_flow.py                        |        9 |        0 |    100% |           |
@@ -71,8 +71,14 @@
 | custom\_components/roommind/utils/sensor\_utils.py                 |       29 |        1 |     97% |        25 |
 | custom\_components/roommind/utils/settings\_resolver.py            |       55 |        0 |    100% |           |
 | custom\_components/roommind/utils/temp\_utils.py                   |       26 |        0 |    100% |           |
-| custom\_components/roommind/websocket\_api.py                      |      578 |       14 |     98% |180, 859-866, 873-880, 1037, 1067, 1417-1420, 1796, 1816, 1850-1852 |
-| **TOTAL**                                                          | **13990** |  **204** | **99%** |           |
+| custom\_components/roommind/websocket/\_\_init\_\_.py              |       26 |        0 |    100% |           |
+| custom\_components/roommind/websocket/common.py                    |       41 |        1 |     98% |        52 |
+| custom\_components/roommind/websocket/model.py                     |       84 |        0 |    100% |           |
+| custom\_components/roommind/websocket/overrides.py                 |       83 |        0 |    100% |           |
+| custom\_components/roommind/websocket/rooms.py                     |      242 |        6 |     98% |678-685, 692-699, 856, 886 |
+| custom\_components/roommind/websocket/schedules.py                 |       69 |        5 |     93% |72, 92, 126-128 |
+| custom\_components/roommind/websocket/settings.py                  |       97 |        2 |     98% |   315-318 |
+| **TOTAL**                                                          | **14055** |  **204** | **99%** |           |
 
 
 ## Setup coverage badge
