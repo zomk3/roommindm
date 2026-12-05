@@ -1,0 +1,255 @@
+# Konzept: Backend an die Home-Assistant-Maßstäbe heranführen
+
+Stand: 2026-12-05 · Fork `zomk3/roommindm` @ `4f9f1270` (2.4.0b2) · Upstream `snazzybean/main` 0 Commits voraus.
+Grundlage: [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/rules/), HA-Entwicklerdoku, Code-Lesung und Zählungen über `custom_components/roommind` (29 913 Zeilen Python).
+
+## 1. Ausgangslage
+
+RoomMind ist eine Custom-Integration ohne `quality_scale.yaml`. Gemessen an den Regeln für Core-Integrationen erfüllt sie im Wesentlichen Bronze und einzelne Silver- und Gold-Regeln. Technisch ist der Code solide. Die Abweichungen liegen bei Architektur, Entitäts-Konventionen und Teststil.
+
+### Bereits erfüllt
+
+| Regel (Quality Scale) | Umsetzung |
+| --- | --- |
+| config-flow, single-config-entry | `config_flow.py`, `"single_config_entry": true` |
+| runtime-data | `entry.runtime_data`, typisiert als `RoomMindConfigEntry` |
+| appropriate-polling | `DataUpdateCoordinator`, Intervall fest im Code (`UPDATE_INTERVAL`) |
+| entity-unique-id | alle Entitäten |
+| has-entity-name | alle Entitäten (`_attr_has_entity_name = True`) |
+| parallel-updates | `PARALLEL_UPDATES` in allen Plattformen |
+| entity-disabled-by-default | Sensoren und Override-Climate |
+| exception-translations | `climate.py`, `websocket_api.py`, `coordinator.py` mit `translation_domain` |
+| repair-issues | `repairs.py`, `deprecation.py` |
+| diagnostics | `diagnostics.py`, Schema-Version 2 |
+| async-dependency / kein blockierendes I/O | CSV-Zugriffe über `async_add_executor_job`, kein `time.sleep`, kein `requests` |
+| config-entry-unloading | `async_unload_platforms`, `async_on_unload` |
+| strict-typing (teilweise) | mypy mit `disallow_untyped_defs`, ruff |
+| test-coverage | rund 4200 Tests, CI verlangt mindestens 95 % Abdeckung, Zeitzonen-Matrix |
+
+## 2. Befunde
+
+### Q1 Fachlogik in der Integration statt in einer Bibliothek
+
+- HA-Regel: Integrationen sind „thin wrappers“. Fachlogik gehört in eine PyPI-Bibliothek.
+- RoomMind enthält Regelmodell, Kalman-Filter und Wärmemodell selbst:
+  - `control/mpc_controller.py` (3860 Zeilen)
+  - `control/thermal_model.py` (1483 Zeilen)
+  - `control/mpc_optimizer.py` (1285 Zeilen)
+  - `control/analytics_simulator.py` (733 Zeilen)
+- Für eine Custom-Integration ist das üblich und zulässig. Es ist die größte Abweichung, aber sie hindert nichts, solange RoomMind nicht in Core soll.
+
+### Q2 Sehr große Module
+
+- `coordinator.py`: 5004 Zeilen, 109 Funktionen. Er enthält Regelschleife, Zielwert-Auflösung, Historie, Lernen, Benachrichtigungen und Geräteschaltung.
+- `websocket_api.py`: 1874 Zeilen, 17 Kommandos in einer Datei.
+- Folgen:
+  - Änderungen sind schwer zu prüfen.
+  - Merge-Konflikte mit Upstream häufen sich in diesen Dateien.
+  - Tests greifen auf Interna des Coordinators zu (siehe Q6).
+- Die `managers/` zeigen schon das Zielmuster: eine Klasse pro Aufgabe, vom Coordinator aufgerufen.
+
+### Q3 Entitätsnamen fest auf Englisch, mit Raum-ID
+
+Neun Entitäten setzen `_attr_name` als festen englischen Text mit der rohen Raum-ID:
+
+| Datei | Entität | Name heute |
+| --- | --- | --- |
+| `sensor.py` | Zieltemperatur | `f"{area_id} Target Temperature"` |
+| `sensor.py` | Modus | `f"{area_id} Mode"` |
+| `binary_sensor.py` | Abdeckung pausiert | `f"{area_id} Cover Paused"` |
+| `switch.py` | Abdeckung automatisch | `f"{area_id} Cover Auto"` |
+| `switch.py` | Klimasteuerung Raum | `f"{area_id} Climate Control"` |
+| `switch.py` | Urlaubsmodus | `"Vacation Mode"` |
+| `switch.py` | Klimasteuerung global | `"RoomMind Climate Control"` |
+| `climate.py` | Override | `f"{area_id} Override"` |
+
+- Regeln entity-translations und has-entity-name: Namen kommen aus `strings.json` über `translation_key`.
+- Zwei Entitäten machen es schon richtig und sind das Vorbild:
+  - `RoomMindAirQualitySensor`: `translation_key="air_quality"`, Name `"{room} air quality poor"` mit dem Platzhalter `room`.
+  - `RoomMindRoomClimate`: `translation_key="room"`, `assign_area_once()`.
+- Alle Entitäten setzen ihre `entity_id` schon fest. Eine Namensänderung ändert die IDs deshalb nicht.
+- Der Platzhalter nutzt den Anzeigenamen des Raums. Ein umbenannter Raum erscheint ohne Neustart.
+
+### Q4 Keine Geräte
+
+- Kein einziges `DeviceInfo`. Die Entitäten hängen über `assign_area_once()` direkt an Bereichen.
+- Regel devices (Gold): Entitäten gehören zu einem Gerät.
+- Folgen:
+  - Unter „Geräte & Dienste“ gibt es keine Übersicht pro Raum.
+  - Es gibt keinen Gerätenamen als Präfix; deshalb stehen Raumnamen heute im Entitätsnamen.
+
+### Q5 Fehlende Geräte- und Zustandsklassen, keine Entitätskategorie
+
+- `RoomMindTargetTemperatureSensor` hat eine Einheit, aber weder `device_class` noch `state_class`.
+- `RoomMindModeSensor` ist ein Aufzählungswert ohne `SensorDeviceClass.ENUM` und ohne `options`.
+- `RoomMindCoverPausedSensor` hat keine Geräteklasse.
+- `EntityCategory` wird nirgends gesetzt. Kandidaten für `CONFIG`: Abdeckung automatisch, Klimasteuerung Raum.
+- Regeln entity-device-class und entity-category (Gold).
+
+### Q6 Teststil
+
+- 45 Testdateien laufen über das echte `hass`-Fixture aus `pytest-homeassistant`.
+- 135 Dateien nutzen `MagicMock` oder `Mock`. Viele prüfen Coordinator-Interna direkt.
+- `MockConfigEntry` wird nirgends verwendet. Ein gemeinsames `mock_config_entry`-Fixture fehlt in `tests/conftest.py`.
+- HA-Regel: über HA testen, nicht über Interna (siehe [Testing](https://contributors.home-assistant.io/core/development/tests/#test-through-home-assistant)).
+- Die hohe Abdeckung bleibt wertvoll. Das Ziel ist kein Umschreiben, sondern neue Tests im HA-Stil und ein Fixture dafür.
+
+### Q7 Breite Exception-Fänge und Unterdrückungen
+
+- 51-mal `except Exception`, davon 22 in `coordinator.py` und 8 in `control/mpc_controller.py`, jeweils mit `# noqa: BLE001`.
+- Dazu kommen 58 `noqa` und 9 `type: ignore`.
+- Ein Teil ist gewollt: Ein Fehler in einem Raum darf die Regelschleife nicht anhalten.
+- Ein anderer Teil fängt erwartbare Fehler (`KeyError`, `ValueError`, `HomeAssistantError`) zu breit und versteckt echte Fehler.
+
+### Q8 Kleinere Punkte
+
+- **`hass.data` neben `runtime_data`:** `hass.data[DOMAIN]` hält den Speicher (`DATA_STORE`) und Flags für Panel und Karte. Der Speicher wird in `async_setup` für die WS-API gebraucht, bevor ein Config Entry existiert. Das ist vertretbar, sollte aber an einer Stelle gekapselt sein.
+- **Diagnostics:**
+  - `diagnostics.py` liest private Felder des Schätzers (`estimator._x`, `_P`, `_n_*`).
+  - Die Datei filtert selbst statt mit `async_redact_data`.
+  - Eine öffentliche Methode `ThermalEKF.diagnostics()` wäre stabiler.
+- **Uhrzeit:**
+  - `time.time()` steht 110-mal im Code, auch für Dauern.
+  - Für Dauern ist `time.monotonic()` robust gegen Uhrsprünge.
+  - Für gespeicherte Zeitstempel bleibt `time.time()` richtig.
+- **Manifest:** `documentation`, `issue_tracker` und `codeowners` zeigen auf Upstream `snazzybean`. Für den Fork führen Links aus HA heraus ins falsche Repo.
+- **Kein Reconfigure- und kein Options-Flow:**
+  - Die Einstellungen laufen über Panel und WebSocket.
+  - Für eine Integration mit eigenem Panel ist das sinnvoll.
+  - Die Regel reconfiguration-flow wäre „exempt“ mit Begründung.
+
+## 3. Maßnahmen
+
+| Nr. | Maßnahme | Befund | Aufwand | Risiko |
+| --- | --- | --- | --- | --- |
+| Q-M1 | `quality_scale.yaml` anlegen | alle | klein | keins |
+| Q-M2 | Geräte- und Zustandsklassen, Entitätskategorie | Q5 | klein | gering |
+| Q-M3 | Übersetzte Entitätsnamen | Q3 | mittel | gering |
+| Q-M4 | Ein Gerät pro Raum | Q4 | mittel | mittel |
+| Q-M5 | Diagnostics über öffentliche Methoden | Q8 | klein | keins |
+| Q-M6 | Exception-Fänge eingrenzen | Q7 | mittel | mittel |
+| Q-M7 | Test-Fixture `mock_config_entry`, neue Tests über HA | Q6 | mittel | keins |
+| Q-M8 | `coordinator.py` aufteilen | Q2 | groß | mittel |
+| Q-M9 | `websocket_api.py` nach Bereichen aufteilen | Q2 | mittel | gering |
+| Q-M10 | Manifest-Links auf den Fork | Q8 | klein | keins |
+
+### Q-M1 `quality_scale.yaml`
+
+- Die Vorlage aus `script/scaffold/templates/integration/integration/quality_scale.yaml` übernehmen.
+- Jede Regel als `done`, `todo` oder `exempt` mit Begründung eintragen.
+- Begründete Ausnahmen:
+  - Reconfigure-Flow: Die Einstellungen laufen über das Panel.
+  - Bibliothek: Siehe Q1 und Entscheidung Q-E1.
+- Nutzen: Der Stand ist sichtbar, und jede spätere Maßnahme hakt eine Regel ab.
+
+### Q-M2 Geräte- und Zustandsklassen, Entitätskategorie
+
+- Zieltemperatur: `SensorDeviceClass.TEMPERATURE`. Eine `state_class` nur, wenn Langzeitstatistik gewünscht ist (Entscheidung Q-E3).
+- Modus: `SensorDeviceClass.ENUM` mit `options` aus den Modus-Konstanten. Zustände über `strings.json` übersetzen.
+- Abdeckung pausiert: keine passende Geräteklasse. Nur `translation_key` und Icon über `icons.json`.
+- `EntityCategory.CONFIG` für Abdeckung automatisch und Klimasteuerung Raum.
+- Icons von `_attr_icon` nach `icons.json` verschieben (Regel icon-translations).
+- Bestehende Entitäts-IDs bleiben gleich, weil sich nur Attribute ändern.
+
+### Q-M3 Übersetzte Entitätsnamen
+
+- Für jede Entität aus der Tabelle in Q3 einen `translation_key` setzen.
+- Namen in `strings.json` und allen `translations/*.json` eintragen.
+- Muster ohne Geräte (Variante A): Platzhalter `{room}` wie bei `RoomMindAirQualitySensor`. Die gemeinsame Logik für `translation_placeholders` und `name` kommt in eine Basisklasse.
+- Muster mit Geräten (Variante B, siehe Q-M4): Der Gerätename ist der Raum. Der Entitätsname ist nur „Zieltemperatur“, ohne Platzhalter.
+- Entitäts-IDs bleiben gleich:
+  - Alle Entitäten setzen ihre `entity_id` bereits fest (`f"{platform}.{DOMAIN}_{area_id}_{suffix}"`). Sie hängt also nicht vom Namen ab.
+  - Bestehende Installationen behalten ihre IDs zusätzlich über die Registry und die `unique_id`.
+  - Ein Test sichert die festen IDs ab, damit das so bleibt.
+- Automationen, Skripte und Dashboards der Nutzer sind nicht betroffen.
+
+### Q-M4 Ein Gerät pro Raum
+
+- Jeder Raum bekommt ein Gerät:
+  - `identifiers={(DOMAIN, area_id)}`
+  - `name` aus dem Anzeigenamen des Raums
+  - `suggested_area` aus dem Bereich
+  - `entry_type=DeviceEntryType.SERVICE`
+- Globale Entitäten (Urlaubsmodus, Klimasteuerung global) hängen an einem Gerät „RoomMind“.
+- Beim Löschen eines Raums wird auch sein Gerät entfernt. `async_remove_config_entry_device` erlaubt das manuelle Entfernen verwaister Geräte.
+- Umbenennen: Ein umbenannter Raum benennt sein Gerät über die Geräte-Registry um.
+- Folgen für bestehende Installationen:
+  - Entitäts-IDs bleiben gleich.
+  - Der angezeigte Name wird „Gerät + Entität“. Ohne Q-M3 stünde der Raumname doppelt da. Q-M3 und Q-M4 gehören deshalb zusammen.
+  - `assign_area_once()` wird überflüssig, weil der Bereich über das Gerät kommt. Eine von Hand gesetzte Bereichszuordnung an der Entität bleibt erhalten.
+- Risiko: Nutzer, die Entitäten absichtlich einem anderen Bereich zugeordnet haben, sehen die Entität jetzt zusätzlich unter dem Gerät. Im Sim-Haus und auf hal vorher prüfen.
+
+### Q-M5 Diagnostics über öffentliche Methoden
+
+- `ThermalEKF` bekommt eine Methode `diagnostics() -> dict`. `_build_model_info()` ruft nur noch sie auf.
+- Datenschutz-Filter für Personen und Belegung auf `async_redact_data` mit einer Schlüsselliste umstellen, wo die Daten Schlüssel-Wert-Paare sind. Die bestehende Filterung nach Geräteklasse (`_PRIVATE_DEVICE_CLASSES`) bleibt.
+- `DIAGNOSTICS_SCHEMA_VERSION` bleibt 2, solange sich die Ausgabe nicht ändert. Bestehende Tests sichern das ab.
+
+### Q-M6 Exception-Fänge eingrenzen
+
+- Alle 51 Stellen in drei Gruppen einteilen:
+  1. **Schutz der Regelschleife pro Raum:** bleibt `except Exception`, aber mit `_LOGGER.exception()` einmal pro Raum und Fehlerart, damit Fehler sichtbar sind.
+  2. **Erwartbare Fehler:** auf konkrete Typen eingrenzen (`KeyError`, `ValueError`, `TypeError`, `HomeAssistantError`, `ServiceNotFound`).
+  3. **Überflüssig:** Der Aufrufer fängt den Fehler bereits. Entfernen.
+- Jede `noqa` bekommt eine kurze Begründung, oder sie fällt weg.
+- In kleinen Commits pro Datei umsetzen, jeweils mit Tests.
+
+### Q-M7 Tests über HA
+
+- `tests/conftest.py` bekommt:
+  - ein `mock_config_entry` mit `MockConfigEntry(domain=DOMAIN, unique_id=…)`
+  - ein Fixture `init_integration`, das die Integration über `hass.config_entries.async_setup` lädt.
+- Neue Tests für Entitäten und WebSocket laufen darüber. Geprüft wird über `hass.states` und WS-Antworten, nicht über Coordinator-Felder.
+- Für Entitäten Snapshot-Tests mit `syrupy`. Das passt zu Q-M2 bis Q-M4, weil die Snapshots Namen, Klassen und Geräte festhalten.
+- Bestehende Mock-Tests bleiben. Sie werden nur ersetzt, wenn ein Umbau sie ohnehin bricht (Q-M8).
+
+### Q-M8 `coordinator.py` aufteilen
+
+Den Coordinator schrittweise auf Ablaufsteuerung reduzieren. Jede Stufe ist ein eigener Commit, das Verhalten bleibt gleich, und die Tests bleiben grün.
+
+1. **Zielwert-Auflösung** (`_resolve_target_temps_and_reason()` und Helfer) nach `control/target_resolver.py`. Reine Funktion aus Raum, Einstellungen, Zeit und Zuständen.
+2. **Historie und Vorhersagen** (`_pending_predictions`, Schreiben der CSV) nach `managers/history_recorder.py`.
+3. **Benachrichtigungen** nach `managers/notification_manager.py` (heute teils in `utils/notification_utils.py`).
+4. **Gerätebefehle** (Schalten von Thermostaten, Ventilen, AC) nach `managers/device_commander.py`.
+5. **Lernen und EKF-Pflege**, soweit nicht schon in `ekf_training_manager.py`.
+
+Ziel: `coordinator.py` unter 1500 Zeilen. Vor jeder Stufe mit graphify die Abhängigkeiten der verschobenen Funktionen prüfen. Die Konflikt-Konventionen für Upstream-Merges müssen die neuen Pfade kennen.
+
+### Q-M9 `websocket_api.py` aufteilen
+
+- Ein Paket `websocket/` mit einem Modul je Bereich: `rooms.py`, `settings.py`, `override.py`, `schedules.py`, `analytics.py`, `valve.py`.
+- `async_register_websocket_commands()` bleibt der einzige Einstieg.
+- Kommandonamen und Schemas bleiben gleich. Das Frontend merkt nichts.
+
+### Q-M10 Manifest-Links
+
+- `documentation` und `issue_tracker` auf `zomk3/roommindm` setzen.
+- `codeowners` um den Fork-Besitzer ergänzen.
+- Bei Upstream-Merges bleibt der Fork-Stand stehen. Das kommt in die Merge-Konventionen.
+
+## 4. Offene Entscheidungen
+
+- **Q-E1 Bibliothek:** Soll die Fachlogik (`control/`) langfristig in eine eigene PyPI-Bibliothek? Empfehlung: nein, solange RoomMind nicht in HA Core soll. Stattdessen `control/` frei von `homeassistant`-Imports halten, damit eine spätere Auslagerung leicht bleibt.
+- **Q-E2 Geräte:** Ein Gerät pro Raum (Q-M4, Variante B) oder nur übersetzte Namen mit Platzhalter (Variante A)? Empfehlung: Variante B. Sie entspricht der Gold-Regel und macht die Raumübersicht unter „Geräte & Dienste“ nutzbar.
+- **Q-E3 Langzeitstatistik:** Soll die Zieltemperatur `state_class: measurement` bekommen? Dann schreibt der Recorder Statistiken. Empfehlung: ja, weil die Zieltemperatur neben der Raumtemperatur in Verlaufsdiagrammen nützlich ist.
+- **Q-E4 Upstream:** Sollen Q-M2, Q-M3 und Q-M5 als Vorschlag an Upstream gehen? Sie sind unabhängig vom Fork. Nur mit ausdrücklicher Freigabe.
+
+## 5. Reihenfolge
+
+1. Q-M1 und Q-M10: Bestandsaufnahme und Links, ohne Änderung am Verhalten.
+2. Q-M7: Fixture und Snapshot-Tests für die heutigen Entitäten. Sie halten den Ausgangszustand fest.
+3. Q-M2: Klassen und Kategorien. Die Snapshots zeigen die Änderung.
+4. Q-M3 und Q-M4 zusammen: übersetzte Namen und Geräte, gemäß Q-E2.
+5. Q-M5: Diagnostics.
+6. Q-M9: WebSocket aufteilen.
+7. Q-M6: Exception-Fänge, Datei für Datei.
+8. Q-M8: Coordinator aufteilen, Stufe für Stufe.
+
+Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbauten und können über mehrere Betas verteilt werden. Vor jedem Deploy mit Migration: Backup von `.storage/roommind` und `core.entity_registry` sowie `core.device_registry`.
+
+## 6. Prüfung
+
+- Pro Schritt laufen `pytest`, `ruff` und `mypy custom_components/roommind/` lokal grün, wie in CI.
+- Nach Q-M2 bis Q-M4: Im Sim (`sim up`) prüfen, dass Entitäts-IDs gleich bleiben, Namen übersetzt sind und Geräte im richtigen Bereich stehen.
+- Danach auf hal vergleichen: Liste der RoomMind-Entitäts-IDs vor und nach dem Update. Sie muss identisch sein.
+- Nach Q-M8: Ein Sim-Lauf über mindestens 24 simulierte Stunden mit denselben Zielwerten und Schaltbefehlen wie vorher.
