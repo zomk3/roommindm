@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { tokens } from "../../styles/tokens";
+import { srOnly, tokens } from "../../styles/tokens";
 import "./rs-tooltip";
 
 /**
@@ -45,6 +45,7 @@ export class RsListRow extends LitElement {
 
   static styles = [
     tokens,
+    srOnly,
     css`
       :host {
         display: block;
@@ -201,6 +202,8 @@ export class RsListRow extends LitElement {
       }
 
       .value {
+        /* number and unit keep their order in right-to-left languages */
+        unicode-bidi: plaintext;
         flex: none;
         max-width: 45%;
         font-size: var(--rs-font-md);
