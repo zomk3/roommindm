@@ -29,15 +29,14 @@ export class RsSettingsTariff extends RsSettingsBase {
     );
     return html`
       <div class="settings-section first">
-        <label class="toggle-row"
-          ><span class="toggle-text"
-            ><b>${this._t("lockout")}</b
-            ><span class="toggle-hint">${this._t("lockout_hint")}</span></span
-          ><ha-switch
-            .checked=${this.acTariffEnabled}
-            @change=${(e: Event) => this._fire("acTariffEnabled", (e.target as HTMLInputElement).checked)}
-          ></ha-switch
-        ></label>
+        <rs-list-row
+          switch
+          wrap
+          .heading=${this._t("lockout")}
+          .secondary=${this._t("lockout_hint")}
+          .checked=${this.acTariffEnabled}
+          @toggle-changed=${(e: CustomEvent<boolean>) => this._fire("acTariffEnabled", e.detail)}
+        ></rs-list-row>
       </div>
       <div class="threshold-grid">
         <label
@@ -60,16 +59,15 @@ export class RsSettingsTariff extends RsSettingsBase {
       </div>
       <p class="hint">${this._t("utc_hint")}</p>
       <div class="settings-section">
-        <label class="toggle-row"
-          ><span class="toggle-text"
-            ><b>${this._t("boost")}</b
-            ><span class="toggle-hint">${this._t("boost_hint")}</span></span
-          ><ha-switch
-            .checked=${this.acMorningBoostEnabled}
-            .disabled=${!this.acTariffEnabled}
-            @change=${(e: Event) => this._fire("acMorningBoostEnabled", (e.target as HTMLInputElement).checked)}
-          ></ha-switch
-        ></label>
+        <rs-list-row
+          switch
+          wrap
+          .heading=${this._t("boost")}
+          .secondary=${this._t("boost_hint")}
+          .checked=${this.acMorningBoostEnabled}
+          .disabled=${!this.acTariffEnabled}
+          @toggle-changed=${(e: CustomEvent<boolean>) => this._fire("acMorningBoostEnabled", e.detail)}
+        ></rs-list-row>
       </div>
       <div class="threshold-grid">
         <label
@@ -114,9 +112,6 @@ export class RsSettingsTariff extends RsSettingsBase {
         flex-direction: column;
         gap: 8px;
         font-size: var(--ha-font-size-m, 14px);
-      }
-      label.toggle-row {
-        flex-direction: row;
       }
       input {
         padding: 10px;

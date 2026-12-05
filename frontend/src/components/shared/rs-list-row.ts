@@ -301,7 +301,8 @@ export class RsListRow extends LitElement {
           .disabled=${this.disabled}
           aria-label=${this.heading}
           @change=${this._onSwitchChange}
-        ></ha-switch>
+          ><span class="sr-only">${this.heading}</span></ha-switch
+        >
       </div>`;
     }
 
