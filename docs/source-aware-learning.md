@@ -2,9 +2,9 @@
 
 ## Heating rules
 
-With the AC tariff enabled, Heat Only rooms may use their ACs throughout the configured cheap period (00:00–05:00 GMT by default), even without heat-source orchestration. In mixed radiator/AC Heat Only rooms, cheap-rate heating prefers an available AC above its configured minimum outdoor temperature; radiators remain the fallback. AC-only rooms retain AC heating. Auto rooms keep their normal source selection outside the explicit morning boost.
+With the AC tariff enabled, Heat only rooms may use their ACs throughout the configured cheap period (00:00–05:00 GMT by default), even without heat-source orchestration. In mixed radiator/AC Heat only rooms, cheap-rate heating prefers an available AC above its configured minimum outdoor temperature; radiators remain the fallback. AC-only rooms retain AC heating. Auto rooms keep their normal source selection outside the explicit morning boost.
 
-At peak rate, AC heating is blocked. Radiators may still heat, and an AC configured to idle in Fan Only keeps its selected fan speed. The block overrides compressor minimum-run holds. Heat Only does not permit cooling. Auto still permits cooling, with the shared-outdoor-unit direction and radiator cooling protections unchanged.
+At peak rate, AC heating is blocked. Radiators may still heat, and an AC configured to idle in Fan Only keeps its selected fan speed. The block overrides compressor minimum-run holds. Heat only does not permit cooling. Auto still permits cooling, with the shared-outdoor-unit direction and radiator cooling protections unchanged.
 
 Morning boost is separate: in its configured preparation window it uses the upcoming scheduled heating target, without the old extra +3°C bias, and retains the existing stop margin and cooling handover band.
 
@@ -50,7 +50,7 @@ After installing and restarting Home Assistant, refresh the RoomMind browser pan
 
 3. Living Room → Sensors: set **Dehumidifier power sensor** to `sensor.living_room_dehumidifier_current_consumption`. Its virtual humidistat and switch remain independently controlled. An unavailable configured reading pauses thermal learning; it does not switch humidity control or room heating off.
 4. Keep AC idle action **Fan Only** and choose the desired speed, including Quiet where supported.
-5. Keep the tariff enabled and rooms in Heat Only if automatic cooling is unwanted. Start with the 60-minute predictive maximum and the existing 30-minute morning boost.
+5. Keep the tariff enabled and rooms in Heat only if automatic cooling is unwanted. Start with the 60-minute predictive maximum and the existing 30-minute morning boost.
 
 Entity IDs are configuration, not hardcoded into the integration. These settings are not applied to a live Home Assistant instance by building or installing the release.
 
@@ -58,7 +58,7 @@ Entity IDs are configuration, not hardcoded into the integration. These settings
 
 - At cheap rate, request heat below the room's measured temperature only if testing idle; request a higher target to test AC heating. Verify the AC selects Heat and the radiator is parked.
 - At peak, request heating: the radiator should heat, the AC should remain Fan Only, and the room should report the peak AC heating lock.
-- In Heat Only, a low override must not start cooling.
+- In Heat only, a low override must not start cooling.
 - During the overnight setback, a morning target more than the configured predictive maximum away must not keep Tado at that future target plus its offset.
 - Confirm the dehumidifier's W reading is available and watch separate source sample counts grow over clean heating periods. An AC strength remaining unlearned can mean insufficient energy evidence; it is not proof of a broken heater.
 
