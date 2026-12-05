@@ -100,8 +100,5 @@ checks. The real HA scenario `dev/sim/bin/sim run reusable-household-schedules`
 checks linked targets at bedtime, reload persistence, AC cooling protection,
 override expiry, and restoring comfort targets after unassignment.
 
-After building the panel, run `dev/sim/browser/reusable_schedules.py` using a
-Python environment with Playwright installed and `/usr/bin/chromium` available.
-It exercises the built components at phone and desktop widths. Its HA responses
-are fixtures; the separate simulator exercises the real WebSocket and control
-paths. A mobile screenshot is written under `/tmp` for inspection.
+For the panel itself, take screenshots of the schedule tab with
+`dev/sim/bin/sim shot <instance> --path /roommind/schedules`.
