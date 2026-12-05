@@ -96,9 +96,14 @@ def _migrate_mold_intensity(room: dict) -> None:
 
 
 def _migrate_dehumidifier_upper(room: dict) -> None:
-    """The dehumidifier's upper bound is the room's ``humidity_max``: carry an old value over, drop the key."""
+    """The dehumidifier's upper bound is the room's ``humidity_max``: carry an old value over, drop the key.
+
+    Only a room with a dehumidifier carries it over: every room stored a default bound, and
+    taking it where no dehumidifier ran would switch on the room's humidity control.
+    """
     upper = room.pop("dehumidifier_upper_bound", None)
-    if room.get("humidity_max") is None and upper is not None:
+    has_dehumidifier = bool(room.get("dehumidifier_entity")) or bool(room.get("dehumidifier_enabled"))
+    if room.get("humidity_max") is None and upper is not None and has_dehumidifier:
         room["humidity_max"] = upper
 
 

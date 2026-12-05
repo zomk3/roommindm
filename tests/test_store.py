@@ -288,9 +288,11 @@ async def test_presence_override_migration_keeps_existing_new_key(store):
 @pytest.mark.parametrize(
     ("room", "expected"),
     [
-        ({"dehumidifier_upper_bound": 60}, 60),
-        ({"dehumidifier_upper_bound": 62, "humidity_max": None}, 62),
-        ({"dehumidifier_upper_bound": 62, "humidity_max": 55}, 55),
+        ({"dehumidifier_upper_bound": 60, "dehumidifier_entity": "humidifier.d"}, 60),
+        ({"dehumidifier_upper_bound": 62, "humidity_max": None, "dehumidifier_enabled": True}, 62),
+        ({"dehumidifier_upper_bound": 62, "humidity_max": 55, "dehumidifier_entity": "humidifier.d"}, 55),
+        # A room without a dehumidifier only had the stored default: no humidity control from it
+        ({"dehumidifier_upper_bound": 65, "dehumidifier_entity": "", "dehumidifier_enabled": False}, None),
         ({}, None),
     ],
 )
