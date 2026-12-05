@@ -232,7 +232,9 @@ export class RsMoldProtection extends LitElement {
           e.stopPropagation();
           this._fire("dehumidifier_enabled", e.detail);
         }}
-      ></rs-list-row>
+      >
+        <rs-info-icon slot="end" .text=${localize("dehumidifier.enabled_info", l)}></rs-info-icon>
+      </rs-list-row>
       ${
         this.dehumidifierEnabled || (this.ventilationHintEnabled && this.humiditySensor)
           ? html`<rs-list-row

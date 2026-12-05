@@ -102,3 +102,15 @@ test("without a room limit the row says it is the default", async () => {
   expect(upper!.value).toBe("60 %");
   expect(upper!.secondary).toMatch(/^Default/);
 });
+
+test("the automatic dehumidification switch carries its on/off rules as info", async () => {
+  const { rows } = await card({
+    humiditySensor: "sensor.h",
+    editing: true,
+    dehumidifierEntity: "switch.d",
+  });
+  const row = rows.find((r) => r.heading === "Automatic dehumidification") as unknown as Element;
+  const info = row.querySelector("rs-info-icon") as unknown as { text: string };
+  expect(info.text).toContain("off only at “Switch off at”");
+  expect(info.text).toContain("switching delay");
+});
