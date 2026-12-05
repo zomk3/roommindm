@@ -100,11 +100,13 @@ rules:
     status: todo
     comment: Rooms added at runtime get entities, but there are no devices yet (Q-M4).
   entity-category:
-    status: todo
-    comment: No EntityCategory set yet (Q-M2).
+    status: done
+    comment: The per-room cover and climate control switches are configuration entities.
   entity-device-class:
-    status: todo
-    comment: The target temperature and mode sensors have no device class (Q-M2).
+    status: done
+    comment: >
+      Target temperature is a temperature sensor, mode an enum sensor. Cover paused has no
+      fitting binary sensor class.
   entity-disabled-by-default: done
   entity-translations:
     status: todo
@@ -114,9 +116,7 @@ rules:
   exception-translations:
     status: todo
     comment: Some exceptions are translated; most ServiceValidationError messages are not.
-  icon-translations:
-    status: todo
-    comment: Most entities still set _attr_icon instead of icons.json (Q-M2).
+  icon-translations: done
   reconfiguration-flow:
     status: exempt
     comment: The config entry holds no settings; everything is configured in the RoomMind panel.

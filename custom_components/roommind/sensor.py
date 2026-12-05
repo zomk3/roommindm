@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, MODE_COOLING, MODE_HEATING, MODE_IDLE
 from .coordinator import RoomMindConfigEntry, RoomMindCoordinator
 from .store import get_store
 from .utils.area_utils import rooms_with_area
@@ -82,7 +82,10 @@ class _RoomMindBaseSensor(CoordinatorEntity, SensorEntity):
 class RoomMindTargetTemperatureSensor(_RoomMindBaseSensor):
     """Sensor showing the target temperature for a RoomMind room."""
 
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_translation_key = "target_temp"
     _data_key = "target_temp"
 
     def __init__(self, coordinator: RoomMindCoordinator, area_id: str) -> None:
@@ -92,6 +95,9 @@ class RoomMindTargetTemperatureSensor(_RoomMindBaseSensor):
 class RoomMindModeSensor(_RoomMindBaseSensor):
     """Sensor showing the current mode for a RoomMind room."""
 
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = [MODE_IDLE, MODE_HEATING, MODE_COOLING]
+    _attr_translation_key = "mode"
     _data_key = "mode"
 
     def __init__(self, coordinator: RoomMindCoordinator, area_id: str) -> None:
@@ -102,6 +108,7 @@ class RoomMindModeSensor(_RoomMindBaseSensor):
         """Return the current mode, defaulting to 'idle'."""
         room = self.coordinator.data.get("rooms", {}).get(self._area_id)
         if room:
-            val = room.get("mode", "idle")
-            return str(val) if val is not None else "idle"
-        return "idle"
+            val = room.get("mode", MODE_IDLE)
+            # An enum sensor only takes its options; anything else would fail the state write
+            return val if val in self._attr_options else MODE_IDLE
+        return MODE_IDLE

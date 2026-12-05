@@ -59,13 +59,13 @@ class RoomMindCoverPausedSensor(CoordinatorEntity, BinarySensorEntity):
     """Binary sensor indicating if cover auto-control is paused by user override."""
 
     _attr_has_entity_name = True
+    _attr_translation_key = "cover_paused"
 
     def __init__(self, coordinator: RoomMindCoordinator, area_id: str) -> None:
         super().__init__(coordinator)
         self._area_id = area_id
         self._attr_unique_id = f"{DOMAIN}_{area_id}_cover_paused"
         self._attr_name = f"{area_id} Cover Paused"
-        self._attr_icon = "mdi:hand-back-right"
         self.entity_id = f"binary_sensor.{DOMAIN}_{area_id}_cover_paused"
 
     @property
@@ -82,7 +82,6 @@ class RoomMindAirQualitySensor(CoordinatorEntity, BinarySensorEntity):
 
     _attr_has_entity_name = True
     _attr_translation_key = "air_quality"
-    _attr_icon = "mdi:molecule-co2"
 
     def __init__(self, coordinator: RoomMindCoordinator, area_id: str) -> None:
         super().__init__(coordinator)

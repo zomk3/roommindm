@@ -2,6 +2,7 @@
   "entity": {
     "climate": {
       "room": {
+        "default": "mdi:home-thermometer",
         "state_attributes": {
           "preset_mode": {
             "default": "mdi:circle-medium",
@@ -13,6 +14,40 @@
             }
           }
         }
+      },
+      "override": {
+        "default": "mdi:thermometer-alert"
+      }
+    },
+    "binary_sensor": {
+      "air_quality": {
+        "default": "mdi:molecule-co2"
+      },
+      "cover_paused": {
+        "default": "mdi:hand-back-right"
+      }
+    },
+    "sensor": {
+      "mode": {
+        "default": "mdi:radiator-off",
+        "state": {
+          "heating": "mdi:radiator",
+          "cooling": "mdi:snowflake"
+        }
+      }
+    },
+    "switch": {
+      "cover_auto": {
+        "default": "mdi:blinds-horizontal"
+      },
+      "room_climate_control": {
+        "default": "mdi:thermostat"
+      },
+      "vacation": {
+        "default": "mdi:beach"
+      },
+      "climate_control": {
+        "default": "mdi:thermostat"
       }
     }
   }

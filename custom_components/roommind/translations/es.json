@@ -44,6 +44,15 @@
       "air_quality": {
         "name": "{room} con mala calidad del aire"
       }
+    },
+    "sensor": {
+      "mode": {
+        "state": {
+          "idle": "Inactivo",
+          "heating": "Calefacción",
+          "cooling": "Refrigeración"
+        }
+      }
     }
   },
   "services": {

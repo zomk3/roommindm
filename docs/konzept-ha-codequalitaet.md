@@ -284,3 +284,13 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
   - Die 11 Tests allein decken 38 % des Codes ab. Gesamt: 4933 Tests, Abdeckung 98,5 %.
   - Snapshots aktualisieren: `pytest tests/ha --snapshot-update`.
   - Lokal läuft die Suite in `.venv-ci` (Python 3.14, `requirements-dev.txt`, wie die CI). Die alte `.venv` hat Home Assistant 2025.1 ohne `pytest_homeassistant` und kann `tests/ha/` nicht laden.
+- **Schritt 3 (Q-M2):**
+  - Zieltemperatur: `SensorDeviceClass.TEMPERATURE` und `SensorStateClass.MEASUREMENT` (Q-E3).
+  - Modus: `SensorDeviceClass.ENUM` mit den Optionen `idle`, `heating` und `cooling`. Die Zustände sind in allen fünf Sprachen übersetzt. Ein Wert außerhalb der Optionen zeigt `idle`, sonst schlüge das Schreiben des Zustands fehl.
+  - `EntityCategory.CONFIG` für `switch.roommind_{area_id}_cover_auto` und `switch.roommind_{area_id}_climate_control`. Die README nennt das.
+  - Alle Icons kommen aus `icons.json`. Jede Entität hat dafür einen `translation_key`. Die Namen kommen bis Q-M3 weiter aus `_attr_name`.
+  - Das Modus-Icon wechselt mit dem Zustand: Heizkörper aus, Heizkörper, Schneeflocke.
+  - Der Zustand der Entitäten hat kein Attribut `icon` mehr. Das Frontend zeigt das Icon trotzdem.
+  - Snapshots aktualisiert; der Diff zeigt genau diese Änderungen.
+  - Hinweis: `sensor.roommind_{area_id}_target_temp` und `sensor.roommind_{area_id}_mode` sind laut README veraltet und für neue Räume deaktiviert.
+

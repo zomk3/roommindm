@@ -48,6 +48,15 @@
       "air_quality": {
         "name": "{room} qualità dell’aria scarsa"
       }
+    },
+    "sensor": {
+      "mode": {
+        "state": {
+          "idle": "Inattivo",
+          "heating": "Riscaldamento",
+          "cooling": "Raffreddamento"
+        }
+      }
     }
   },
   "exceptions": {

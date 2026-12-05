@@ -48,6 +48,15 @@
       "air_quality": {
         "name": "{room} Luftqualität schlecht"
       }
+    },
+    "sensor": {
+      "mode": {
+        "state": {
+          "idle": "Inaktiv",
+          "heating": "Heizen",
+          "cooling": "Kühlen"
+        }
+      }
     }
   },
   "exceptions": {

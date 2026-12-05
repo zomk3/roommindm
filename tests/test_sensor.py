@@ -121,6 +121,14 @@ def test_mode_sensor_defaults_to_idle():
     assert sensor.native_value == "idle"
 
 
+def test_mode_sensor_shows_idle_for_a_value_outside_its_options():
+    """An enum sensor only takes its options; an unknown mode must not fail the state write."""
+    coordinator = _make_coordinator({"room_a": {"mode": "fan_only"}})
+    sensor = RoomMindModeSensor(coordinator, "room_a")
+    assert sensor.options == ["idle", "heating", "cooling"]
+    assert sensor.native_value == "idle"
+
+
 def test_mode_sensor_missing_room():
     """Mode sensor returns 'idle' when room is missing."""
     coordinator = _make_coordinator({})

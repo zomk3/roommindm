@@ -183,7 +183,7 @@ def test_vacation_switch_unique_id_and_entity_id(mock_vacation_coordinator):
     switch = RoomMindVacationSwitch(coordinator)
     assert switch.unique_id == "roommind_vacation"
     assert switch.entity_id == "switch.roommind_vacation"
-    assert switch.icon == "mdi:beach"
+    assert switch.translation_key == "vacation"  # icon from icons.json
     assert switch.name == "Vacation Mode"
 
 

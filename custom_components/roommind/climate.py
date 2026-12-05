@@ -213,7 +213,7 @@ class RoomMindOverrideClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
     _attr_has_entity_name = True
     # Deprecated (#238): only rooms set up before 2.0 keep it enabled; HA applies this to new registry entries only
     _attr_entity_registry_enabled_default = False
-    _attr_icon = "mdi:thermometer-alert"
+    _attr_translation_key = "override"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = 0.5
@@ -415,7 +415,6 @@ class RoomMindRoomClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
     """
 
     _attr_has_entity_name = True
-    _attr_icon = "mdi:home-thermometer"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = 0.5

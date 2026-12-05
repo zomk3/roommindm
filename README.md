@@ -175,6 +175,8 @@ An Extended Kalman Filter watches the room temperature and learns each room's he
 | `binary_sensor.roommind_{area_id}_cover_paused` | On when manual cover override is detected |
 | `binary_sensor.roommind_{area_id}_air_quality` | On while the room's CO₂ or VOC is past its threshold (rooms with an air quality sensor); attributes `co2`, `voc`, `reason`, `ventilation_active` |
 
+The per-room switches `switch.roommind_{area_id}_cover_auto` and `switch.roommind_{area_id}_climate_control` are configuration entities: Home Assistant leaves them out of auto-generated dashboards. Automations and scripts use them as before.
+
 ### Room climate entity
 
 `climate.roommind_{area_id}` shows and controls a room the way a thermostat card, an automation or a voice assistant expects. Changing its temperature sets an override for the room's override duration, by default until the next schedule change, like a thermostat's temporary hold.
