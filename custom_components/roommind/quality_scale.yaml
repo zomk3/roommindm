@@ -1,0 +1,137 @@
+# Integration Quality Scale: status of each rule.
+# Rules: https://contributors.home-assistant.io/core/quality-scale/rules/
+# Plan for the open rules: docs/konzept-ha-codequalitaet.md (measures Q-M1 to Q-M10).
+rules:
+  # Bronze
+  action-setup:
+    status: todo
+    comment: >
+      roommind.set_override is registered per platform in climate.async_setup_entry.
+      Move it to async_setup with service.async_register_platform_entity_service.
+  appropriate-polling:
+    status: done
+    comment: Fixed coordinator interval (UPDATE_INTERVAL), not user configurable.
+  brands: done
+  common-modules:
+    status: todo
+    comment: >
+      The coordinator lives in coordinator.py, but the shared entity base logic is repeated
+      per platform. Add an entity.py base class (Q-M3).
+  config-flow-test-coverage:
+    status: todo
+    comment: No tests for config_flow.py yet (Q-M7).
+  config-flow: done
+  dependency-transparency:
+    status: exempt
+    comment: The integration has no requirements.
+  docs-actions: done
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions:
+    status: todo
+    comment: README has no section on removing the integration.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure:
+    status: exempt
+    comment: No device or service to connect to; the config flow only confirms setup.
+  test-before-setup:
+    status: exempt
+    comment: No device or service to connect to; all inputs are Home Assistant entities.
+  unique-config-entry:
+    status: done
+    comment: single_config_entry in the manifest.
+
+  # Silver
+  action-exceptions:
+    status: todo
+    comment: >
+      Invalid input raises ServiceValidationError, but most messages are plain English strings.
+      Give them translation keys (see exception-translations).
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: No options flow; all settings are made in the RoomMind panel and described in the docs.
+  docs-installation-parameters:
+    status: exempt
+    comment: The config flow asks for no parameters.
+  entity-unavailable:
+    status: done
+    comment: Entities follow the coordinator's availability (CoordinatorEntity).
+  integration-owner: done
+  log-when-unavailable:
+    status: exempt
+    comment: No device or service connection that can become unavailable.
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: No authentication.
+  test-coverage:
+    status: done
+    comment: CI requires at least 95 % coverage.
+
+  # Gold
+  devices:
+    status: todo
+    comment: No device registry entries yet; one device per room planned (Q-M4).
+  diagnostics:
+    status: done
+    comment: Reads private estimator fields; a public method is planned (Q-M5).
+  discovery:
+    status: exempt
+    comment: Nothing to discover; RoomMind controls existing Home Assistant entities.
+  discovery-update-info:
+    status: exempt
+    comment: Nothing to discover.
+  docs-data-update:
+    status: todo
+    comment: The 30 s control cycle is only mentioned in passing; README needs a short section.
+  docs-examples: done
+  docs-known-limitations:
+    status: todo
+    comment: README has no section on known limitations.
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: todo
+    comment: Rooms added at runtime get entities, but there are no devices yet (Q-M4).
+  entity-category:
+    status: todo
+    comment: No EntityCategory set yet (Q-M2).
+  entity-device-class:
+    status: todo
+    comment: The target temperature and mode sensors have no device class (Q-M2).
+  entity-disabled-by-default: done
+  entity-translations:
+    status: todo
+    comment: >
+      Only the room climate and air quality entities use translation keys; the others build
+      English names with the area id (Q-M3).
+  exception-translations:
+    status: todo
+    comment: Some exceptions are translated; most ServiceValidationError messages are not.
+  icon-translations:
+    status: todo
+    comment: Most entities still set _attr_icon instead of icons.json (Q-M2).
+  reconfiguration-flow:
+    status: exempt
+    comment: The config entry holds no settings; everything is configured in the RoomMind panel.
+  repair-issues: done
+  stale-devices:
+    status: todo
+    comment: Remove a room's device when the room is deleted (Q-M4).
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: The integration has no external library.
+  inject-websession:
+    status: exempt
+    comment: The integration makes no HTTP requests.
+  strict-typing:
+    status: todo
+    comment: mypy runs with disallow_untyped_defs, not in strict mode.

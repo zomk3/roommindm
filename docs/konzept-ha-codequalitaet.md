@@ -144,7 +144,7 @@ Neun Entitäten setzen `_attr_name` als festen englischen Text mit der rohen Rau
 
 ### Q-M2 Geräte- und Zustandsklassen, Entitätskategorie
 
-- Zieltemperatur: `SensorDeviceClass.TEMPERATURE`. Eine `state_class` nur, wenn Langzeitstatistik gewünscht ist (Entscheidung Q-E3).
+- Zieltemperatur: `SensorDeviceClass.TEMPERATURE` und `SensorStateClass.MEASUREMENT` (Entscheidung Q-E3).
 - Modus: `SensorDeviceClass.ENUM` mit `options` aus den Modus-Konstanten. Zustände über `strings.json` übersetzen.
 - Abdeckung pausiert: keine passende Geräteklasse. Nur `translation_key` und Icon über `icons.json`.
 - `EntityCategory.CONFIG` für Abdeckung automatisch und Klimasteuerung Raum.
@@ -223,23 +223,26 @@ Ziel: `coordinator.py` unter 1500 Zeilen. Vor jeder Stufe mit graphify die Abhä
 
 ### Q-M10 Manifest-Links
 
-- `documentation` und `issue_tracker` auf `zomk3/roommindm` setzen.
+- `documentation` auf `zomk3/roommindm` setzen.
 - `codeowners` um den Fork-Besitzer ergänzen.
+- `issue_tracker` bleibt bei Upstream: Im Fork sind GitHub-Issues abgeschaltet, ein Link dorthin führte ins Leere.
 - Bei Upstream-Merges bleibt der Fork-Stand stehen. Das kommt in die Merge-Konventionen.
 
-## 4. Offene Entscheidungen
+## 4. Entscheidungen
 
-- **Q-E1 Bibliothek:** Soll die Fachlogik (`control/`) langfristig in eine eigene PyPI-Bibliothek? Empfehlung: nein, solange RoomMind nicht in HA Core soll. Stattdessen `control/` frei von `homeassistant`-Imports halten, damit eine spätere Auslagerung leicht bleibt.
-- **Q-E2 Geräte:** Ein Gerät pro Raum (Q-M4, Variante B) oder nur übersetzte Namen mit Platzhalter (Variante A)? Empfehlung: Variante B. Sie entspricht der Gold-Regel und macht die Raumübersicht unter „Geräte & Dienste“ nutzbar.
-- **Q-E3 Langzeitstatistik:** Soll die Zieltemperatur `state_class: measurement` bekommen? Dann schreibt der Recorder Statistiken. Empfehlung: ja, weil die Zieltemperatur neben der Raumtemperatur in Verlaufsdiagrammen nützlich ist.
-- **Q-E4 Upstream:** Sollen Q-M2, Q-M3 und Q-M5 als Vorschlag an Upstream gehen? Sie sind unabhängig vom Fork. Nur mit ausdrücklicher Freigabe.
+Entschieden am 2026-12-05: Empfehlungen übernommen, kein Vorschlag an Upstream.
+
+- **Q-E1 Bibliothek: nein.** Die Fachlogik bleibt in der Integration. `control/` soll frei von `homeassistant`-Imports werden, damit eine spätere Auslagerung leicht bleibt. Heute importieren noch `control/mpc_controller.py` (3 Imports) und `control/direct_valve.py` (1 Import) aus `homeassistant`.
+- **Q-E2 Geräte: Variante B.** Ein Gerät pro Raum, die Entitäten heißen ohne Raumnamen.
+- **Q-E3 Langzeitstatistik: ja.** Die Zieltemperatur bekommt `state_class: measurement`.
+- **Q-E4 Upstream: nein.** Q-M2, Q-M3 und Q-M5 gehen nicht als Vorschlag an Upstream.
 
 ## 5. Reihenfolge
 
 1. Q-M1 und Q-M10: Bestandsaufnahme und Links, ohne Änderung am Verhalten.
 2. Q-M7: Fixture und Snapshot-Tests für die heutigen Entitäten. Sie halten den Ausgangszustand fest.
 3. Q-M2: Klassen und Kategorien. Die Snapshots zeigen die Änderung.
-4. Q-M3 und Q-M4 zusammen: übersetzte Namen und Geräte, gemäß Q-E2.
+4. Q-M3 und Q-M4 zusammen: übersetzte Namen und ein Gerät pro Raum (Q-E2).
 5. Q-M5: Diagnostics.
 6. Q-M9: WebSocket aufteilen.
 7. Q-M6: Exception-Fänge, Datei für Datei.
@@ -253,3 +256,15 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
 - Nach Q-M2 bis Q-M4: Im Sim (`sim up`) prüfen, dass Entitäts-IDs gleich bleiben, Namen übersetzt sind und Geräte im richtigen Bereich stehen.
 - Danach auf hal vergleichen: Liste der RoomMind-Entitäts-IDs vor und nach dem Update. Sie muss identisch sein.
 - Nach Q-M8: Ein Sim-Lauf über mindestens 24 simulierte Stunden mit denselben Zielwerten und Schaltbefehlen wie vorher.
+
+## 7. Umgesetzt
+
+- **Schritt 1 (Q-M1, Q-M10):**
+  - `custom_components/roommind/quality_scale.yaml` angelegt: 52 Regeln, davon 24 `done`, 16 `todo` und 12 `exempt`, jeweils mit Begründung.
+  - Bei der Bestandsaufnahme kamen offene Regeln hinzu, die in Q1 bis Q8 fehlten:
+    - action-setup: `roommind.set_override` wird in `climate.async_setup_entry` registriert statt in `async_setup`.
+    - config-flow-test-coverage: Es gibt keine Tests für `config_flow.py`.
+    - docs-removal-instructions, docs-known-limitations, docs-data-update: Die README hat keine Abschnitte dazu.
+    - action-exceptions und exception-translations: Die meisten `ServiceValidationError` in `climate.py` haben feste englische Texte.
+    - strict-typing: mypy läuft ohne `strict`.
+  - `manifest.json`: `documentation` zeigt auf den Fork, `codeowners` enthält `@zomk3`. `issue_tracker` bleibt bei Upstream.
