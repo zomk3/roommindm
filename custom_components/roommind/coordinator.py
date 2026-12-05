@@ -31,6 +31,7 @@ from .const import (
     DEFAULT_COMFORT_HEAT,
     DEFAULT_ECO_COOL,
     DEFAULT_ECO_HEAT,
+    DEFAULT_HEAT_SOURCE_AC_MIN_OUTDOOR,
     DEFAULT_OUTDOOR_COOLING_MIN,
     DEFAULT_OUTDOOR_HEATING_MAX,
     DOMAIN,
@@ -1550,7 +1551,8 @@ class RoomMindCoordinator(DataUpdateCoordinator):
             )
             if not available or (
                 self.outdoor_temp_effective is not None
-                and self.outdoor_temp_effective < room.get("heat_source_ac_min_outdoor", -15)
+                and self.outdoor_temp_effective
+                < room.get("heat_source_ac_min_outdoor", DEFAULT_HEAT_SOURCE_AC_MIN_OUTDOOR)
             ):
                 selected_source = "radiator"
         mixed_sources = bool(get_trv_eids(room.get("devices", [])) and get_ac_eids(room.get("devices", [])))
@@ -1861,7 +1863,8 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                 and check_acs_can_heat(self.hass, control_room)
                 and (
                     self.outdoor_temp_effective is None
-                    or self.outdoor_temp_effective >= room.get("heat_source_ac_min_outdoor", -15)
+                    or self.outdoor_temp_effective
+                    >= room.get("heat_source_ac_min_outdoor", DEFAULT_HEAT_SOURCE_AC_MIN_OUTDOOR)
                 )
             )
             use_ac = bool((tariff.boost_target is not None or cheap_heating) and can_boost_ac and acs)

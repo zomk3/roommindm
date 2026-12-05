@@ -738,10 +738,7 @@ export class RsScheduleEditor extends LitElement {
   }
 
   private _band(room: RoomConfig, level: "comfort" | "eco"): string {
-    const heat =
-      level === "comfort"
-        ? (room.comfort_heat ?? room.comfort_temp ?? 21)
-        : (room.eco_heat ?? room.eco_temp ?? 17);
+    const heat = level === "comfort" ? (room.comfort_heat ?? 21) : (room.eco_heat ?? 17);
     const cool = level === "comfort" ? (room.comfort_cool ?? 24) : (room.eco_cool ?? 27);
     const fmt = (c: number) => formatTempLocale(c, this.hass, 0, 1);
     const unit = tempUnit(this.hass);
@@ -809,7 +806,7 @@ export class RsScheduleEditor extends LitElement {
     if (this._cover) return this._coverLook();
     const coolOnly = rooms.length > 0 && rooms.every((r) => r.climate_mode === "cool_only");
     const ref = rooms[0];
-    const refHeat = toDisplay(ref?.comfort_heat ?? ref?.comfort_temp ?? 21, this.hass);
+    const refHeat = toDisplay(ref?.comfort_heat ?? 21, this.hass);
     const refCool = toDisplay(ref?.comfort_cool ?? 24, this.hass);
     // Tint per kelvin; °F steps are 5/9 K.
     const perUnit = usesFahrenheit(this.hass) ? 7 * (5 / 9) : 7;
@@ -1251,7 +1248,7 @@ export class RsScheduleEditor extends LitElement {
     const ref = modeRooms[0];
     const step = usesFahrenheit(this.hass) ? 1 : 0.5;
     const defaults = {
-      heat: roundToStep(toDisplay(ref?.comfort_heat ?? ref?.comfort_temp ?? 21, this.hass), step),
+      heat: roundToStep(toDisplay(ref?.comfort_heat ?? 21, this.hass), step),
       cool: roundToStep(toDisplay(ref?.comfort_cool ?? 24, this.hass), step),
     };
     const comfortText = modeRooms.length ? this._bandList(modeRooms, "comfort") : "";

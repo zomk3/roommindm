@@ -58,7 +58,7 @@ Per room, optional. Occupancy sensors (motion, presence) always help the thermal
 
 ### Vacation
 
-Global setback temperature with end date for all rooms.
+Global setback temperature with end date for all rooms. Vacation applies to the whole home with one setback temperature for heating; cooling still uses each room's eco cool, while presence away uses each room's own away and eco levels.
 
 ## Devices
 

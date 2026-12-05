@@ -308,7 +308,6 @@ _SETTINGS_SAVE_FIELDS = (
     "ac_off_peak_end",
     "ac_morning_boost_enabled",
     "ac_morning_boost_minutes",
-    "ac_morning_boost_offset",  # accepted for older clients; extra boost bias is no longer used
     "ac_morning_boost_stop_margin",
     "ac_morning_boost_rooms",
     "valve_protection_enabled",
@@ -1207,6 +1206,7 @@ async def websocket_get_settings(
         vol.Optional("ac_morning_boost_enabled"): bool,
         vol.Optional("ac_morning_boost_minutes"): vol.All(vol.Coerce(int), vol.Range(min=5, max=120)),
         vol.Optional("ac_morning_boost_stop_margin"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+        # Deprecated: accepted from older clients so they do not fail validation, then ignored and not stored.
         vol.Optional("ac_morning_boost_offset"): vol.All(vol.Coerce(float), vol.Range(min=0, max=5)),
         vol.Optional("ac_morning_boost_rooms"): [str],
         vol.Optional("presence_ends_override"): bool,

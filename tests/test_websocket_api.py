@@ -3561,13 +3561,16 @@ async def test_tariff_settings_round_trip_and_zero_bias(ws_hass, store, connecti
         "ac_off_peak_end": "05:00",
         "ac_morning_boost_enabled": True,
         "ac_morning_boost_minutes": 30,
-        "ac_morning_boost_offset": 0.0,
         "ac_morning_boost_rooms": ["living"],
     }
-    await _save_settings(ws_hass, connection, {"id": 1, "type": "roommind/settings/save", **settings})
+    # Deprecated offset: older clients may still send it. It is accepted but not stored.
+    await _save_settings(
+        ws_hass, connection, {"id": 1, "type": "roommind/settings/save", **settings, "ac_morning_boost_offset": 0.0}
+    )
     connection.send_error.assert_not_called()
     for key, value in settings.items():
         assert store.get_settings()[key] == value
+    assert "ac_morning_boost_offset" not in store.get_settings()
 
 
 async def test_morning_stop_margin_settings_round_trip(ws_hass, store, connection):

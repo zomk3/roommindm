@@ -273,8 +273,6 @@ export interface RoomConfig {
   roommind_schedule?: ScheduleSummary | null;
   roommind_schedule_missing?: boolean;
   schedule_selector_entity: string;
-  comfort_temp?: number;
-  eco_temp?: number;
   comfort_heat: number;
   comfort_cool: number;
   eco_heat: number;
@@ -342,7 +340,8 @@ export interface GlobalSettings {
   ac_off_peak_end?: string;
   ac_morning_boost_enabled?: boolean;
   ac_morning_boost_minutes?: number;
-  ac_morning_boost_offset?: number; // Legacy setting; no extra morning AC bias.
+  /** @deprecated ignored by the backend */
+  ac_morning_boost_offset?: number;
   ac_morning_boost_stop_margin?: number;
   ac_morning_boost_rooms?: string[];
   outdoor_temp_sensor: string;

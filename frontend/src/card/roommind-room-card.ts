@@ -201,9 +201,9 @@ export class RoomMindRoomCard extends LitElement {
   private _temps(room: RoomConfig): RoomTemps {
     return (
       this._tempsDraft ?? {
-        comfortHeat: room.comfort_heat ?? room.comfort_temp ?? 21,
+        comfortHeat: room.comfort_heat ?? 21,
         comfortCool: room.comfort_cool ?? 24,
-        ecoHeat: room.eco_heat ?? room.eco_temp ?? 17,
+        ecoHeat: room.eco_heat ?? 17,
         ecoCool: room.eco_cool ?? 27,
       }
     );
