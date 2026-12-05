@@ -11,9 +11,6 @@ export const OVERRIDE_DURATIONS_H = [1, 2, 4];
 /** `duration` for an override without end (the backend stores no `override_until`). */
 export const OVERRIDE_PERMANENT_H = 0;
 
-/** Fallback duration of a dashboard quick override in a room without schedule (h). */
-export const QUICK_OVERRIDE_FALLBACK_H = 6;
-
 /** Override as the UI shows it: live data, or what the user just set before the poll confirms it. */
 export interface EffectiveOverride {
   active: boolean;
@@ -79,13 +76,14 @@ export function isInvalidBand(heat: number | null, cool: number | null): boolean
 
 /**
  * WS message for `roommind/override/set`; presets take their targets from the room.
- * `untilScheduleChange`: hold until the next schedule change, `hours` is the fallback for
- * rooms without a schedule.
+ * `untilScheduleChange`: `end: "next_change"` without a duration; the backend ends the hold at
+ * the next schedule change, or follows the room's override duration without a schedule.
+ * Otherwise `hours` is a fixed end (0 = until changed).
  */
 export function overrideSetMessage(
   areaId: string,
   type: OverrideType,
-  hours: number,
+  hours: number | null,
   climateMode: ClimateMode,
   custom: { heat: number; cool: number },
   untilScheduleChange = false,
@@ -94,9 +92,9 @@ export function overrideSetMessage(
     type: "roommind/override/set",
     area_id: areaId,
     override_type: type,
-    duration: hours,
   };
-  if (untilScheduleChange) msg.until_schedule_change = true;
+  if (untilScheduleChange) msg.end = "next_change";
+  else msg.duration = hours ?? OVERRIDE_PERMANENT_H;
   if (type === "custom") {
     if (climateMode !== "cool_only") msg.heat = custom.heat;
     if (climateMode !== "heat_only") msg.cool = custom.cool;
@@ -142,7 +140,7 @@ export function quickMessage(config: RoomConfig, value: QuickValue): Record<stri
   return overrideSetMessage(
     config.area_id,
     value === "comfort" ? "boost" : "eco",
-    QUICK_OVERRIDE_FALLBACK_H,
+    null,
     config.climate_mode ?? "auto",
     { heat: 0, cool: 0 },
     true,

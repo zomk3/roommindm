@@ -24,6 +24,8 @@ OVERRIDE_BOOST = "boost"
 OVERRIDE_ECO = "eco"
 OVERRIDE_CUSTOM = "custom"
 OVERRIDE_TYPES = [OVERRIDE_BOOST, OVERRIDE_ECO, OVERRIDE_CUSTOM]
+# End of a manual override: room's override duration, next schedule change, or until changed
+OVERRIDE_ENDS = ["room", "next_change", "permanent"]
 # How long a target set on the room climate entity or a thermostat holds (per room)
 OVERRIDE_DURATION_SCHEDULE = "schedule"
 OVERRIDE_DURATION_MINUTES = "minutes"

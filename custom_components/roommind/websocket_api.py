@@ -46,6 +46,7 @@ from .const import (
     MIN_TARGET_TEMP,
     OVERRIDE_CUSTOM,
     OVERRIDE_DURATION_MODES,
+    OVERRIDE_ENDS,
     OVERRIDE_TYPES,
     PRESENCE_OVERRIDE_END,
     PRESENCE_OVERRIDE_MODES,
@@ -84,7 +85,13 @@ from .utils.device_utils import (
     get_valve_entities,
 )
 from .utils.reusable_schedule import import_helper_blocks, schedule_summary, validate_schedule
-from .utils.schedule_utils import mask_override_band, next_schedule_change, override_preset_band
+from .utils.schedule_utils import (
+    mask_override_band,
+    override_hold_until,
+    override_preset_band,
+    override_until_for_room,
+    room_has_schedule,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1042,8 +1049,11 @@ async def async_resume_room(hass: HomeAssistant, area_id: str) -> None:
         vol.Required("override_type"): vol.In(OVERRIDE_TYPES),
         vol.Optional("heat"): _TARGET_TEMP,
         vol.Optional("cool"): _TARGET_TEMP,
+        # End: "room" = the room's override duration, "next_change" = the active schedule's next
+        # change (without a schedule the room's override duration), "permanent" = until changed
+        vol.Optional("end"): vol.In(OVERRIDE_ENDS),
         vol.Optional("duration"): vol.Coerce(float),  # hours (omit or 0 for permanent)
-        # Until the active schedule's next block boundary; `duration` is the fallback without one
+        # Legacy aliases of end "next_change"; `duration` is the fallback without a schedule
         vol.Optional("until_schedule_change", default=False): bool,
         vol.Optional("until_next_change"): bool,
     }
@@ -1084,15 +1094,23 @@ async def websocket_override_set(
         )
         return
 
-    override_until = (time.time() + duration_hours * 3600) if duration_hours else None
-    if msg.get("until_schedule_change") or msg.get("until_next_change"):
-        schedule_id = room.get("roommind_schedule_id")
-        reusable = store.get_schedules().get(schedule_id) if schedule_id else None
-        next_change = (
-            schedule_summary(reusable, time.time()).get("next_change") if reusable else next_schedule_change(hass, room)
-        )
-        if next_change is not None and next_change > time.time():
-            override_until = next_change
+    now = time.time()
+    end = msg.get("end")
+    if end is None and (msg.get("until_schedule_change") or msg.get("until_next_change")):
+        end = "next_change"
+    if end == "permanent":
+        override_until = None
+    elif end == "next_change":
+        if room_has_schedule(hass, room):
+            override_until = override_hold_until(hass, room, now)
+        elif duration_hours:
+            override_until = now + duration_hours * 3600
+        else:
+            override_until = override_until_for_room(hass, room, now)
+    elif end == "room" or (end is None and duration_hours is None):
+        override_until = override_until_for_room(hass, room, now)
+    else:
+        override_until = (now + duration_hours * 3600) if duration_hours else None
 
     await store.async_update_room(
         area_id,
@@ -1109,7 +1127,7 @@ async def websocket_override_set(
         coordinator.clear_override_seed(area_id)
         await coordinator.async_request_refresh()
 
-    connection.send_result(msg["id"], {"success": True})
+    connection.send_result(msg["id"], {"success": True, "override_until": override_until})
 
 
 # ---------------------------------------------------------------------------

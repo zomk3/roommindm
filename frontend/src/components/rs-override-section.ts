@@ -10,7 +10,6 @@ import {
   NO_OVERRIDE,
   OVERRIDE_DURATIONS_H,
   OVERRIDE_PERMANENT_H,
-  QUICK_OVERRIDE_FALLBACK_H,
   isInvalidBand,
   liveOverride,
   overrideBand,
@@ -249,7 +248,7 @@ export class RsOverrideSection extends LitElement {
   private _onDuration(e: CustomEvent<{ value: string }>): void {
     e.stopPropagation();
     const v = e.detail.value;
-    if (v === UNTIL_CHANGE) this._onOverrideActivate(QUICK_OVERRIDE_FALLBACK_H, true);
+    if (v === UNTIL_CHANGE) this._onOverrideActivate(OVERRIDE_PERMANENT_H, true);
     else if (v === PERMANENT) this._onOverrideActivate(OVERRIDE_PERMANENT_H);
     else this._onOverrideActivate(Number(v));
   }

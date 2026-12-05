@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import time
-from datetime import UTC
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import voluptuous as vol
 
-from custom_components.roommind.const import DOMAIN
+from custom_components.roommind.const import DOMAIN, SCHEDULE_UNREADABLE_HOLD_HOURS
 from custom_components.roommind.websocket_api import (
     _csv_to_points,
     _safe_float,
@@ -612,7 +612,7 @@ async def test_override_set_boost(ws_hass, store, connection):
     }
     await _override_set(ws_hass, connection, msg)
 
-    connection.send_result.assert_called_once_with(3, {"success": True})
+    assert connection.send_result.call_args[0][1]["success"] is True
 
     room = store.get_room("living")
     assert room["override_heat"] == 22.0
@@ -645,7 +645,7 @@ async def test_override_set_eco(ws_hass, store, connection):
     }
     await _override_set(ws_hass, connection, msg)
 
-    connection.send_result.assert_called_once_with(3, {"success": True})
+    assert connection.send_result.call_args[0][1]["success"] is True
     room = store.get_room("bed")
     assert room["override_heat"] == 16.0
     assert room["override_cool"] == 27.0
@@ -672,7 +672,7 @@ async def test_override_set_custom(ws_hass, store, connection):
     }
     await _override_set(ws_hass, connection, msg)
 
-    connection.send_result.assert_called_once_with(3, {"success": True})
+    assert connection.send_result.call_args[0][1]["success"] is True
     room = store.get_room("office")
     assert room["override_heat"] == 21.0
     assert room["override_cool"] == 24.5
@@ -761,7 +761,7 @@ async def test_override_set_without_duration_permanent(ws_hass, store, connectio
     }
     await _override_set(ws_hass, connection, msg)
 
-    connection.send_result.assert_called_once_with(3, {"success": True})
+    assert connection.send_result.call_args[0][1]["success"] is True
     room = store.get_room("perm")
     assert room["override_heat"] == 24.0
     assert room["override_cool"] is None
@@ -837,7 +837,7 @@ async def test_override_set_boost_heat_only_no_cool(ws_hass, store, connection):
     }
     await _override_set(ws_hass, connection, msg)
 
-    connection.send_result.assert_called_once_with(3, {"success": True})
+    assert connection.send_result.call_args[0][1]["success"] is True
     room = store.get_room("cellar")
     assert room["override_heat"] == 22.0
     assert room["override_cool"] is None
@@ -867,7 +867,7 @@ async def test_override_set_custom_cool_only_forces_heat_none(ws_hass, store, co
     }
     await _override_set(ws_hass, connection, msg)
 
-    connection.send_result.assert_called_once_with(3, {"success": True})
+    assert connection.send_result.call_args[0][1]["success"] is True
     room = store.get_room("server")
     assert room["override_heat"] is None
     assert room["override_cool"] == 23.0
@@ -3942,66 +3942,135 @@ async def _save_sched_room(ws_hass, store, connection):
     connection.send_result.reset_mock()
 
 
-@pytest.mark.asyncio
-async def test_override_until_schedule_change_uses_next_block(ws_hass, store, connection):
-    """A tap on the dashboard card holds until the schedule's next block boundary."""
-    await _save_sched_room(ws_hass, store, connection)
-    nxt = time.time() + 5000
-    with patch("custom_components.roommind.websocket_api.next_schedule_change", return_value=nxt):
-        await _override_set(
-            ws_hass,
-            connection,
-            {
-                "id": 3,
-                "type": "roommind/override/set",
-                "area_id": "sched",
-                "override_type": "eco",
-                "duration": 4,
-                "until_schedule_change": True,
-            },
-        )
-    assert store.get_room("sched")["override_until"] == nxt
+def _schedule_state(next_event, state="on"):
+    return MagicMock(state=state, attributes={"next_event": next_event} if next_event else {})
+
+
+async def _set_room(store, area_id, **fields):
+    await store.async_save_room(area_id, {"comfort_temp": 22.0, "eco_temp": 17.0, **fields})
+
+
+async def _set_end(ws_hass, connection, area_id="r", **fields):
+    connection.send_result.reset_mock()
+    connection.send_error.reset_mock()
+    await _override_set(
+        ws_hass,
+        connection,
+        {"id": 3, "type": "roommind/override/set", "area_id": area_id, "override_type": "eco", **fields},
+    )
+    connection.send_error.assert_not_called()
+    result = connection.send_result.call_args[0][1]
+    return result["override_until"]
 
 
 @pytest.mark.asyncio
-async def test_override_until_schedule_change_falls_back_to_duration(ws_hass, store, connection):
-    """Without a schedule the given duration applies, never an indefinite override."""
-    await _save_sched_room(ws_hass, store, connection)
+@pytest.mark.parametrize("fields", [{"end": "next_change"}, {"until_schedule_change": True, "duration": 4}])
+async def test_override_next_change_uses_entity_schedule(ws_hass, store, connection, fields):
+    """A quick choice (or the legacy alias) ends at the entity schedule's next block boundary."""
+    await store.async_load()
+    await _set_room(store, "r", schedules=[{"entity_id": "schedule.x"}])
+    nxt = datetime.fromtimestamp(time.time() + 5000, UTC)
+    ws_hass.states.get.return_value = _schedule_state(nxt)
+    until = await _set_end(ws_hass, connection, **fields)
+    assert until == nxt.timestamp()
+    assert store.get_room("r")["override_until"] == nxt.timestamp()
+
+
+@pytest.mark.asyncio
+async def test_override_next_change_uses_reusable_schedule(ws_hass, store, connection):
+    await store.async_load()
+    await _set_room(store, "r", roommind_schedule_id="s1")
+    store._data["r"]["roommind_schedule_id"] = "s1"
+    nxt = time.time() + 7000
+    with (
+        patch.object(store, "get_schedules", return_value={"s1": {"days": {}}}),
+        patch("custom_components.roommind.utils.reusable_schedule.schedule_summary", return_value={"next_change": nxt}),
+    ):
+        until = await _set_end(ws_hass, connection, end="next_change")
+    assert until == nxt
+
+
+@pytest.mark.asyncio
+async def test_override_next_change_with_missing_reusable_schedule_ends_after_fallback(ws_hass, store, connection):
+    await store.async_load()
+    await _set_room(store, "r")
+    store._data["r"]["roommind_schedule_id"] = "gone"
     before = time.time()
-    with patch("custom_components.roommind.websocket_api.next_schedule_change", return_value=None):
-        await _override_set(
-            ws_hass,
-            connection,
-            {
-                "id": 3,
-                "type": "roommind/override/set",
-                "area_id": "sched",
-                "override_type": "boost",
-                "duration": 4,
-                "until_schedule_change": True,
-            },
-        )
-    until = store.get_room("sched")["override_until"]
-    assert before + 4 * 3600 - 1 <= until <= time.time() + 4 * 3600 + 1
+    until = await _set_end(ws_hass, connection, end="next_change")
+    assert (
+        before + SCHEDULE_UNREADABLE_HOLD_HOURS * 3600 <= until <= time.time() + SCHEDULE_UNREADABLE_HOLD_HOURS * 3600
+    )
 
 
 @pytest.mark.asyncio
-async def test_override_until_schedule_change_ignores_past_boundary(ws_hass, store, connection):
-    await _save_sched_room(ws_hass, store, connection)
-    with patch("custom_components.roommind.websocket_api.next_schedule_change", return_value=time.time() - 10):
-        await _override_set(
-            ws_hass,
-            connection,
-            {
-                "id": 3,
-                "type": "roommind/override/set",
-                "area_id": "sched",
-                "override_type": "boost",
-                "duration": 1,
-                "until_schedule_change": True,
-            },
-        )
-    assert store.get_room("sched")["override_until"] > time.time() + 3000
+@pytest.mark.parametrize("state", ["unavailable", "on"])
+async def test_override_next_change_unreadable_entity_schedule(ws_hass, store, connection, state):
+    """An unreadable (or stale) schedule ends after SCHEDULE_UNREADABLE_HOLD_HOURS, duration or not."""
+    await store.async_load()
+    await _set_room(store, "r", schedules=[{"entity_id": "schedule.x"}])
+    stale = datetime.fromtimestamp(time.time() - 10, UTC)
+    ws_hass.states.get.return_value = _schedule_state(stale, state)
+    before = time.time()
+    until = await _set_end(ws_hass, connection, end="next_change")
+    assert (
+        before + SCHEDULE_UNREADABLE_HOLD_HOURS * 3600 <= until <= time.time() + SCHEDULE_UNREADABLE_HOLD_HOURS * 3600
+    )
+
+
+@pytest.mark.asyncio
+async def test_override_next_change_without_schedule_follows_room_duration(ws_hass, store, connection):
+    await store.async_load()
+    await _set_room(store, "sched", override_duration_mode="schedule")
+    await _set_room(store, "mins", override_duration_mode="minutes", override_duration_minutes=45)
+    await _set_room(store, "perm", override_duration_mode="permanent")
+    assert await _set_end(ws_hass, connection, "sched", end="next_change") is None
+    before = time.time()
+    until = await _set_end(ws_hass, connection, "mins", end="next_change")
+    assert before + 45 * 60 <= until <= time.time() + 45 * 60
+    assert await _set_end(ws_hass, connection, "perm", end="next_change") is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("alias", ["until_schedule_change", "until_next_change"])
+async def test_override_legacy_alias_without_schedule_falls_back_to_duration(ws_hass, store, connection, alias):
+    await store.async_load()
+    await _set_room(store, "r")
+    before = time.time()
+    until = await _set_end(ws_hass, connection, duration=4, **{alias: True})
+    assert before + 4 * 3600 <= until <= time.time() + 4 * 3600
+
+
+@pytest.mark.asyncio
+async def test_override_end_variants_and_legacy_duration(ws_hass, store, connection):
+    await store.async_load()
+    await _set_room(store, "r", override_duration_mode="minutes", override_duration_minutes=30)
+    assert await _set_end(ws_hass, connection, end="permanent", duration=2) is None
+    before = time.time()
+    until = await _set_end(ws_hass, connection, end="room")
+    assert before + 30 * 60 <= until <= time.time() + 30 * 60
+    until = await _set_end(ws_hass, connection)  # no end info = the room's duration
+    assert before + 30 * 60 <= until <= time.time() + 30 * 60
+    until = await _set_end(ws_hass, connection, duration=2)  # fixed hours, panel buttons
+    assert before + 2 * 3600 <= until <= time.time() + 2 * 3600
+    assert await _set_end(ws_hass, connection, duration=0) is None
+
+
+@pytest.mark.asyncio
+async def test_override_end_room_matches_climate_entity_path(ws_hass, store, connection):
+    """The climate entity and the WS `end: room` hold a room for the same time."""
+    from custom_components.roommind.utils.schedule_utils import override_until_for_room
+
+    await store.async_load()
+    await _set_room(store, "r", schedules=[{"entity_id": "schedule.x"}])
+    nxt = datetime.fromtimestamp(time.time() + 3000, UTC)
+    ws_hass.states.get.return_value = _schedule_state(nxt)
+    until = await _set_end(ws_hass, connection, end="room")
+    assert until == override_until_for_room(ws_hass, store.get_room("r")) == nxt.timestamp()
+    await store.async_update_room("r", {"override_duration_mode": "minutes", "override_duration_minutes": 20})
+    now = 1_700_000_000.0
+    with patch("custom_components.roommind.websocket_api.time.time", return_value=now):
+        until = await _set_end(ws_hass, connection, end="room")
+    assert until == override_until_for_room(ws_hass, store.get_room("r"), now) == now + 1200
 
 
 @pytest.mark.asyncio

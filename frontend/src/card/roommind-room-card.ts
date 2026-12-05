@@ -26,7 +26,6 @@ import { MAX_TARGET_TEMP_C, MIN_TARGET_TEMP_C } from "../utils/temperature";
 import { serverNow } from "../utils/server-clock";
 import {
   OVERRIDE_DURATIONS_H,
-  QUICK_OVERRIDE_FALLBACK_H,
   isInvalidBand,
   overrideBand,
   overrideSetMessage,
@@ -782,7 +781,7 @@ export class RoomMindRoomCard extends LitElement {
         ? { type: null, until: null }
         : {
             type: value === "comfort" ? "boost" : "eco",
-            until: next != null && next > now ? next : now + QUICK_OVERRIDE_FALLBACK_H * 3600,
+            until: next != null && next > now ? next : null,
           };
     try {
       // Comfort/eco take the stored targets on the server: flush a pending stepper edit first
@@ -790,7 +789,15 @@ export class RoomMindRoomCard extends LitElement {
         clearTimeout(this._tempsTimer);
         await this._saveTemps();
       }
-      await this.hass.callWS(quickMessage(room, value));
+      const res = await this.hass.callWS<{ override_until?: number | null }>(
+        quickMessage(room, value),
+      );
+      if (value !== "schedule" && this._optimisticOverride && res && "override_until" in res) {
+        this._optimisticOverride = {
+          ...this._optimisticOverride,
+          until: res.override_until ?? null,
+        };
+      }
       await refreshRooms(true);
     } catch (err) {
       this._error = this._message(

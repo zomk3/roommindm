@@ -534,13 +534,6 @@ def get_active_schedule_entity(
     return None
 
 
-def next_schedule_change(hass: HomeAssistant, room: dict) -> float | None:
-    """Return the timestamp of the active schedule's next block boundary, or None without one."""
-    entity_id = get_active_schedule_entity(hass, room)
-    state = hass.states.get(entity_id) if entity_id else None
-    return _next_event(state)
-
-
 def _next_event(state: Any) -> float | None:
     raw = state.attributes.get("next_event") if state else None
     if isinstance(raw, str):
@@ -553,14 +546,18 @@ def _next_event(state: Any) -> float | None:
 def override_hold_until(hass: HomeAssistant, room: dict, now: float | None = None) -> float | None:
     """End of an override held until the schedule changes; None holds until changed.
 
+    Covers the room's reusable RoomMind schedule and its schedule entities.
     None without a schedule and under a schedule without blocks (it never changes).
     A schedule that cannot be read (missing, unavailable, a past `next_event`) ends
     the hold after `SCHEDULE_UNREADABLE_HOLD_HOURS`, else it would never end.
     """
+    now = time.time() if now is None else now
+    schedule_id = room.get("roommind_schedule_id")
+    if schedule_id:
+        return _reusable_hold_until(hass, schedule_id, now)
     entity_id = get_active_schedule_entity(hass, room)
     if not entity_id:
         return None
-    now = time.time() if now is None else now
     state = hass.states.get(entity_id)
     if state is not None and state.state not in ("unavailable", "unknown"):
         nxt = _next_event(state)
@@ -569,6 +566,24 @@ def override_hold_until(hass: HomeAssistant, room: dict, now: float | None = Non
         if nxt is not None and nxt > now:
             return nxt
     return now + SCHEDULE_UNREADABLE_HOLD_HOURS * 3600
+
+
+def room_has_schedule(hass: HomeAssistant, room: dict) -> bool:
+    """True if the room follows a reusable RoomMind schedule or an active schedule entity."""
+    return bool(room.get("roommind_schedule_id") or get_active_schedule_entity(hass, room))
+
+
+def _reusable_hold_until(hass: HomeAssistant, schedule_id: str, now: float) -> float | None:
+    """Next change of a reusable RoomMind schedule, None if constant, a few hours if it is gone."""
+    from ..store import find_store
+    from .reusable_schedule import schedule_summary
+
+    store = find_store(hass)
+    schedule = store.get_schedules().get(schedule_id) if store else None
+    if schedule is None:
+        return now + SCHEDULE_UNREADABLE_HOLD_HOURS * 3600
+    nxt = schedule_summary(schedule, now).get("next_change")
+    return nxt if nxt is not None and nxt > now else None
 
 
 def override_until_for_room(hass: HomeAssistant, room: dict, now: float | None = None) -> float | None:
