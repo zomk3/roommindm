@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -83,7 +83,7 @@ class RoomMindTargetTemperatureSensor(_RoomMindBaseSensor):
     """Sensor showing the target temperature for a RoomMind room."""
 
     _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_state_class = SensorStateClass.MEASUREMENT
+    # No state_class: the sensor is deprecated, long-term statistics would outlive it (Q-E3)
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_translation_key = "target_temp"
     _data_key = "target_temp"

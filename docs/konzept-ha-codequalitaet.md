@@ -144,7 +144,7 @@ Neun Entitäten setzen `_attr_name` als festen englischen Text mit der rohen Rau
 
 ### Q-M2 Geräte- und Zustandsklassen, Entitätskategorie
 
-- Zieltemperatur: `SensorDeviceClass.TEMPERATURE` und `SensorStateClass.MEASUREMENT` (Entscheidung Q-E3).
+- Zieltemperatur: `SensorDeviceClass.TEMPERATURE`, ohne `state_class` (Entscheidung Q-E3).
 - Modus: `SensorDeviceClass.ENUM` mit `options` aus den Modus-Konstanten. Zustände über `strings.json` übersetzen.
 - Abdeckung pausiert: keine passende Geräteklasse. Nur `translation_key` und Icon über `icons.json`.
 - `EntityCategory.CONFIG` für Abdeckung automatisch und Klimasteuerung Raum.
@@ -234,7 +234,7 @@ Entschieden am 2026-12-05: Empfehlungen übernommen, kein Vorschlag an Upstream.
 
 - **Q-E1 Bibliothek: nein.** Die Fachlogik bleibt in der Integration. `control/` soll frei von `homeassistant`-Imports werden, damit eine spätere Auslagerung leicht bleibt. Heute importieren noch `control/mpc_controller.py` (3 Imports) und `control/direct_valve.py` (1 Import) aus `homeassistant`.
 - **Q-E2 Geräte: Variante B.** Ein Gerät pro Raum, die Entitäten heißen ohne Raumnamen.
-- **Q-E3 Langzeitstatistik: ja.** Die Zieltemperatur bekommt `state_class: measurement`.
+- **Q-E3 Langzeitstatistik: nein** (revidiert am 2026-12-05). Zuerst „ja“. Dann zeigte sich: `sensor.roommind_{area_id}_target_temp` ist laut README veraltet und für neue Räume deaktiviert. Statistiken für einen Sensor, der wegfällt, enden in einer Reparatur-Meldung zu verwaisten Statistiken. Die Zieltemperatur steht im Verlauf von `climate.roommind_{area_id}`.
 - **Q-E4 Upstream: nein.** Q-M2, Q-M3 und Q-M5 gehen nicht als Vorschlag an Upstream.
 
 ## 5. Reihenfolge
@@ -285,7 +285,7 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
   - Snapshots aktualisieren: `pytest tests/ha --snapshot-update`.
   - Lokal läuft die Suite in `.venv-ci` (Python 3.14, `requirements-dev.txt`, wie die CI). Die alte `.venv` hat Home Assistant 2025.1 ohne `pytest_homeassistant` und kann `tests/ha/` nicht laden.
 - **Schritt 3 (Q-M2):**
-  - Zieltemperatur: `SensorDeviceClass.TEMPERATURE` und `SensorStateClass.MEASUREMENT` (Q-E3).
+  - Zieltemperatur: `SensorDeviceClass.TEMPERATURE`. Zuerst kam auch `SensorStateClass.MEASUREMENT` dazu. Die Klasse ist wieder entfernt, siehe Q-E3.
   - Modus: `SensorDeviceClass.ENUM` mit den Optionen `idle`, `heating` und `cooling`. Die Zustände sind in allen fünf Sprachen übersetzt. Ein Wert außerhalb der Optionen zeigt `idle`, sonst schlüge das Schreiben des Zustands fehl.
   - `EntityCategory.CONFIG` für `switch.roommind_{area_id}_cover_auto` und `switch.roommind_{area_id}_climate_control`. Die README nennt das.
   - Alle Icons kommen aus `icons.json`. Jede Entität hat dafür einen `translation_key`. Die Namen kommen bis Q-M3 weiter aus `_attr_name`.
