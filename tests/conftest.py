@@ -165,9 +165,9 @@ def _no_device_registry():
     tests/ha overrides this fixture and keeps them, as it runs on a real Home Assistant.
     """
     with (
-        patch("custom_components.roommind.coordinator.async_remove_room_device"),
-        patch("custom_components.roommind.coordinator.async_update_room_device_name"),
-        patch("custom_components.roommind.coordinator.async_remove_stale_room_devices"),
+        patch("custom_components.roommind.coordination.lifecycle.async_remove_room_device"),
+        patch("custom_components.roommind.coordination.lifecycle.async_update_room_device_name"),
+        patch("custom_components.roommind.coordination.lifecycle.async_remove_stale_room_devices"),
     ):
         yield
 

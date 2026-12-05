@@ -968,7 +968,7 @@ class TestRoomSwitchedOffByRoomClimate:
         coordinator = self._setup(hass, mock_config_entry, room)
         coordinator.compressor_manager = MagicMock()
 
-        with patch("custom_components.roommind.coordinator.async_idle_device", side_effect=RuntimeError("unavailable")):
+        with patch("custom_components.roommind.coordination.lifecycle.async_idle_device", side_effect=RuntimeError("unavailable")):
             await coordinator._async_update_data()
 
         assert "switching 'climate.living_room' off failed" in caplog.text

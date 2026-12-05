@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
-from .coordinator import _match_room_entity
+from .coordination.lifecycle import _match_room_entity
 from .store import find_store
 
 _LOGGER = logging.getLogger(__name__)

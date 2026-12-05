@@ -7,7 +7,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .coordinator import RoomMindConfigEntry, RoomMindCoordinator, has_air_quality_sensor
+from .coordination.shared import has_air_quality_sensor
+from .coordinator import RoomMindConfigEntry, RoomMindCoordinator
 from .entity import RoomMindRoomEntity
 from .store import get_store
 from .utils.area_utils import rooms_with_area
