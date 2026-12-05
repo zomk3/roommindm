@@ -93,6 +93,7 @@ from .control.mpc_controller import (
     infer_running_mode,
     is_hold_throttled,
     is_mpc_active,
+    setback_limits,
 )
 from .control.residual_heat import compute_residual_heat, mean_rebound, residual_tau
 from .control.solar import compute_q_solar_norm
@@ -214,17 +215,24 @@ _COMPRESSOR_STATES = ("heat", "cool", "heat_cool", "auto", "dry")
 _HEAD_OFFSET_HVAC_MODES = ("heat", "cool", "heat_cool", "auto")
 
 
-def _within_boost_cap(setpoint: float, cap: float | None, floor: float) -> float:
-    """A displayed heating setpoint trimmed like the sent one: to the device's cap, never below *floor* (#507)."""
+def _within_boost_cap(setpoint: float, cap: float | None, floor: float, hi: float | None = None) -> float:
+    """A displayed heating setpoint trimmed like the sent one: to the device's cap, never below *floor* (#507).
+
+    A *floor* at or above max_temp (*hi*) still gets the cap, the send does too (``below_max_temp``, #544).
+    """
     if cap is None:
         return setpoint
-    return min(setpoint, max(cap, floor))
+    setpoint = min(setpoint, max(cap, floor))
+    return cap if hi is not None and setpoint >= hi else setpoint
 
 
-def _within_device_range(setpoint: float, lo: float | None, hi: float | None) -> float:
-    """A displayed direct setpoint (target + offset) within the device's min_temp/max_temp, as sent."""
-    if hi is not None:
-        setpoint = min(setpoint, hi)
+def _within_device_range(setpoint: float, lo: float | None, hi: float | None, cap: float | None = None) -> float:
+    """A displayed direct setpoint (target + offset) within the device's min_temp/max_temp, as sent.
+
+    At or above max_temp the send gets the device's boost cap (``below_max_temp``, #544).
+    """
+    if hi is not None and setpoint >= hi:
+        setpoint = cap if cap is not None else hi
     if lo is not None:
         setpoint = max(setpoint, lo)
     return setpoint
@@ -575,6 +583,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
             self.coil_dry_manager.load_state(settings.get("coil_dry_state", {}))
             self._ac_dry.load_state(settings.get("ac_dry_state", {}))
             self.head_offsets.load_state(settings.get("ac_head_offsets", {}))
+            setback_limits.load_state(settings.get("setback_limits", {}), self.hass.config.units.temperature_unit)
             self._ventilation.load_state(settings.get("ventilation_state", {}))
             self._humidity_devices.load_state(settings.get("humidity_device_state", {}))
             self._humidity.load_venting_rooms(settings.get("humidity_vent_rooms", []))
@@ -845,6 +854,10 @@ class RoomMindCoordinator(DataUpdateCoordinator):
             await store.async_save_settings({"mold_notify_state": self._mold_manager.get_state()})
             self._mold_manager.dirty = False
         self.device_setpoints.prune(set(build_rooms_devices_map(stored_rooms)))
+        setback_limits.prune(set(build_rooms_devices_map(stored_rooms)))
+        if setback_limits.dirty:
+            await store.async_save_settings({"setback_limits": setback_limits.get_state()})
+            setback_limits.dirty = False
         # Persist learned AC sensor offsets (piggyback on thermal save cycle)
         if self.head_offsets.dirty and self._thermal_save_count == 0:
             await store.async_save_settings({"ac_head_offsets": self.head_offsets.get_state()})
@@ -3018,8 +3031,8 @@ class RoomMindCoordinator(DataUpdateCoordinator):
             base = direct_target if direct_target is not None else target_temp
             sp = base + (direct_offsets or {}).get(cmd.entity_id, 0.0)
             if cmd.device_type == "thermostat":
-                return _within_device_range(sp, None, device_max_temp)
-            return _within_device_range(sp, None, ac_device_max_temp)
+                return _within_device_range(sp, None, device_max_temp, boost_caps[0])
+            return _within_device_range(sp, None, ac_device_max_temp, boost_caps[1])
         if cmd.device_type == "thermostat":
             boost = device_max_temp if device_max_temp is not None else HEATING_BOOST_TARGET
             cap = boost_caps[0]
@@ -3033,7 +3046,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         if cmd.device_type == "ac" and head_offsets:
             shift = head_offsets.get(cmd.entity_id, 0.0)
             sp = min(boost, round(sp + shift, 1))
-        return _within_boost_cap(sp, cap, target_temp + shift)
+        return _within_boost_cap(sp, cap, target_temp + shift, boost)
 
     @staticmethod
     def _compute_device_setpoint(
@@ -3065,8 +3078,8 @@ class RoomMindCoordinator(DataUpdateCoordinator):
             sp = (direct_target if direct_target is not None else target_temp) + direct_offset
             # As _call() clamps it: TRV range while a TRV room heats, else the AC range
             if has_thermostats and mode != MODE_COOLING:
-                return _within_device_range(sp, None, device_max_temp)
-            return _within_device_range(sp, device_min_temp, ac_device_max_temp)
+                return _within_device_range(sp, None, device_max_temp, boost_caps[0])
+            return _within_device_range(sp, device_min_temp, ac_device_max_temp, boost_caps[1])
 
         if mode == MODE_HEATING:
             # A room with TRVs shows the TRV setpoint, else the AC heating one (as async_apply sends it, #507)
@@ -3080,9 +3093,9 @@ class RoomMindCoordinator(DataUpdateCoordinator):
             sp = max(target_temp, sp)
             sp = min(boost, sp)
             if has_thermostats:
-                return _within_boost_cap(sp, boost_caps[0], target_temp)
+                return _within_boost_cap(sp, boost_caps[0], target_temp, boost)
             sp = min(boost, round(sp + head_offset, 1))
-            return _within_boost_cap(sp, boost_caps[1], target_temp + head_offset)
+            return _within_boost_cap(sp, boost_caps[1], target_temp + head_offset, boost)
 
         if mode == MODE_COOLING and has_acs:
             boost = device_min_temp if device_min_temp is not None else AC_COOLING_BOOST_TARGET

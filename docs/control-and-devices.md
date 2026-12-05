@@ -15,7 +15,7 @@ When a schedule block raises the target (for example eco 17 °C until 06:00, the
 
 - At the default position and toward `Comfort`, pre-heating may start up to 12 hours ahead.
 - Below the default, the longest pre-heat lead shrinks with the slider; at full `Efficiency` RoomMind only heats shortly before the block, as before v1.7.9. The room then reaches the comfort temperature some time after the block has started, which uses a little less energy. The line under the slider shows the current limit in hours.
-- Each room has its own switch `Pre-heat before schedule blocks` in the schedule section. Turned off, that room only heats shortly before a block, whatever the slider says, for example a bedroom that should not heat up during the night. The same applies to the end of a vacation or an override. The switch is shown for rooms with their own temperature sensor in `Intelligent (MPC)` mode; underfloor heating keeps its own pre-heating unless an orchestrated AC heats the room.
+- Each room has its own switch `Pre-heat before schedule blocks` in the schedule section. Turned off, that room does not heat for a warmer block before it begins, whatever the slider says, for example a bedroom that should not heat up during the night. It still holds the lower temperature until then and reaches the comfort temperature some time after the block has started. The same applies to the end of a vacation or an override. The switch is shown for rooms with their own temperature sensor in `Intelligent (MPC)` mode; underfloor heating keeps its own pre-heating unless an orchestrated AC heats the room.
 - Underfloor heating uses its own pre-heating that accounts for the heat stored in the screed.
 - Radiator rooms learn how much heat their radiators release after a run stops, and how slowly (from the room sensor in the hour after each undisturbed run). A run whose stored heat carries the room to the target stops early, also during pre-heating. Where a short run is enough, the pre-heat is a short run started as late as it still reaches the block, so less of the stored heat arrives after the block. Diagnostics show the learned values as `residual_scale` and `residual_decay_minutes`.
 - Rooms with an AC that cools pre-cool the same way: when a cooler schedule block (for example comfort 24 °C after eco 27 °C) cannot be reached by starting shortly before it, cooling starts early enough that the room is near the target when the block begins. It counts on the AC pulling the air down quickly at the start of a run, as the learned model does. The slider limit and the room switch apply to pre-cooling too; the switch is then called `Pre-cool before schedule blocks` (cool only) or `Pre-heat and pre-cool before schedule blocks`.
@@ -34,10 +34,10 @@ A schedule block can differ from the room's switch. In RoomMind's schedule edito
 - from: "17:00:00"
   to: "22:00:00"
   data:
-    preheat: false  # only shortly before the block
+    preheat: false  # only once the block begins
 ```
 
-`true` pre-heats even in a room whose switch is off, `false` (or `0`) behaves like the switch turned off for this block, a number limits the lead to that many minutes. The same goes for pre-cooling before a cooler block. Without `preheat` the room's switch applies. The `Priority` slider still limits the lead on top. Like the switch, it applies to rooms in `Intelligent (MPC)` mode and not to the screed pre-heating of underfloor heating. The editor shows the choice only when a room using the schedule can start early, and names it after what those rooms do (`Pre-heating`, `Pre-cooling` or both).
+`true` pre-heats even in a room whose switch is off, `false` (or `0`) behaves like the switch turned off for this block, a number limits the lead to that many minutes (also below 30). The same goes for pre-cooling before a cooler block. Without `preheat` the room's switch applies. The `Priority` slider still limits the lead on top. Like the switch, it applies to rooms in `Intelligent (MPC)` mode and not to the screed pre-heating of underfloor heating. The editor shows the choice only when a room using the schedule can start early, and names it after what those rooms do (`Pre-heating`, `Pre-cooling` or both).
 
 This setting does **not** change your schedule targets, overrides, comfort temperature, or eco temperature. It only changes how aggressively MPC tries to reach and hold those targets.
 
@@ -125,7 +125,7 @@ This only applies in rooms with an external room sensor and to devices that repo
 
 #### Upper device limit
 
-In `Proportional` mode the boosted heating setpoint stays one step (`target_temp_step`, 0.5 °C if the device reports none) below the device's `max_temp`, and never below the room target. Some integrations reject exactly their own `max_temp`, which made the Dyson Heat/Cool purifier ignore the 37°C setpoint. The cooling floor (`min_temp`) is unchanged.
+In `Proportional` mode the boosted heating setpoint stays one step (`target_temp_step`, 0.5 °C if the device reports none) below the device's `max_temp`, and never below the room target. Some integrations reject exactly their own `max_temp`, which made the Dyson Heat/Cool purifier ignore the 37°C setpoint. Home Assistant also shows `max_temp` rounded in its own unit: a device that works in °C up to 33.3 °C shows 92 °F in a °F setup, and 92 °F is 33.33 °C, which Home Assistant rejects. So no setpoint is sent at or above `max_temp` at all: a room target, a `Direct` target plus offset or a parked side of a range setpoint that reaches it gets the same step below. The cooling floor (`min_temp`) is unchanged.
 
 ## Direct Valve Control (TRVs)
 
@@ -195,6 +195,8 @@ RoomMind keeps the current HVAC mode active, but moves the target away from the 
 A `Direct` device's own offset and, for ACs, the learned idle sensor offset (see [Learned sensor offset](#learned-sensor-offset-acs)) are added to it.
 
 This lets the device back off instead of shutting off completely, so short pauses between runs don't turn into off/on cycles.
+
+Some devices take a narrower range than they report: an AC that reports 16 °C as its minimum may keep heating at its last setpoint when sent 16 °C in heat mode. RoomMind checks the setpoint the device reports at least three minutes after each setback. If the device still shows its setpoint from before, RoomMind tries one step closer to the target (the device's step, at least 0.5 °C or 1 °F), up to one step below the target (above it while cooling). If the device holds a value of its own in between (for example 17 °C), that value is the setback. If no value short of the target is taken, the device is turned off for that setback. A command that times out counts as no answer, and after an error the same value is sent once more before RoomMind moves on. RoomMind remembers the value per device and heating/cooling side, so it does not try again every night, and a higher target (comfort instead of eco) still idles at its normal setback when the device takes it.
 
 By default the device stays on in setback however long the pause is. With **Turn off after an hour without demand** (below the idle setting) long pauses end in off: once the room has had no heating or cooling demand for an hour, and RoomMind's plan expects no run in the device's mode for the next hour, the device is turned off. When demand returns, RoomMind switches it back on as usual. This needs the predictive control (Full Control with an external sensor and a trained model). In Managed Mode, with `Simple` control, or while the model is still learning, the setback stays until the next run.
 
