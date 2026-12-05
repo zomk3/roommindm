@@ -159,6 +159,29 @@ export function visibleRooms(
   return Object.fromEntries(Object.entries(rooms).filter(([id]) => !hidden.has(id) || id === keep));
 }
 
+/** Configured rooms in the order the rooms tab shows them: by floor when grouped, then `room_order`. */
+export function dashboardRoomOrder(
+  infos: AreaInfo[],
+  hass: HomeAssistant,
+  groupByFloor: boolean,
+  floorOrder?: FloorOrder,
+): string[] {
+  return floorGroups(infos, hass, groupByFloor, floorOrder)
+    .flatMap((group) => group.items)
+    .filter((info) => info.config !== null)
+    .map((info) => info.area.area_id);
+}
+
+/** Room ids of `rooms` sorted by `order`; ids missing from it keep their place after the ordered ones. */
+export function sortRoomIds(rooms: Record<string, unknown>, order: readonly string[]): string[] {
+  const rank = new Map(order.map((id, i) => [id, i]));
+  const ids = Object.keys(rooms);
+  return ids
+    .map((id, i) => ({ id, key: rank.get(id) ?? order.length + i }))
+    .sort((a, b) => a.key - b.key)
+    .map((entry) => entry.id);
+}
+
 /**
  * Full own floor order after moving one floor by `delta` among the shown ones; null at the edge.
  * The shown floors swap within their own slots, so floors without rooms keep their place.

@@ -20,6 +20,7 @@ import {
 } from "../../utils/analytics-time";
 import { buildCsvString, downloadString, buildExportFilename } from "../../utils/analytics-export";
 import { copyToClipboard } from "../../utils/clipboard";
+import { sortRoomIds } from "../../utils/dashboard";
 import { tokens } from "../../styles/tokens";
 import type { ChipItem } from "../shared/rs-chip-group";
 import type { RsSegmentOption } from "../shared/rs-segmented";
@@ -39,6 +40,8 @@ const QUICK_RANGES = [
 export class RsAnalyticsToolbar extends LitElement {
   @property({ attribute: false }) public hass!: HomeAssistant;
   @property({ attribute: false }) public rooms: Record<string, RoomConfig> = {};
+  /** Room ids in the rooms tab's order; rooms missing from it follow. */
+  @property({ attribute: false }) public roomOrder: string[] = [];
   @property({ type: String }) public selectedRoom = "";
   @property({ type: Number }) public rangeStart = 0;
   @property({ type: Number }) public rangeEnd = 0;
@@ -62,7 +65,8 @@ export class RsAnalyticsToolbar extends LitElement {
   }
 
   private _roomChips(): ChipItem[] {
-    return Object.entries(this.rooms).map(([areaId, config]) => {
+    return sortRoomIds(this.rooms, this.roomOrder).map((areaId) => {
+      const config = this.rooms[areaId];
       const area = this.hass?.areas?.[areaId];
       const temp = config.live?.current_temp;
       return {

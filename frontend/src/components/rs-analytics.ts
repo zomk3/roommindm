@@ -7,6 +7,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import type { HomeAssistant, RoomConfig, AnalyticsData, AnalyticsDataPoint } from "../types";
 import { localize } from "../utils/localize";
 import { boostHoursLeft } from "../utils/learning";
+import { sortRoomIds } from "../utils/dashboard";
 import {
   QUICK_RANGE_DAYS,
   haTimeZone,
@@ -44,6 +45,8 @@ function bandSides(mode: string | undefined): "both" | "heat" | "cool" {
 export class RsAnalytics extends LitElement {
   @property({ attribute: false }) public hass!: HomeAssistant;
   @property({ type: Object }) public rooms: Record<string, RoomConfig> = {};
+  /** Room ids in the rooms tab's order (room buttons, first room picked). */
+  @property({ attribute: false }) public roomOrder: string[] = [];
   @property() public initialRoom = "";
   @property() public controlMode: "mpc" | "bangbang" = "mpc";
 
@@ -96,7 +99,7 @@ export class RsAnalytics extends LitElement {
       this._selectedRoom = "";
     }
     if (changedProps.has("rooms") && !this._selectedRoom) {
-      const configured = Object.keys(this.rooms);
+      const configured = sortRoomIds(this.rooms, this.roomOrder);
       if (configured.length > 0) {
         this._selectedRoom = configured[0];
         autoSelected = true;
@@ -129,6 +132,7 @@ export class RsAnalytics extends LitElement {
       <rs-analytics-toolbar
         .hass=${this.hass}
         .rooms=${this.rooms}
+        .roomOrder=${this.roomOrder}
         .selectedRoom=${this._selectedRoom}
         .rangeStart=${this._rangeStart}
         .rangeEnd=${this._rangeEnd}

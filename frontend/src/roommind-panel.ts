@@ -15,7 +15,12 @@ import { showToast } from "./utils/toast";
 import { errorText, useBackendErrors } from "./utils/errors";
 import { tokens } from "./styles/tokens";
 import { fireSaveStatus } from "./utils/events";
-import { computeAreaInfos, visibleRooms, type AreaInfo } from "./utils/dashboard";
+import {
+  computeAreaInfos,
+  dashboardRoomOrder,
+  visibleRooms,
+  type AreaInfo,
+} from "./utils/dashboard";
 import type { HouseSummary } from "./components/dashboard/rs-dashboard";
 import {
   getSettingsCategory,
@@ -507,6 +512,10 @@ export class RoomMindPanel extends LitElement {
         return html`<rs-analytics
           .hass=${this.hass}
           .rooms=${visibleRooms(this._rooms, this._hiddenRooms, this._analyticsRoom)}
+          .roomOrder=${dashboardRoomOrder(this._areaInfosCache, this.hass, this._groupByFloor, {
+            ha: this._haFloorOrder,
+            own: this._floorOrder,
+          })}
           .initialRoom=${this._analyticsRoom}
           .controlMode=${this._controlMode}
           @room-selected=${this._onAnalyticsRoomSelected}

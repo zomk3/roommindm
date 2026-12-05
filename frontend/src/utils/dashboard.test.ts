@@ -1,9 +1,11 @@
 import { describe, expect, it, test } from "vitest";
 import type { HassArea, HomeAssistant, RoomConfig } from "../types";
 import {
+  dashboardRoomOrder,
   floorGroups,
   floorOrderWithMove,
   orderedFloorIds,
+  sortRoomIds,
   visibleRooms,
   type AreaInfo,
 } from "./dashboard";
@@ -127,5 +129,40 @@ describe("visibleRooms", () => {
 
   it("keeps every room when none is hidden", () => {
     expect(Object.keys(visibleRooms(rooms, []))).toEqual(["bad", "kueche", "keller"]);
+  });
+});
+
+describe("analytics room order follows the rooms tab", () => {
+  const configured = (area_id: string, floor_id: string | null): AreaInfo => ({
+    ...info(area_id, floor_id),
+    config: {} as RoomConfig,
+  });
+  // As computeAreaInfos returns them: room_order already applied
+  const ordered = [
+    configured("kitchen", "ground"),
+    configured("bed", "attic"),
+    info("hall", "ground"),
+    configured("cellar", "basement"),
+  ];
+
+  test("without floor grouping: the room order, configured rooms only", () => {
+    expect(dashboardRoomOrder(ordered, hass, false)).toEqual(["kitchen", "bed", "cellar"]);
+  });
+
+  test("grouped by floor: floors first, the room order inside each", () => {
+    expect(
+      dashboardRoomOrder(ordered, hass, true, { ha: ["attic", "ground", "basement"], own: [] }),
+    ).toEqual(["bed", "kitchen", "cellar"]);
+  });
+
+  test("sortRoomIds: ordered ids first, unknown ones keep their place after them", () => {
+    const rooms = { cellar: 1, extra: 1, kitchen: 1, bed: 1 };
+    expect(sortRoomIds(rooms, ["kitchen", "bed", "cellar"])).toEqual([
+      "kitchen",
+      "bed",
+      "cellar",
+      "extra",
+    ]);
+    expect(sortRoomIds(rooms, [])).toEqual(["cellar", "extra", "kitchen", "bed"]);
   });
 });
