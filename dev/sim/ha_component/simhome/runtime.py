@@ -252,7 +252,7 @@ class SimRuntime:
 
     @callback
     def _observe(self, _now: Any) -> None:
-        coordinator = (self.hass.data.get("roommind") or {}).get("coordinator")
+        coordinator = _roommind_coordinator(self.hass)
         if coordinator is None:
             return
         rooms = {}
@@ -372,9 +372,16 @@ class SimRuntime:
         self.provisioned = True
         self.event("ha", {"what": "provisioned", "rooms": sorted((rm.get("rooms") or {}).keys())})
         await self.async_persist()
-        coordinator = (self.hass.data.get("roommind") or {}).get("coordinator")
+        coordinator = _roommind_coordinator(self.hass)
         if coordinator is not None:
             await coordinator.async_refresh()
+
+
+def _roommind_coordinator(hass: Any) -> Any:
+    """RoomMind's coordinator: runtime_data of its loaded config entry (hass.data held it up to 2.2.0)."""
+    for entry in hass.config_entries.async_loaded_entries("roommind"):
+        return entry.runtime_data
+    return (hass.data.get("roommind") or {}).get("coordinator")
 
 
 async def _run_at(rt: SimRuntime, item: Any, _now: Any) -> None:
