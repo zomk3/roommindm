@@ -7,6 +7,7 @@ from datetime import UTC
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import voluptuous as vol
 
 from custom_components.roommind.const import DOMAIN
 from custom_components.roommind.websocket_api import (
@@ -94,6 +95,7 @@ async def test_list_rooms_empty(ws_hass, store, connection):
             "price_status": None,
             "presence_persons": [],
             "presence_away_action": "eco",
+            "presence_override": "keep",
             "presence_clears_override": False,
             "presence_ends_override": False,
             "schedule_off_action": "eco",
@@ -1190,7 +1192,10 @@ async def test_get_settings_empty(ws_hass, store, connection):
     msg = {"id": 10, "type": "roommind/settings/get"}
     await _get_settings(ws_hass, connection, msg)
 
-    connection.send_result.assert_called_once_with(10, {"settings": {}})
+    connection.send_result.assert_called_once_with(
+        10,
+        {"settings": {"presence_override": "keep", "presence_clears_override": False, "presence_ends_override": False}},
+    )
 
 
 @pytest.mark.asyncio
@@ -1211,18 +1216,75 @@ async def test_save_settings(ws_hass, store, connection):
 
 
 @pytest.mark.asyncio
-async def test_save_settings_presence_ends_override(ws_hass, store, connection):
-    """ "End" is its own key, the pause flag stays as stored for older versions."""
+async def test_save_settings_presence_override(ws_hass, store, connection):
+    """The mode is stored as one key."""
     await store.async_load()
-    msg = {
-        "id": 12,
-        "type": "roommind/settings/save",
-        "presence_clears_override": False,
-        "presence_ends_override": True,
-    }
+    msg = {"id": 12, "type": "roommind/settings/save", "presence_override": "end"}
     await _save_settings(ws_hass, connection, msg)
-    assert store.get_settings()["presence_ends_override"] is True
-    assert store.get_settings()["presence_clears_override"] is False
+    settings = store.get_settings()
+    assert settings["presence_override"] == "end"
+    assert "presence_ends_override" not in settings
+    assert "presence_clears_override" not in settings
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("start", "sent", "expected"),
+    [
+        ("keep", {"presence_clears_override": False, "presence_ends_override": True}, "end"),
+        ("keep", {"presence_clears_override": True, "presence_ends_override": False}, "pause"),
+        ("end", {"presence_clears_override": True, "presence_ends_override": False}, "pause"),
+        ("end", {"presence_clears_override": False, "presence_ends_override": False}, "keep"),
+        ("pause", {"presence_ends_override": True}, "end"),
+        ("end", {"presence_clears_override": True}, "end"),
+        ("pause", {"presence_ends_override": False}, "pause"),
+        ("pause", {"presence_clears_override": False}, "keep"),
+    ],
+)
+async def test_save_settings_presence_old_booleans(ws_hass, store, connection, start, sent, expected):
+    """Older clients send the two booleans: they map to presence_override and are never stored."""
+    await store.async_load()
+    await store.async_save_settings({"presence_override": start})
+    msg = {"id": 12, "type": "roommind/settings/save", **sent}
+    await _save_settings(ws_hass, connection, msg)
+    settings = store.get_settings()
+    assert settings["presence_override"] == expected
+    assert "presence_ends_override" not in settings
+    assert "presence_clears_override" not in settings
+
+
+@pytest.mark.asyncio
+async def test_save_settings_presence_new_key_wins_over_old_booleans(ws_hass, store, connection):
+    await store.async_load()
+    msg = {"id": 12, "type": "roommind/settings/save", "presence_override": "pause", "presence_ends_override": True}
+    await _save_settings(ws_hass, connection, msg)
+    assert store.get_settings()["presence_override"] == "pause"
+
+
+@pytest.mark.asyncio
+async def test_save_settings_presence_override_rejects_unknown_value(ws_hass, store, connection):
+    from custom_components.roommind.websocket_api import websocket_save_settings
+
+    schema = websocket_save_settings._ws_schema if hasattr(websocket_save_settings, "_ws_schema") else None
+    if schema is None:
+        pytest.skip("schema not exposed")
+    with pytest.raises(vol.Invalid):
+        schema({"id": 1, "type": "roommind/settings/save", "presence_override": "sometimes"})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("mode", "clears", "ends"), [("keep", False, False), ("pause", True, False), ("end", False, True)]
+)
+async def test_get_settings_presence_override(ws_hass, store, connection, mode, clears, ends):
+    """The mode is returned, with the two old booleans derived from it for older consumers."""
+    await store.async_load()
+    await store.async_save_settings({"presence_override": mode})
+    await _get_settings(ws_hass, connection, {"id": 1, "type": "roommind/settings/get"})
+    result = connection.send_result.call_args[0][1]["settings"]
+    assert result["presence_override"] == mode
+    assert result["presence_clears_override"] is clears
+    assert result["presence_ends_override"] is ends
 
 
 @pytest.mark.asyncio

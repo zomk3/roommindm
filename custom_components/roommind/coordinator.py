@@ -57,7 +57,6 @@ from .const import (
     OVERRIDE_TURN_ON_REFRESH_DELAY_S,
     PRESENCE_OVERRIDE_END,
     PRESENCE_OVERRIDE_END_DELAY_S,
-    PRESENCE_OVERRIDE_PAUSE,
     ROOM_FAN_MIN_OFF_MINUTES,
     ROOM_FAN_MIN_RUN_MINUTES,
     SCHEDULE_STATE_ON,
@@ -445,7 +444,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         self._block_temp_warned: set[tuple[str, str, str]] = set()
         # monotonic time at which the override entity seeded an override per room (#447)
         self._override_seeded_at: dict[str, float] = {}
-        # area_id -> since when the house has been empty under an armed override (presence_ends_override)
+        # area_id -> since when the house has been empty under an armed override (presence_override "end")
         self._override_away_since: dict[str, float] = {}
         # Rooms whose devices the next cycle switches off (room climate entity set to off)
         self._rooms_to_switch_off: set[str] = set()
@@ -1087,7 +1086,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         return {**room, "override_heat": None, "override_cool": None, "override_until": None, "override_type": None}
 
     def _end_override_when_everyone_left(self, room: dict, settings: dict) -> dict:
-        """End the override once the house has been empty for a while (presence_ends_override).
+        """End the override once the house has been empty for a while (presence_override "end").
 
         Only leaving ends it: the override is armed once someone was home while it
         ran (``override_home_seen``, persisted, so leaving while HA was off counts),
@@ -3416,7 +3415,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         Returns TargetTemps(heat, cool). None values mean "force off".
         ``room_vacant`` caps the schedule result at eco (occupancy eco, #180).
 
-        When ``presence_clears_override`` is enabled in settings and the room is
+        When ``presence_override`` is "pause" in settings and the room is
         currently presence-away (and not ``ignore_presence``), the override is
         held in the store but skipped here so the room follows the presence-away
         branch instead.
@@ -3427,8 +3426,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         override_until = room.get("override_until")
         if override_heat is not None or override_cool is not None:
             if override_until is None or time.time() < override_until:
-                presence_away_now = not room.get("ignore_presence", False) and self._is_presence_away(room, settings)
-                if not (presence_away_now and presence_override_mode(settings) == PRESENCE_OVERRIDE_PAUSE):
+                if not is_override_suppressed(room, settings, self._is_presence_away(room, settings)):
                     return TargetTemps(heat=override_heat, cool=override_cool), TARGET_REASON_OVERRIDE
             else:
                 # Timed override has expired — auto-clear

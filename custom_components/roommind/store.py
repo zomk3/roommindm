@@ -23,6 +23,7 @@ from .const import (
     DEFAULT_ROOM_FAN_MODE,
     DOMAIN,
     OVERRIDE_DURATION_SCHEDULE,
+    presence_override_from_legacy,
 )
 from .errors import RoomMindValidationError
 from .utils.device_utils import (
@@ -99,6 +100,18 @@ def _migrate_room(room: dict) -> dict:
 # Key of the store in hass.data[DOMAIN]; one store serves the config entry and the websocket API
 DATA_STORE = "store"
 _ORPHAN_SETTINGS_KEYS = ("heating_threshold", "cooling_threshold")
+_LEGACY_PRESENCE_OVERRIDE_KEYS = ("presence_clears_override", "presence_ends_override")
+
+
+def _migrate_settings(settings: dict) -> bool:
+    """Fold the two presence override booleans into ``presence_override``. Returns True on change."""
+    if not any(k in settings for k in _LEGACY_PRESENCE_OVERRIDE_KEYS):
+        return False
+    if "presence_override" not in settings:
+        settings["presence_override"] = presence_override_from_legacy(settings)
+    for key in _LEGACY_PRESENCE_OVERRIDE_KEYS:
+        settings.pop(key, None)
+    return True
 
 
 class RoomMindStore:
@@ -142,7 +155,8 @@ class RoomMindStore:
                 _migrate_override_fields(room)
                 override_migrated += 1
         orphan_settings_removed = [k for k in _ORPHAN_SETTINGS_KEYS if self._settings.pop(k, None) is not None]
-        if device_migrated or hp_migrated or override_migrated or orphan_settings_removed:
+        settings_migrated = _migrate_settings(self._settings)
+        if device_migrated or hp_migrated or override_migrated or orphan_settings_removed or settings_migrated:
             await self._async_save()
         if device_migrated:
             _LOGGER.info("Migrated %d room(s) to unified device model", device_migrated)
@@ -150,6 +164,8 @@ class RoomMindStore:
             _LOGGER.info("Migrated %d room(s) from heat_pump to ac device type", hp_migrated)
         if override_migrated:
             _LOGGER.info("Migrated %d room(s) to split override heat/cool", override_migrated)
+        if settings_migrated:
+            _LOGGER.info("Migrated presence override settings to presence_override")
         if orphan_settings_removed:
             _LOGGER.info("Removed orphan setting(s): %s", ", ".join(orphan_settings_removed))
 

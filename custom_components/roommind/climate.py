@@ -745,7 +745,7 @@ class RoomMindRoomClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
                 raise ServiceValidationError(f"{self.entity_id} has no target in force to hold")
             override_type = (room.get("override_type") if self._override_in_force() else None) or OVERRIDE_CUSTOM
             if self._override_in_force():
-                # Only the end changes: presence_ends_override stays armed as it was
+                # Only the end changes: an override armed for presence_override "end" stays armed as it was
                 end = {
                     **(end or {"override_until": override_until_for_room(self.coordinator.hass, room)}),
                     "override_home_seen": room.get("override_home_seen", False),

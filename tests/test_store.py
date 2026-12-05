@@ -252,6 +252,39 @@ async def test_orphan_settings_load_without_them_no_save(store):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("old", "mode"),
+    [
+        ({}, None),
+        ({"presence_clears_override": False, "presence_ends_override": False}, "keep"),
+        ({"presence_clears_override": True}, "pause"),
+        ({"presence_ends_override": True}, "end"),
+        ({"presence_clears_override": True, "presence_ends_override": True}, "end"),
+    ],
+)
+async def test_presence_override_migration(store, old, mode):
+    """The two presence booleans become presence_override and are dropped; end wins over pause."""
+    store._store.async_load = AsyncMock(return_value={"rooms": {}, "settings": {"presence_enabled": True, **old}})
+    await store.async_load()
+
+    settings = store.get_settings()
+    assert settings.get("presence_override") == mode
+    assert "presence_clears_override" not in settings
+    assert "presence_ends_override" not in settings
+    assert settings["presence_enabled"] is True
+    assert store._store.async_save.called is bool(old)
+
+
+@pytest.mark.asyncio
+async def test_presence_override_migration_keeps_existing_new_key(store):
+    store._store.async_load = AsyncMock(
+        return_value={"rooms": {}, "settings": {"presence_override": "pause", "presence_ends_override": True}}
+    )
+    await store.async_load()
+    assert store.get_settings() == {"presence_override": "pause"}
+
+
+@pytest.mark.asyncio
 async def test_thermal_data_persistence(store):
     """Thermal data can be saved and retrieved."""
     await store.async_load()

@@ -35,7 +35,7 @@ MAX_OVERRIDE_DURATION_MINUTES = 1440
 # Grace period after the override entity is switched on before the seeded
 # override is evaluated; the caller's real targets normally arrive within it (#447).
 OVERRIDE_TURN_ON_REFRESH_DELAY_S = 3.0
-# "End" in presence_ends_override: the house must stay empty this long, a GPS flap does not end it
+# "End" in presence_override: the house must stay empty this long, a GPS flap does not end it
 PRESENCE_OVERRIDE_END_DELAY_S = 600
 # A hold "until the schedule changes" while the schedule cannot be read ends after this
 # (h, same as the dashboard card's fallback without a schedule) instead of never
@@ -499,17 +499,28 @@ PRESENCE_OVERRIDE_PAUSE = "pause"
 PRESENCE_OVERRIDE_END = "end"
 
 
-def presence_override_mode(settings: dict) -> str:
-    """What an override does when everyone leaves: keep (default), pause or end.
+PRESENCE_OVERRIDE_MODES = (PRESENCE_OVERRIDE_KEEP, PRESENCE_OVERRIDE_PAUSE, PRESENCE_OVERRIDE_END)
 
-    ``presence_clears_override`` (pause) stays as it was stored before, ``presence_ends_override``
-    only adds "end" and wins when both are set.
-    """
+
+def presence_override_from_legacy(settings: dict) -> str:
+    """Derive the mode from the two retired booleans (end wins over pause)."""
     if settings.get("presence_ends_override", False):
         return PRESENCE_OVERRIDE_END
     if settings.get("presence_clears_override", False):
         return PRESENCE_OVERRIDE_PAUSE
     return PRESENCE_OVERRIDE_KEEP
+
+
+def presence_override_mode(settings: dict) -> str:
+    """What an override does when everyone leaves: keep (default), pause or end.
+
+    Reads ``presence_override``. Only when that key is absent (settings not yet migrated)
+    does it fall back to the retired ``presence_clears_override`` / ``presence_ends_override``.
+    """
+    if "presence_override" not in settings:
+        return presence_override_from_legacy(settings)
+    mode = settings["presence_override"]
+    return mode if mode in PRESENCE_OVERRIDE_MODES else PRESENCE_OVERRIDE_KEEP
 
 
 def is_override_suppressed(room: dict, settings: dict, presence_away: bool) -> bool:
@@ -525,7 +536,7 @@ def build_override_live(room: dict, suppressed: bool = False) -> dict:
     """Build override fields for live data from a room config dict.
 
     When *suppressed* is True the override is held in the store but currently
-    has no effect (e.g. presence-away with presence_clears_override enabled).
+    has no effect (e.g. presence-away with presence_override set to pause).
     Live data still reports the underlying intent so the UI can render a
     "paused" indicator.
     """

@@ -36,7 +36,7 @@ def test_override_cleared_by_presence_is_away(hass, mock_config_entry):
     coordinator = _create_coordinator(hass, mock_config_entry)
     coordinator._is_presence_away = lambda room, settings: True
     _, reason = coordinator._resolve_target_temps_and_reason(
-        {**SAMPLE_ROOM, **OVERRIDE}, {"presence_clears_override": True}
+        {**SAMPLE_ROOM, **OVERRIDE}, {"presence_override": "pause"}
     )
     assert reason == TARGET_REASON_AWAY
 

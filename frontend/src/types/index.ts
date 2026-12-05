@@ -213,6 +213,7 @@ export type RoomFanMode = "heat" | "cool" | "both";
 
 /** What a room does when nobody is home: eco, devices off, or its own away level. */
 export type PresenceAwayAction = "eco" | "off" | "away";
+export type PresenceOverrideMode = "keep" | "pause" | "end";
 
 export type MasterOffMode = "off" | "temperature";
 
@@ -362,7 +363,10 @@ export interface GlobalSettings {
   presence_enabled?: boolean;
   presence_persons?: string[];
   presence_away_action?: PresenceAwayAction;
+  presence_override?: PresenceOverrideMode;
+  /** @deprecated derived from `presence_override`, kept for older consumers. */
   presence_clears_override?: boolean;
+  /** @deprecated derived from `presence_override`, kept for older consumers. */
   presence_ends_override?: boolean;
   schedule_off_action?: "eco" | "off";
   valve_protection_enabled?: boolean;

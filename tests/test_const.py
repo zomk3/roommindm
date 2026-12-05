@@ -57,40 +57,52 @@ class TestIsOverrideSuppressed:
     """Unit tests for is_override_suppressed (#306)."""
 
     def test_presence_home_never_suppresses(self):
-        assert is_override_suppressed({}, {"presence_clears_override": True}, False) is False
+        assert is_override_suppressed({}, {"presence_override": "pause"}, False) is False
 
     def test_setting_disabled_never_suppresses(self):
-        assert is_override_suppressed({}, {"presence_clears_override": False}, True) is False
+        assert is_override_suppressed({}, {"presence_override": "keep"}, True) is False
 
     def test_setting_missing_defaults_off(self):
         assert is_override_suppressed({}, {}, True) is False
 
     def test_ignore_presence_room_never_suppressed(self):
         room = {"ignore_presence": True}
-        assert is_override_suppressed(room, {"presence_clears_override": True}, True) is False
+        assert is_override_suppressed(room, {"presence_override": "pause"}, True) is False
 
     def test_suppressed_when_all_conditions_met(self):
-        assert is_override_suppressed({}, {"presence_clears_override": True}, True) is True
+        assert is_override_suppressed({}, {"presence_override": "pause"}, True) is True
 
 
 class TestPresenceOverrideMode:
-    """keep / pause / end from presence_clears_override and presence_ends_override."""
+    """keep / pause / end from presence_override."""
 
     @pytest.mark.parametrize(
         ("settings", "mode"),
         [
             ({}, "keep"),
-            ({"presence_clears_override": True}, "pause"),
-            ({"presence_ends_override": True}, "end"),
-            ({"presence_clears_override": True, "presence_ends_override": True}, "end"),
+            ({"presence_override": "keep"}, "keep"),
+            ({"presence_override": "pause"}, "pause"),
+            ({"presence_override": "end"}, "end"),
+            ({"presence_override": "bogus"}, "keep"),
         ],
     )
     def test_mode(self, settings, mode):
         assert presence_override_mode(settings) == mode
 
+    @pytest.mark.parametrize(
+        ("settings", "mode"),
+        [
+            ({"presence_clears_override": True}, "pause"),
+            ({"presence_ends_override": True}, "end"),
+            ({"presence_clears_override": True, "presence_ends_override": True}, "end"),
+        ],
+    )
+    def test_old_keys_only_without_new_key(self, settings, mode):
+        assert presence_override_mode(settings) == mode
+        assert presence_override_mode({**settings, "presence_override": "keep"}) == "keep"
+
     def test_end_does_not_pause(self):
-        settings = {"presence_clears_override": True, "presence_ends_override": True}
-        assert is_override_suppressed({}, settings, True) is False
+        assert is_override_suppressed({}, {"presence_override": "end"}, True) is False
 
 
 class TestBuildOverrideLive:

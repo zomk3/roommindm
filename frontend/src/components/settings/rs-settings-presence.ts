@@ -4,7 +4,7 @@
 import { html, css, nothing } from "lit";
 import { RsSettingsBase } from "./rs-settings-base";
 import { customElement, property } from "lit/decorators.js";
-import type { HomeAssistant, PresenceAwayAction } from "../../types";
+import type { HomeAssistant, PresenceAwayAction, PresenceOverrideMode } from "../../types";
 import { localize } from "../../utils/localize";
 import "../shared/rs-segmented";
 import "../shared/rs-icon-button";
@@ -16,19 +16,7 @@ export class RsSettingsPresence extends RsSettingsBase {
   @property({ type: Boolean }) public presenceEnabled = false;
   @property({ type: Array }) public presencePersons: string[] = [];
   @property({ type: String }) public presenceAwayAction: PresenceAwayAction = "eco";
-  @property({ type: Boolean }) public presenceClearsOverride = false;
-  @property({ type: Boolean }) public presenceEndsOverride = false;
-
-  private get _overrideMode(): "keep" | "pause" | "end" {
-    if (this.presenceEndsOverride) return "end";
-    return this.presenceClearsOverride ? "pause" : "keep";
-  }
-
-  private _setOverrideMode(mode: string) {
-    if (!mode || mode === this._overrideMode) return;
-    this._fire("presenceClearsOverride", mode === "pause");
-    this._fire("presenceEndsOverride", mode === "end");
-  }
+  @property({ type: String }) public presenceOverride: PresenceOverrideMode = "keep";
 
   render() {
     const l = this.hass.language;
@@ -149,9 +137,11 @@ export class RsSettingsPresence extends RsSettingsBase {
                         icon: "mdi:stop",
                       },
                     ]}
-                    .value=${this._overrideMode}
-                    @value-changed=${(e: CustomEvent<{ value: string }>) =>
-                      this._setOverrideMode(e.detail.value)}
+                    .value=${this.presenceOverride}
+                    @value-changed=${(e: CustomEvent<{ value: string }>) => {
+                      const val = e.detail.value as PresenceOverrideMode;
+                      if (val && val !== this.presenceOverride) this._fire("presenceOverride", val);
+                    }}
                   ></rs-segmented>
                 </rs-field>
               </div>

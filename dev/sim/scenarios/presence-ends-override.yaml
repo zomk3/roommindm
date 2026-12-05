@@ -1,6 +1,6 @@
 name: presence-ends-override
 description: >
-  "Temporary temperature when everyone leaves: end" (presence_ends_override, PR #523). An
+  "Temporary temperature when everyone leaves: end" (presence_override "end", PR #523). An
   override set at home ends once the house has been empty for 10 minutes; a short absence
   (GPS flap) does not end it; one set from away survives the empty house and the arrival;
   a restart keeps a running override. The bedroom ignores presence and keeps its override.
@@ -34,7 +34,7 @@ roommind:
     outdoor_temp_sensor: sensor.aussen_temp
     presence_enabled: true
     presence_persons: [person.anna]
-    presence_ends_override: true
+    presence_override: end
   rooms:
     wohnzimmer:
       devices: [{entity_id: climate.wz_trv, type: trv, heating_system_type: radiator}]

@@ -83,8 +83,8 @@ class TestPresenceDetection:
         assert room["target_temp"] == 25.0  # override wins
 
     @pytest.mark.asyncio
-    async def test_presence_clears_override_when_enabled(self, hass, mock_config_entry):
-        """presence_clears_override=True: presence-away suppresses active override (#306)."""
+    async def test_presence_override_pause_when_enabled(self, hass, mock_config_entry):
+        """presence_override="pause": presence-away suppresses active override (#306)."""
         room_with_override = {
             **SAMPLE_ROOM,
             "override_heat": 25.0,
@@ -96,7 +96,7 @@ class TestPresenceDetection:
         store.get_settings.return_value = {
             "presence_enabled": True,
             "presence_persons": ["person.kevin"],
-            "presence_clears_override": True,
+            "presence_override": "pause",
         }
         hass.data = {"roommind": {"store": store}}
         hass.states.get = MagicMock(side_effect=_presence_states_get())
@@ -112,7 +112,7 @@ class TestPresenceDetection:
         assert room["presence_away"] is True
 
     @pytest.mark.asyncio
-    async def test_presence_clears_override_respects_ignore_presence(self, hass, mock_config_entry):
+    async def test_presence_override_pause_respects_ignore_presence(self, hass, mock_config_entry):
         """ignore_presence=True per room: override stays in effect even with setting on."""
         room_with_override = {
             **SAMPLE_ROOM,
@@ -126,7 +126,7 @@ class TestPresenceDetection:
         store.get_settings.return_value = {
             "presence_enabled": True,
             "presence_persons": ["person.kevin"],
-            "presence_clears_override": True,
+            "presence_override": "pause",
         }
         hass.data = {"roommind": {"store": store}}
         hass.states.get = MagicMock(side_effect=_presence_states_get())

@@ -1,4 +1,4 @@
-"""presence_ends_override: everyone leaving ends the override after a delay, arriving never does."""
+"""presence_override "end": everyone leaving ends the override after a delay, arriving never does."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from custom_components.roommind.const import PRESENCE_OVERRIDE_END_DELAY_S
 from .conftest import SAMPLE_ROOM, _create_coordinator, _make_store_mock, _presence_states_get
 
 AREA = "living_room_abc12345"
-END = {"presence_enabled": True, "presence_persons": ["person.anna"], "presence_ends_override": True}
+END = {"presence_enabled": True, "presence_persons": ["person.anna"], "presence_override": "end"}
 
 
 def _override_room(**extra):
@@ -133,7 +133,7 @@ def test_unknown_presence_neither_arms_nor_ends(setup):
     "settings",
     [
         {"presence_enabled": True, "presence_persons": ["person.anna"]},
-        {"presence_enabled": True, "presence_persons": ["person.anna"], "presence_clears_override": True},
+        {"presence_enabled": True, "presence_persons": ["person.anna"], "presence_override": "pause"},
     ],
 )
 def test_keep_and_pause_never_end_it(setup, settings):

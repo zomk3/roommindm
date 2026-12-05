@@ -47,10 +47,15 @@ from .const import (
     OVERRIDE_CUSTOM,
     OVERRIDE_DURATION_MODES,
     OVERRIDE_TYPES,
+    PRESENCE_OVERRIDE_END,
+    PRESENCE_OVERRIDE_MODES,
+    PRESENCE_OVERRIDE_PAUSE,
     ROOM_FAN_MODES,
     VENTILATION_DOMAINS,
     build_override_live,
     is_override_suppressed,
+    presence_override_from_legacy,
+    presence_override_mode,
 )
 from .control.direct_valve import async_release_valve
 from .errors import RoomMindValidationError
@@ -300,8 +305,7 @@ _SETTINGS_SAVE_FIELDS = (
     "presence_enabled",
     "presence_persons",
     "presence_away_action",
-    "presence_clears_override",
-    "presence_ends_override",
+    "presence_override",
     "schedule_off_action",
     "ac_tariff_enabled",
     "ac_off_peak_start",
@@ -604,8 +608,7 @@ async def websocket_list_rooms(
             "price_status": coordinator.price_status() if coordinator else None,
             "presence_persons": settings.get("presence_persons", []),
             "presence_away_action": settings.get("presence_away_action", "eco"),
-            "presence_clears_override": settings.get("presence_clears_override", False),
-            "presence_ends_override": settings.get("presence_ends_override", False),
+            **_presence_override_fields(settings),
             "schedule_off_action": settings.get("schedule_off_action", "eco"),
             "anyone_home": _compute_anyone_home(hass, settings),
             "valve_protection_enabled": settings.get("valve_protection_enabled", False),
@@ -1158,6 +1161,17 @@ async def websocket_override_clear(
 # ---------------------------------------------------------------------------
 
 
+def _presence_override_fields(settings: dict) -> dict:
+    """``presence_override`` plus the two retired booleans derived from it."""
+    mode = presence_override_mode(settings)
+    return {
+        "presence_override": mode,
+        # Compatibility output for the dashboard card bundle and older frontends, derived from presence_override.
+        "presence_clears_override": mode == PRESENCE_OVERRIDE_PAUSE,
+        "presence_ends_override": mode == PRESENCE_OVERRIDE_END,
+    }
+
+
 @websocket_api.websocket_command({vol.Required("type"): "roommind/settings/get"})
 @websocket_api.async_response
 async def websocket_get_settings(
@@ -1167,7 +1181,8 @@ async def websocket_get_settings(
 ) -> None:
     """Return global settings."""
     store = get_store(hass)
-    connection.send_result(msg["id"], {"settings": store.get_settings()})
+    settings = store.get_settings()
+    connection.send_result(msg["id"], {"settings": {**settings, **_presence_override_fields(settings)}})
 
 
 # ---------------------------------------------------------------------------
@@ -1199,6 +1214,8 @@ async def websocket_get_settings(
         vol.Optional("presence_enabled"): bool,
         vol.Optional("presence_persons"): [str],
         vol.Optional("presence_away_action"): vol.In(["eco", "off", "away"]),
+        vol.Optional("presence_override"): vol.In(PRESENCE_OVERRIDE_MODES),
+        # Retired booleans: older clients still send them, they map to presence_override and are never stored.
         vol.Optional("presence_clears_override"): bool,
         vol.Optional("ac_tariff_enabled"): bool,
         vol.Optional("ac_off_peak_start"): vol.Match(r"^(?:[01]\d|2[0-3]):[0-5]\d$"),
@@ -1303,6 +1320,17 @@ async def websocket_save_settings(
     for key in _SETTINGS_SAVE_FIELDS:
         if key in msg:
             changes[key] = msg[key]
+
+    legacy_sent = {k: msg[k] for k in ("presence_clears_override", "presence_ends_override") if k in msg}
+    if legacy_sent and "presence_override" not in msg:
+        current = presence_override_mode(store.get_settings())
+        changes["presence_override"] = presence_override_from_legacy(
+            {
+                "presence_clears_override": current == PRESENCE_OVERRIDE_PAUSE,
+                "presence_ends_override": current == PRESENCE_OVERRIDE_END,
+                **legacy_sent,
+            }
+        )
 
     effective = {**store.get_settings(), **changes}
     if effective.get("ac_off_peak_start", "00:00") == effective.get("ac_off_peak_end", "05:00"):
