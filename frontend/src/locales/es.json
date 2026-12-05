@@ -1139,7 +1139,7 @@
   "sensors.humidity_raise_low": "Subir la humedad baja",
   "sensors.humidity_raise_low_info": "Por debajo del límite inferior, RoomMind enciende el humidificador de la habitación.",
   "sensors.humidity_max": "Límite superior",
-  "sensors.humidity_max_info": "A partir de este valor la habitación se considera demasiado húmeda, y vuelve a estar bien un 5 % por debajo. En un baño, con un 70 % el extractor solo funciona después de la ducha. También enciende el deshumidificador cuando la deshumidificación automática está activa.",
+  "sensors.humidity_max_info": "A partir de este valor la habitación se considera demasiado húmeda, y vuelve a estar bien un 5 % por debajo. Entonces funcionan la ventilación y el deshumidificador de la habitación; en un baño, con un 70 % el extractor solo funciona después de la ducha. El deshumidificador se enciende aquí y se apaga un 5 % por debajo. Con la deshumidificación automática activa en la tarjeta Protección antimoho, se apaga solo en el valor de apagado y también arranca antes si hay riesgo de moho.",
   "dehumidifier.upper_hint": "Límite superior de humedad de la habitación (de la tarjeta Humedad)",
   "dehumidifier.upper_hint_default": "Valor predeterminado, porque la habitación no define un límite superior de humedad (se ajusta en la tarjeta Humedad)",
   "sensors.ac_dry": "El aire acondicionado puede deshumidificar",

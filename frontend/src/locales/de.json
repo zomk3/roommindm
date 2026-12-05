@@ -1477,7 +1477,7 @@
   "sensors.humidity_raise_low": "Zu niedrige Feuchte anheben",
   "sensors.humidity_raise_low_info": "Unter der Untergrenze schaltet RoomMind den Befeuchter des Raums ein.",
   "sensors.humidity_max": "Obergrenze",
-  "sensors.humidity_max_info": "Ab diesem Wert gilt der Raum als zu feucht, wieder gut 5 % darunter. Im Bad sorgen 70 % dafür, dass der Lüfter nur nach dem Duschen läuft. Sie schaltet auch den Entfeuchter ein, wenn die automatische Entfeuchtung an ist.",
+  "sensors.humidity_max_info": "Ab diesem Wert gilt der Raum als zu feucht, 5 % darunter wieder als gut. Dann laufen Lüftung und Entfeuchter des Raums; im Bad sorgen 70 % dafür, dass der Lüfter nur nach dem Duschen läuft. Der Entfeuchter schaltet hier ein und 5 % darunter wieder aus. Ist in der Karte Schimmelschutz die automatische Entfeuchtung an, schaltet er erst bei „Ausschalten bei“ aus und startet bei Schimmelrisiko auch schon früher.",
   "sensors.ac_dry": "Klimaanlage darf entfeuchten",
   "sensors.ac_dry_info": "Ohne eigenen Entfeuchter stellt RoomMind eine Klimaanlage mit Entfeuchtungsmodus darauf, solange der Raum zu feucht ist und weder Heizen noch Kühlen braucht. Sie hört kurz über der unteren Zieltemperatur auf, damit der Raum nicht auskühlt. Mit Entfeuchter springt sie nur ein, wenn er 10 Minuten nicht erreichbar ist.",
   "sensors.humidity_min": "Untergrenze",

@@ -1477,7 +1477,7 @@
   "sensors.humidity_raise_low": "Aumentare l’umidità troppo bassa",
   "sensors.humidity_raise_low_info": "Sotto il limite inferiore RoomMind accende l’umidificatore della stanza.",
   "sensors.humidity_max": "Limite superiore",
-  "sensors.humidity_max_info": "Da questo valore la stanza è troppo umida, di nuovo a posto 5 % sotto. In bagno con 70 % il ventilatore funziona solo dopo la doccia. Accende anche il deumidificatore quando la deumidificazione automatica è attiva.",
+  "sensors.humidity_max_info": "Da questo valore la stanza è troppo umida, di nuovo a posto 5 % sotto. Funzionano allora la ventilazione e il deumidificatore della stanza; in bagno con 70 % il ventilatore funziona solo dopo la doccia. Il deumidificatore si accende qui e si spegne 5 % sotto. Con la deumidificazione automatica attiva nella scheda Protezione dal rischio muffa, si spegne solo a «Spegni a» e parte prima anche in caso di rischio muffa.",
   "sensors.ac_dry": "Il condizionatore può deumidificare",
   "sensors.ac_dry_info": "Senza un deumidificatore proprio, RoomMind mette in modalità deumidificazione un condizionatore che la offre, finché la stanza è troppo umida e non ha bisogno né di riscaldare né di raffrescare. Si ferma poco sopra la temperatura obiettivo inferiore, così la stanza non si raffredda. Con un deumidificatore il condizionatore interviene solo se questo non è raggiungibile da 10 minuti.",
   "sensors.humidity_min": "Limite inferiore",

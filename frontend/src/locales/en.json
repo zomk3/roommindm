@@ -1474,7 +1474,7 @@
   "sensors.humidity_raise_low": "Raise low humidity",
   "sensors.humidity_raise_low_info": "Below the lower limit RoomMind switches the room’s humidifier on.",
   "sensors.humidity_max": "Upper limit",
-  "sensors.humidity_max_info": "From this value on the room counts as too humid, fine again 5 % below. In a bathroom 70 % keeps the fan to the time after a shower. It also switches the dehumidifier on when automatic dehumidification is on.",
+  "sensors.humidity_max_info": "From this value on the room counts as too humid, fine again 5 % below. Then the room’s ventilation and dehumidifier run; in a bathroom 70 % keeps the fan to the time after a shower. The dehumidifier switches on here and off again 5 % below. With automatic dehumidification on in the Mold protection card, it switches off only at “Switch off at” and also starts earlier on mold risk.",
   "sensors.ac_dry": "Air conditioner may dehumidify",
   "sensors.ac_dry_info": "Without a dehumidifier of its own, RoomMind puts an air conditioner that offers dry mode into it while the room is too humid and needs neither heating nor cooling. It stops shortly above the lower target so the room does not cool down. With a dehumidifier the air conditioner only steps in once that has been unreachable for 10 minutes.",
   "sensors.humidity_min": "Lower limit",
