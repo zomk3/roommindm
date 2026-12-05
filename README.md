@@ -5,8 +5,8 @@
 | Name                                                               |    Stmts |     Miss |   Cover |   Missing |
 |------------------------------------------------------------------- | -------: | -------: | ------: | --------: |
 | custom\_components/roommind/\_\_init\_\_.py                        |      165 |       32 |     81% |115-116, 119-126, 131-148, 179-180, 183-193, 239, 257-258, 277-278 |
-| custom\_components/roommind/binary\_sensor.py                      |       81 |        0 |    100% |           |
-| custom\_components/roommind/climate.py                             |      490 |        1 |     99% |       739 |
+| custom\_components/roommind/binary\_sensor.py                      |       80 |        0 |    100% |           |
+| custom\_components/roommind/climate.py                             |      489 |        1 |     99% |       738 |
 | custom\_components/roommind/config\_flow.py                        |        9 |        0 |    100% |           |
 | custom\_components/roommind/const.py                               |      292 |        0 |    100% |           |
 | custom\_components/roommind/control/\_\_init\_\_.py                |        0 |        0 |    100% |           |
@@ -49,13 +49,13 @@
 | custom\_components/roommind/managers/weather\_manager.py           |       59 |        0 |    100% |           |
 | custom\_components/roommind/managers/window\_manager.py            |       93 |        0 |    100% |           |
 | custom\_components/roommind/repairs.py                             |       31 |        1 |     97% |        23 |
-| custom\_components/roommind/sensor.py                              |       57 |        0 |    100% |           |
+| custom\_components/roommind/sensor.py                              |       62 |        0 |    100% |           |
 | custom\_components/roommind/services/\_\_init\_\_.py               |        0 |        0 |    100% |           |
 | custom\_components/roommind/services/analytics\_service.py         |      238 |        0 |    100% |           |
 | custom\_components/roommind/services/analytics\_stats.py           |      205 |        4 |     98% |80, 109, 117, 159 |
 | custom\_components/roommind/services/model\_backtest.py            |       77 |        0 |    100% |           |
 | custom\_components/roommind/store.py                               |      296 |        0 |    100% |           |
-| custom\_components/roommind/switch.py                              |      115 |        0 |    100% |           |
+| custom\_components/roommind/switch.py                              |      118 |        0 |    100% |           |
 | custom\_components/roommind/utils/\_\_init\_\_.py                  |        0 |        0 |    100% |           |
 | custom\_components/roommind/utils/area\_utils.py                   |       36 |        0 |    100% |           |
 | custom\_components/roommind/utils/device\_utils.py                 |      211 |        0 |    100% |           |
@@ -71,7 +71,7 @@
 | custom\_components/roommind/utils/settings\_resolver.py            |       55 |        0 |    100% |           |
 | custom\_components/roommind/utils/temp\_utils.py                   |       26 |        0 |    100% |           |
 | custom\_components/roommind/websocket\_api.py                      |      578 |       14 |     98% |180, 859-866, 873-880, 1037, 1067, 1417-1420, 1796, 1816, 1850-1852 |
-| **TOTAL**                                                          | **13926** |  **201** | **99%** |           |
+| **TOTAL**                                                          | **13932** |  **201** | **99%** |           |
 
 
 ## Setup coverage badge
