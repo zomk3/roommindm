@@ -377,8 +377,8 @@ export class RsAnalyticsSummary extends LitElement {
       }
 
       .legend-row b {
-        margin-left: auto;
-        padding-left: 10px;
+        margin-inline-start: auto;
+        padding-inline-start: 10px;
         font-weight: 500;
         font-variant-numeric: tabular-nums;
       }

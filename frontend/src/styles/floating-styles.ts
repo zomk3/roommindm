@@ -42,7 +42,7 @@ export const floatingStyles = css`
     line-height: 1.5;
     letter-spacing: normal;
     text-transform: none;
-    text-align: left;
+    text-align: start;
     white-space: normal;
     overflow-wrap: anywhere;
   }

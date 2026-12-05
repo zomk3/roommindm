@@ -201,7 +201,7 @@ export class RsEditDialog extends LitElement {
         --mdc-icon-size: 20px;
         opacity: 0.7;
         flex-shrink: 0;
-        margin-right: 8px;
+        margin-inline-end: 8px;
       }
 
       .dialog-title {

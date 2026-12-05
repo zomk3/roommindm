@@ -59,7 +59,7 @@ export class RsConfirmDialog extends LitElement {
       .buttons {
         display: flex;
         gap: var(--rs-space-2);
-        margin-left: auto;
+        margin-inline-start: auto;
       }
     `,
   ];

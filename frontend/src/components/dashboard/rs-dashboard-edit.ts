@@ -198,7 +198,7 @@ export class RsDashboardEdit extends LitElement {
       .ectl {
         position: absolute;
         top: 8px;
-        right: 8px;
+        inset-inline-end: 8px;
         display: flex;
         gap: 6px;
         --rs-icon-button-background: var(--card-background-color);

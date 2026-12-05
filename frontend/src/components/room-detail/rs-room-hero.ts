@@ -107,7 +107,7 @@ export class RsRoomHero extends LitElement {
       /* a backing keeps the dashed target line from striking the label through */
       .curve-label {
         position: absolute;
-        right: 12px;
+        inset-inline-end: 12px;
         top: 2px;
         padding: 0 4px;
         border-radius: 4px;
@@ -319,7 +319,7 @@ export class RsRoomHero extends LitElement {
       }
 
       .why {
-        margin-left: auto;
+        margin-inline-start: auto;
         text-align: end;
         font-size: var(--rs-font-sm);
         color: var(--secondary-text-color);

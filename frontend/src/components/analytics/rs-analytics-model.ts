@@ -636,7 +636,7 @@ export class RsAnalyticsModel extends LitElement {
       .step:not(:last-child)::before {
         content: "";
         position: absolute;
-        left: 11px;
+        inset-inline-start: 11px;
         top: 26px;
         bottom: 2px;
         width: 2px;

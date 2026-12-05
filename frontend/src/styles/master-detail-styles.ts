@@ -52,7 +52,7 @@ export const masterDetailStyles = css`
 
   .master-row ha-checkbox {
     flex-shrink: 0;
-    margin-left: -8px;
+    margin-inline-start: -8px;
   }
 
   .master-info {
@@ -214,7 +214,7 @@ export const masterDetailStyles = css`
 
   .detail-toggle-row ha-checkbox {
     margin-top: -8px;
-    margin-left: -8px;
+    margin-inline-start: -8px;
   }
 
   .detail-toggle-label {

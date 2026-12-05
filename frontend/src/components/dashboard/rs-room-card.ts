@@ -188,7 +188,7 @@ export class RsRoomCard extends LitElement {
       .now small {
         font-size: calc(18px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
-        margin-left: 3px;
+        margin-inline-start: 3px;
         letter-spacing: 0;
         vertical-align: top;
         position: relative;
@@ -212,9 +212,9 @@ export class RsRoomCard extends LitElement {
       }
 
       .target {
-        margin-left: auto;
+        margin-inline-start: auto;
         margin-top: 2px;
-        text-align: right;
+        text-align: end;
         display: flex;
         flex-direction: column;
         font-size: var(--ha-font-size-s, 12px);

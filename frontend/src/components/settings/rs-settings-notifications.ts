@@ -290,7 +290,7 @@ export class RsSettingsNotifications extends RsSettingsBase {
       }
       .target > rs-segmented,
       .target > div:last-child:not(.target-head) {
-        margin-right: var(--rs-space-1);
+        margin-inline-end: var(--rs-space-1);
       }
     `,
   ];

@@ -212,6 +212,10 @@ export class RsListRow extends LitElement {
         white-space: nowrap;
       }
 
+      :host(:dir(rtl)) .chev {
+        transform: scaleX(-1);
+      }
+
       .chev {
         flex: none;
         color: var(--secondary-text-color);

@@ -222,6 +222,10 @@ export class RsDeviceSection extends LitElement {
         --rs-list-row-padding: var(--rs-form-inline);
       }
 
+      :host(:dir(rtl)) .back ha-icon {
+        transform: scaleX(-1);
+      }
+
       .back {
         display: inline-flex;
         align-items: center;

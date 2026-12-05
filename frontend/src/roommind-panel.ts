@@ -158,7 +158,7 @@ export class RoomMindPanel extends LitElement {
       }
 
       .toolbar .title {
-        margin-left: 4px;
+        margin-inline-start: 4px;
         font-weight: 400;
         white-space: nowrap;
         overflow: hidden;
@@ -172,7 +172,7 @@ export class RoomMindPanel extends LitElement {
         gap: 6px;
         font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 400;
-        margin-right: 8px;
+        margin-inline-end: 8px;
         opacity: 1;
         transition: opacity 0.3s ease;
       }
@@ -283,7 +283,7 @@ export class RoomMindPanel extends LitElement {
       }
 
       .toolbar .done {
-        margin-right: 4px;
+        margin-inline-end: 4px;
       }
 
       .load-error {

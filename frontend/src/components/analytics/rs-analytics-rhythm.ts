@@ -444,7 +444,7 @@ export class RsAnalyticsRhythm extends LitElement {
         background: transparent;
         color: inherit;
         font: inherit;
-        text-align: left;
+        text-align: start;
         white-space: nowrap;
         cursor: pointer;
         touch-action: manipulation;
@@ -466,7 +466,7 @@ export class RsAnalyticsRhythm extends LitElement {
       }
 
       .day-total {
-        text-align: right;
+        text-align: end;
         white-space: nowrap;
       }
 

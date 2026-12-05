@@ -64,7 +64,7 @@ export class RsMenu extends LitElement {
         color: var(--primary-text-color);
         font: inherit;
         font-size: var(--rs-font-md);
-        text-align: left;
+        text-align: start;
         cursor: pointer;
         --mdc-icon-size: 20px;
       }

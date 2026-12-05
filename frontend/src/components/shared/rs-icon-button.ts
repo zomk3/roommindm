@@ -10,7 +10,7 @@ import "./rs-tooltip";
  */
 @customElement("rs-icon-button")
 export class RsIconButton extends LitElement {
-  @property({ type: String }) public icon = "";
+  @property({ type: String, reflect: true }) public icon = "";
   @property({ type: String }) public label = "";
   @property({ type: Boolean, reflect: true }) public disabled = false;
   /** Looks disabled and says so (`aria-disabled`) but keeps the focus; clicks still fire, the caller ignores them. */
@@ -29,6 +29,11 @@ export class RsIconButton extends LitElement {
       :host {
         display: inline-flex;
         flex: none;
+      }
+
+      /* Back and forward arrows point the other way in right-to-left languages */
+      :host([icon^="mdi:arrow-"]:dir(rtl)) ha-icon {
+        transform: scaleX(-1);
       }
 
       button {

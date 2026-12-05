@@ -191,7 +191,7 @@ export class RsScheduleSettings extends RsScheduleBase {
 
       .schedule-row ha-button {
         flex: none;
-        margin-left: auto;
+        margin-inline-start: auto;
       }
 
       .create-row {

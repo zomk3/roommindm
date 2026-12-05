@@ -1012,7 +1012,7 @@ export class RoomMindRoomCard extends LitElement {
       .unit {
         font-size: calc(18px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
-        margin-left: 2px;
+        margin-inline-start: 2px;
       }
 
       .target-block {
@@ -1389,7 +1389,7 @@ export class RoomMindRoomCard extends LitElement {
       .side-icon {
         display: none;
         --mdc-icon-size: 14px;
-        margin-right: 2px;
+        margin-inline-end: 2px;
         color: var(--secondary-text-color);
       }
 
