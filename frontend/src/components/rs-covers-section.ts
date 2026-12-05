@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../utils/define";
 import type { HomeAssistant, HassArea, CoverScheduleEntry, RoomConfig } from "../types";
 import { localize, type TranslationKey } from "../utils/localize";
 import { formatClock, getEntitiesForArea } from "../utils/room-state";

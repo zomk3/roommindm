@@ -2,7 +2,8 @@
  * rs-settings-orphans – Rooms whose Home Assistant area was deleted (#494).
  */
 import { html, css } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import { RsSettingsBase } from "./rs-settings-base";
 import type { HomeAssistant, RoomWithoutArea } from "../../types";
 import { localize } from "../../utils/localize";

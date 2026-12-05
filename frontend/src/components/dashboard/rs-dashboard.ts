@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import { repeat } from "lit/directives/repeat.js";
 import type { HomeAssistant, PriceStatus } from "../../types";
 import { floorGroups, type AreaInfo, type FloorOrder } from "../../utils/dashboard";

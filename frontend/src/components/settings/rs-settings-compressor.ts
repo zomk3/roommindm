@@ -2,7 +2,8 @@
  * rs-settings-compressor – Compressor protection group management.
  */
 import { html, css, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type {
   HomeAssistant,
   CompressorGroup,

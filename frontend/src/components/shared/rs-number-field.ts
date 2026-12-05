@@ -1,5 +1,6 @@
 import { LitElement, html, css, type PropertyValues } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { property, query } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { HomeAssistant } from "../../types";
 import { inputStyles } from "../../styles/input-styles";
 import { tokens } from "../../styles/tokens";

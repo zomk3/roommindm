@@ -4,7 +4,8 @@
  * Used by the room's schedule dialog and the schedule overview.
  */
 import { LitElement, html, css, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { HomeAssistant } from "../../types";
 import { localize } from "../../utils/localize";
 import { errorText } from "../../utils/errors";

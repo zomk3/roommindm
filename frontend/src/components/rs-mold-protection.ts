@@ -6,7 +6,8 @@
  * are chosen under Devices, the humidity sensor under Sensors.
  */
 import { LitElement, html, css, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
+import { customElement } from "../utils/define";
 import type { EffectiveSource, HomeAssistant } from "../types";
 import { localize } from "../utils/localize";
 import { MOLD_INTENSITIES, moldIntensityLabel } from "../utils/mold";

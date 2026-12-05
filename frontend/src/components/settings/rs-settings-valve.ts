@@ -3,7 +3,8 @@
  */
 import { html, nothing } from "lit";
 import { RsSettingsBase } from "./rs-settings-base";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { HomeAssistant } from "../../types";
 import { localize } from "../../utils/localize";
 import "../shared/rs-info-icon";

@@ -3,7 +3,8 @@
  * diagnostics menus.
  */
 import { LitElement, html, css, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { HomeAssistant, RoomConfig, AnalyticsData } from "../../types";
 import { localize } from "../../utils/localize";
 import { formatTempLocale } from "../../utils/temperature";

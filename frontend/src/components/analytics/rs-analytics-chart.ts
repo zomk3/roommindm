@@ -2,7 +2,8 @@
  * rs-analytics-chart – Chart card with ha-chart-base and series legend.
  */
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { HomeAssistant, AnalyticsData } from "../../types";
 import { localize } from "../../utils/localize";
 import { tokens } from "../../styles/tokens";

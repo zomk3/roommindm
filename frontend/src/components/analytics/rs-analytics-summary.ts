@@ -3,7 +3,8 @@
  * time on target as a ring, runs and window time as tiles with a strip over the range.
  */
 import { LitElement, html, css, nothing, svg } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { AnalyticsDataPoint, AnalyticsStats, HomeAssistant, RunOvershoot } from "../../types";
 import { localize } from "../../utils/localize";
 import { formatHours, formatNumber, formatPercent } from "../../utils/format";

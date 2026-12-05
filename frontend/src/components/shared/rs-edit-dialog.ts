@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import { localize, uiLanguage } from "../../utils/localize";
 import { containsDeep, deepActiveElement, tabbables } from "../../utils/focus";
 import type { RsIconButton } from "./rs-icon-button";

@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
-import { customElement, property, query, state } from "lit/decorators.js";
+import { property, query, state } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { ClimateMode, HomeAssistant, RoomConfig } from "../../types";
 import { localize } from "../../utils/localize";
 import { errorText } from "../../utils/errors";

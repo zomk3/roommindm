@@ -3,7 +3,8 @@
  * learned figures as tiles.
  */
 import { LitElement, html, css, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { HomeAssistant, AnalyticsData, BacktestFigures } from "../../types";
 import { localize, type TranslationKey } from "../../utils/localize";
 import {

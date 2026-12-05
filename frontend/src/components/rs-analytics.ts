@@ -3,7 +3,8 @@
  * Delegates rendering to rs-analytics-toolbar, -summary, -chart, -rhythm and -model.
  */
 import { LitElement, html, css, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../utils/define";
 import type { HomeAssistant, RoomConfig, AnalyticsData, AnalyticsDataPoint } from "../types";
 import { localize } from "../utils/localize";
 import { boostHoursLeft } from "../utils/learning";
