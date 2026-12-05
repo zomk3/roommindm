@@ -6,6 +6,8 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import WebSocketGenerator
 
@@ -131,3 +133,54 @@ async def test_setup_drops_the_device_of_a_room_deleted_while_home_assistant_was
     assert find_device(hass, "abstellraum") is None
     assert find_device(hass, GLOBAL_DEVICE_ID) is not None
     await hass.config_entries.async_unload(mock_config_entry.entry_id)
+
+
+async def test_an_upgraded_room_climate_gives_up_its_own_copy_of_the_area(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    room_area: object,
+    room_states: None,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Up to 2.4 the room climate carried the room's area itself; as the device's main entity it must not."""
+    entity_registry.async_get_or_create(
+        "climate",
+        DOMAIN,
+        f"{DOMAIN}_{ROOM_AREA}_climate",
+        config_entry=init_integration,
+        suggested_object_id=f"{DOMAIN}_{ROOM_AREA}",
+    )
+    entity_registry.async_update_entity(f"climate.{DOMAIN}_{ROOM_AREA}", area_id=ROOM_AREA)
+
+    await _ws(hass, hass_ws_client, room_config())
+
+    entry = entity_registry.async_get(f"climate.{DOMAIN}_{ROOM_AREA}")
+    assert entry.area_id is None
+    assert _room_device(hass).area_id == ROOM_AREA
+    assert not [i for i in issue_registry.issues.values() if i.issue_id.startswith("entity_own_area_without_own_name")]
+
+
+async def test_an_area_the_user_chose_for_the_room_climate_stays(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    room_area: object,
+    room_states: None,
+    area_registry: ar.AreaRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    other = area_registry.async_create("Flur")
+    entity_registry.async_get_or_create(
+        "climate",
+        DOMAIN,
+        f"{DOMAIN}_{ROOM_AREA}_climate",
+        config_entry=init_integration,
+        suggested_object_id=f"{DOMAIN}_{ROOM_AREA}",
+    )
+    entity_registry.async_update_entity(f"climate.{DOMAIN}_{ROOM_AREA}", area_id=other.id)
+
+    await _ws(hass, hass_ws_client, room_config())
+
+    assert entity_registry.async_get(f"climate.{DOMAIN}_{ROOM_AREA}").area_id == other.id

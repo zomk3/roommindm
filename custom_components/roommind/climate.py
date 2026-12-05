@@ -51,7 +51,7 @@ from .const import (
 from .control.mpc_controller import check_acs_can_heat
 from .coordinator import RoomMindConfigEntry, RoomMindCoordinator
 from .deprecation import warn_deprecated_use
-from .entity import RoomMindRoomEntity
+from .entity import RoomMindRoomEntity, async_drop_redundant_own_area
 from .store import get_store
 from .utils.area_utils import rooms_with_area
 from .utils.device_utils import get_ac_eids, get_trv_eids
@@ -425,6 +425,10 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
         super().__init__(coordinator, area_id)
         self._attr_unique_id = f"{DOMAIN}_{area_id}_climate"
         self.entity_id = f"climate.{DOMAIN}_{area_id}"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        async_drop_redundant_own_area(self.hass, self.entity_id)
 
     def _store(self) -> Any:
         return get_store(self.coordinator.hass)

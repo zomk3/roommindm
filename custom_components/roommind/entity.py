@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -122,6 +123,23 @@ def async_remove_stale_room_devices(hass: HomeAssistant, config_entry_id: str, r
         area_id = room_area_id(device)
         if area_id is not None and area_id not in running:
             registry.async_remove_device(device.id)
+
+
+def async_drop_redundant_own_area(hass: HomeAssistant, entity_id: str) -> None:
+    """A device's main entity follows its device's area; its own copy of that area goes.
+
+    Up to 2.4 RoomMind put the room climate into the room's area itself. As the main entity of
+    the room device (no name of its own) it must not carry an area: Home Assistant 2026.12
+    raises a repair for it. Only an area equal to the device's goes; a different one was chosen
+    by the user and stays (the repair then asks them).
+    """
+    entities = er.async_get(hass)
+    entry = entities.async_get(entity_id)
+    if entry is None or entry.area_id is None or entry.name is not None or entry.device_id is None:
+        return
+    device = dr.async_get(hass).async_get(entry.device_id)
+    if device is not None and device.area_id == entry.area_id:
+        entities.async_update_entity(entity_id, area_id=None)
 
 
 def room_area_id(device: dr.DeviceEntry) -> str | None:

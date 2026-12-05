@@ -307,6 +307,10 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
     - Die Raum-Climate ist Hauptentität des Geräts (`_attr_name = None`) und trägt dessen Namen. Die anderen hängen ihren an, z. B. „Wohnzimmer Automatic covers“.
     - Der Platzhalter `{room}` beim Luftqualitäts-Sensor und die eigene `name`-Logik entfallen.
   - `assign_area_once()` ist entfernt. Bestehende Entitäten behalten ihren gesetzten Bereich, neue erben ihn vom Gerät.
+  - Nachtrag nach dem Update auf hal (2.5.0b1): HA 2026.12 meldet für jede Raum-Climate die Reparatur `entity_own_area_without_own_name`.
+    - Ursache: Als Hauptentität des Geräts (ohne eigenen Namen) darf die Entität keinen eigenen Bereich tragen. Bis 2.4 hat RoomMind ihn aber an der Entität gesetzt.
+    - Fix: Beim Hinzufügen löscht die Raum-Climate ihren eigenen Bereich, wenn er gleich dem des Geräts ist. An der Wirkung ändert das nichts, und HA entfernt die Reparatur von selbst.
+    - Ein abweichender Bereich bleibt: Den hat der Nutzer gewählt, die Reparatur fragt ihn dann.
   - HA 2026.12 kündigt `async_get_device`, `via_device` und das Entpacken von `DeviceInfo` ab. Darum:
     - `find_device()` nutzt `async_get_devices` und fällt für ältere HA auf `async_get_device` zurück (`hacs.json` erlaubt ab 2026.5).
     - `via_device` wird nicht gesetzt.
