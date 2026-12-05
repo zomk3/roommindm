@@ -4755,6 +4755,24 @@ async def test_save_room_rejects_persons_with_empty_global(ws_hass, store, conne
 
 
 @pytest.mark.asyncio
+async def test_save_room_keeps_stored_foreign_persons_saveable(ws_hass, store, connection):
+    """A room stored with a person outside the global list stays saveable; a new foreign one is rejected."""
+    await store.async_load()
+    await store.async_save_settings({"presence_persons": ["person.a"]})
+    await store.async_save_room("r", {"presence_persons": ["person.a", "person.old"]})
+
+    # The panel sends the whole list with any other change
+    msg = {"id": 25, "type": "t", "area_id": "r", "presence_persons": ["person.a", "person.old"], "comfort_heat": 22.0}
+    await _save_room(ws_hass, connection, msg)
+    assert connection.send_error.call_count == 0
+    assert store.get_room("r")["comfort_heat"] == 22.0
+
+    msg = {"id": 26, "type": "t", "area_id": "r", "presence_persons": ["person.a", "person.old", "person.new"]}
+    await _save_room(ws_hass, connection, msg)
+    assert connection.send_error.call_args.kwargs["translation_placeholders"] == {"entities": "person.new"}
+
+
+@pytest.mark.asyncio
 async def test_save_room_accepts_subset_and_empty(ws_hass, store, connection):
     """A subset of the global persons and an empty list are saved."""
     await store.async_load()

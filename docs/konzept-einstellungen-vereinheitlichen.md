@@ -143,7 +143,7 @@ Reihenfolge nach Nutzen und Risiko. „Upstream“ heißt: Der Code stammt aus `
 ### M3 Personen-Teilmenge erzwingen (B3) · Upstream · Aufwand S
 
 - Beim Speichern im Backend gilt: `room.presence_persons ⊆ settings.presence_persons`. **Entschieden (E2):** Fremde Einträge werden mit Fehler abgelehnt, z. B. `invalid` / `presence_person_not_global`, mit der Liste der betroffenen Entitäten. Die UI zeigt den Fehler an der Personenauswahl.
-- Bestehende Räume mit fremden Einträgen: Beim Laden wird nichts gelöscht, nur ein Repair-Issue angelegt. Erst das nächste Speichern verlangt eine gültige Liste.
+- Bestehende Räume mit fremden Einträgen: Beim Laden wird nichts gelöscht, nur ein Repair-Issue angelegt. Abgelehnt werden nur neu hinzugefügte fremde Personen. Das Panel sendet bei jedem Speichern die ganze Liste, sonst wäre ein solcher Raum gar nicht mehr speicherbar.
 - Wird eine Person global entfernt, wird sie auch aus allen Räumen entfernt. Das passt zu #397.
 - Doku: „per room, a subset of the global persons“.
 

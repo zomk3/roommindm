@@ -812,7 +812,12 @@ async def websocket_save_room(
         return
     room_persons = config.get("presence_persons")
     if room_persons:
-        foreign = [p for p in room_persons if p not in store.get_settings().get("presence_persons", [])]
+        # Only newly added persons are checked: the panel sends the whole list on every save,
+        # so a room stored before this rule (repair issue) must stay saveable until fixed.
+        stored_room = store.get_room(area_id) or {}
+        already = set(stored_room.get("presence_persons") or [])
+        global_persons = store.get_settings().get("presence_persons", [])
+        foreign = [p for p in room_persons if p not in global_persons and p not in already]
         if foreign:
             _send_error(
                 connection,
