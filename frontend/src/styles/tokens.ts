@@ -6,6 +6,9 @@ import { css } from "lit";
  */
 export const tokens = css`
   :host {
+    /* Primary colour for text: mixed towards the theme's text colour so small text keeps
+       4.5:1 contrast (WCAG AA) in light and dark themes; icons and fills keep the primary */
+    --rs-accent-text: color-mix(in srgb, var(--primary-color) 70%, var(--primary-text-color));
     --rs-radius: var(--ha-card-border-radius, 12px);
     --rs-radius-sm: 8px;
     --rs-fill: color-mix(in srgb, var(--secondary-text-color) 8%, transparent);

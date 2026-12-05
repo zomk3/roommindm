@@ -49,7 +49,7 @@ export class RsInfoIcon extends LitElement {
     button:hover,
     button:focus-visible {
       opacity: 1;
-      color: var(--primary-color);
+      color: var(--rs-accent-text, var(--primary-color));
       background: color-mix(in srgb, var(--primary-color) 10%, transparent);
       outline: none;
     }
@@ -60,7 +60,7 @@ export class RsInfoIcon extends LitElement {
 
     button.open {
       opacity: 1;
-      color: var(--primary-color);
+      color: var(--rs-accent-text, var(--primary-color));
       background: color-mix(in srgb, var(--primary-color) 12%, transparent);
     }
 

@@ -137,7 +137,7 @@ export class RsWeekGrid extends LitElement {
       }
 
       .day.today {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font-weight: 500;
       }
 

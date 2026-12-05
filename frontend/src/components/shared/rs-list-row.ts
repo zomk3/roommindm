@@ -185,7 +185,7 @@ export class RsListRow extends LitElement {
       }
 
       :host([variant="primary"]) .heading {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font-weight: 500;
       }
 
@@ -253,13 +253,13 @@ export class RsListRow extends LitElement {
       }
 
       :host([selected]) .heading {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font-weight: 500;
       }
 
       :host([selected]) .ic {
         background: color-mix(in srgb, var(--primary-color) 16%, transparent);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .dot {

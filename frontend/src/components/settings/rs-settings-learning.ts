@@ -196,11 +196,11 @@ export class RsSettingsLearning extends RsSettingsBase {
     css`
       .boost {
         display: block;
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .note a {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .note a:focus-visible {

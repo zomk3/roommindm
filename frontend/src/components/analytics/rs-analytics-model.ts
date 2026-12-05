@@ -599,7 +599,7 @@ export class RsAnalyticsModel extends LitElement {
       }
 
       .boost ha-icon {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .points {

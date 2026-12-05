@@ -100,7 +100,7 @@ export const masterDetailStyles = css`
   }
 
   .type-pill {
-    color: var(--primary-color);
+    color: var(--rs-accent-text, var(--primary-color));
     background: color-mix(in srgb, var(--primary-color) 12%, transparent);
   }
 

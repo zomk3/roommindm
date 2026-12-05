@@ -186,7 +186,7 @@ export class RoomMindPanel extends LitElement {
       }
 
       .save-indicator.saving {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .save-indicator.saved {
@@ -238,7 +238,7 @@ export class RoomMindPanel extends LitElement {
       }
 
       .tab[aria-current="page"] {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         border-bottom-color: var(--primary-color);
       }
 

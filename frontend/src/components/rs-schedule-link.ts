@@ -117,7 +117,7 @@ export class RsScheduleLink extends LitElement {
       font-size: var(--ha-font-size-s, 12px);
     }
     a {
-      color: var(--primary-color);
+      color: var(--rs-accent-text, var(--primary-color));
     }
     [role="alert"] {
       color: var(--error-color);

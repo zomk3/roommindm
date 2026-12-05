@@ -1004,7 +1004,7 @@ export class RsSettings extends LitElement {
         display: grid;
         place-items: center;
         background: var(--rs-fill-primary);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         --mdc-icon-size: 26px;
       }
 

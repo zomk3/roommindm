@@ -451,7 +451,7 @@ export class RsAnalyticsRhythm extends LitElement {
       }
 
       .day-label:hover {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .day-label:focus-visible {
@@ -459,7 +459,7 @@ export class RsAnalyticsRhythm extends LitElement {
       }
 
       .day-label.in-range {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font-weight: 500;
         background: color-mix(in srgb, var(--primary-color) 14%, transparent);
         box-shadow: inset 2px 0 var(--primary-color);
@@ -567,7 +567,7 @@ export class RsAnalyticsRhythm extends LitElement {
         border: none;
         border-radius: 6px;
         background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font: inherit;
         font-weight: 500;
         cursor: pointer;

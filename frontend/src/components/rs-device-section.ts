@@ -236,7 +236,7 @@ export class RsDeviceSection extends LitElement {
         border: none;
         border-radius: var(--rs-radius-sm);
         background: none;
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font: inherit;
         font-size: var(--rs-font-md);
         font-weight: 500;

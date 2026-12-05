@@ -202,7 +202,7 @@ export class RsSettingsControl extends RsSettingsBase {
         margin-top: 1px;
         padding-block: 5px;
         font-size: var(--ha-font-size-s, 12px);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         text-decoration: none;
       }
       .helper-link:hover {

@@ -24,7 +24,7 @@ export const editDialogHelpStyles = css`
     color: var(--primary-text-color);
   }
   .yaml-key {
-    color: var(--primary-color);
+    color: var(--rs-accent-text, var(--primary-color));
   }
   .yaml-value {
     color: var(--accent-color);
@@ -33,7 +33,7 @@ export const editDialogHelpStyles = css`
   .helper-link {
     display: inline-block;
     margin-top: 12px;
-    color: var(--primary-color);
+    color: var(--rs-accent-text, var(--primary-color));
     font-size: var(--ha-font-size-s, 12px);
     text-decoration: none;
   }

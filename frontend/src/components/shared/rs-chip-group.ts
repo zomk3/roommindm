@@ -101,7 +101,7 @@ export class RsChipGroup extends LitElement {
 
       .chip[aria-checked="true"] {
         border-color: var(--primary-color);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         background: var(--rs-fill-primary);
       }
 
@@ -116,7 +116,7 @@ export class RsChipGroup extends LitElement {
       }
 
       :host([scrollable]) .chip[aria-checked="true"] ha-icon {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .name {
@@ -131,7 +131,6 @@ export class RsChipGroup extends LitElement {
 
       .chip[aria-checked="true"] .meta {
         color: inherit;
-        opacity: 0.8;
       }
 
       @media (prefers-reduced-motion: reduce) {

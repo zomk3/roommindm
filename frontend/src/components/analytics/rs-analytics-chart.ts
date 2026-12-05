@@ -447,7 +447,13 @@ export class RsAnalyticsChart extends LitElement {
         outline-offset: 1px;
       }
 
+      /* Hidden series: struck through in secondary text, still readable (4.5:1) */
       .legend-item.legend-hidden {
+        color: var(--secondary-text-color);
+        text-decoration: line-through;
+      }
+
+      .legend-item.legend-hidden .legend-dot {
         opacity: 0.35;
       }
 

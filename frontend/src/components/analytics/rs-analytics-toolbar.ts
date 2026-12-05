@@ -296,7 +296,7 @@ export class RsAnalyticsToolbar extends LitElement {
 
       .picker.active {
         background: var(--rs-fill-primary);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .range-text {
@@ -310,7 +310,7 @@ export class RsAnalyticsToolbar extends LitElement {
       }
 
       .range-text.custom {
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .grow {

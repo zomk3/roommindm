@@ -323,7 +323,7 @@ export class RsRoomCard extends LitElement {
         border-radius: 16px;
         border: 1px solid var(--divider-color);
         background: var(--card-background-color, transparent);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font: inherit;
         font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 500;

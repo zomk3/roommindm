@@ -84,7 +84,7 @@ export class RsDashboardEdit extends LitElement {
 
       .intro > ha-icon {
         --mdc-icon-size: 26px;
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         flex: none;
       }
 

@@ -176,7 +176,7 @@ export class RsScheduleEditor extends LitElement {
 
       .notice ha-icon {
         --mdc-icon-size: 20px;
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         flex: none;
       }
 
@@ -321,7 +321,7 @@ export class RsScheduleEditor extends LitElement {
 
       .today-chip {
         font-size: var(--rs-font-sm);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .days {

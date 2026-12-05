@@ -1097,7 +1097,7 @@ export class RoomMindRoomCard extends LitElement {
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font-size: var(--ha-font-size-m, 14px);
       }
 
@@ -1188,7 +1188,7 @@ export class RoomMindRoomCard extends LitElement {
       .segment.active {
         border-color: var(--primary-color);
         background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.1);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
       }
 
       .custom-row {
@@ -1225,7 +1225,7 @@ export class RoomMindRoomCard extends LitElement {
         border-radius: 22px;
         border: 1px solid var(--primary-color);
         background: transparent;
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         font-size: var(--ha-font-size-m, 14px);
         font-weight: 500;
         cursor: pointer;

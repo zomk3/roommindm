@@ -202,7 +202,7 @@ export class RsRoomHero extends LitElement {
         padding: 6px 0;
         font: inherit;
         font-size: var(--rs-font-sm);
-        color: var(--primary-color);
+        color: var(--rs-accent-text, var(--primary-color));
         cursor: pointer;
       }
 
