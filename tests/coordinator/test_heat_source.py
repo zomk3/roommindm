@@ -542,7 +542,7 @@ def _cmd(eid: str, device_type: str, active: bool, pf: float):
 
 def test_training_power_counts_only_heating_devices():
     """A parked TRV next to an AC heating alone must not halve the power the EKF sees."""
-    from custom_components.roommind.coordinator import _orchestrated_training_power
+    from custom_components.roommind.coordination.learning import _orchestrated_training_power
     from custom_components.roommind.managers.heat_source_orchestrator import HeatSourcePlan
 
     ac_only = HeatSourcePlan(

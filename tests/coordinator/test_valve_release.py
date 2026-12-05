@@ -119,7 +119,9 @@ async def test_a_retried_release_after_room_off_does_not_hand_the_target_back(ha
     coordinator = _create_coordinator(hass, mock_config_entry)
     coordinator._rooms_to_switch_off.add("living_room_abc12345")
 
-    with patch("custom_components.roommind.coordination.lifecycle.async_release_valve", side_effect=RuntimeError("unavailable")):
+    with patch(
+        "custom_components.roommind.coordination.lifecycle.async_release_valve", side_effect=RuntimeError("unavailable")
+    ):
         await coordinator._async_update_data()
     hass.services.async_call.reset_mock()
     await coordinator._async_update_data()
@@ -145,7 +147,9 @@ async def test_release_failure_is_logged(hass, mock_config_entry, caplog):
     _setup(hass, VALVE_ROOM, {})
     coordinator = _create_coordinator(hass, mock_config_entry)
 
-    with patch("custom_components.roommind.coordination.lifecycle.async_release_valve", side_effect=RuntimeError("boom")):
+    with patch(
+        "custom_components.roommind.coordination.lifecycle.async_release_valve", side_effect=RuntimeError("boom")
+    ):
         await coordinator._async_release_valves("living_room_abc12345", VALVE_ROOM["devices"])
 
     assert "releasing the valve" in caplog.text
