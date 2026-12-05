@@ -91,7 +91,7 @@ export class RsDashboardEdit extends LitElement {
       .intro .txt {
         flex: 1;
         min-width: min(220px, 100%);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         line-height: 1.45;
       }
@@ -226,7 +226,7 @@ export class RsDashboardEdit extends LitElement {
         border-radius: 16px;
         background: var(--card-background-color);
         border: 1px solid var(--divider-color);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         white-space: nowrap;
         --mdc-icon-size: 18px;
@@ -324,7 +324,7 @@ export class RsDashboardEdit extends LitElement {
       }
 
       .etile .sec {
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
         font-variant-numeric: tabular-nums;
       }
@@ -361,7 +361,7 @@ export class RsDashboardEdit extends LitElement {
         align-items: flex-start;
         gap: 6px;
         margin: 16px 4px 0;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
         --mdc-icon-size: 16px;
       }

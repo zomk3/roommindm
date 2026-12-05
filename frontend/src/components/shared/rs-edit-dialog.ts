@@ -206,7 +206,7 @@ export class RsEditDialog extends LitElement {
 
       .dialog-title {
         flex: 1;
-        font-size: 16px;
+        font-size: var(--ha-font-size-l, 16px);
         font-weight: 500;
         margin: 0;
         min-width: 0;
@@ -253,7 +253,7 @@ export class RsEditDialog extends LitElement {
         background: var(--rs-fill-primary);
         border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent);
         border-radius: 10px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         line-height: 1.6;
         color: var(--primary-text-color);
         animation: info-fade 0.18s ease-out;

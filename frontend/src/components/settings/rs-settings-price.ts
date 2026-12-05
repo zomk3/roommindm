@@ -71,7 +71,7 @@ export class RsSettingsPrice extends RsSettingsBase {
     css`
       .price-status {
         margin-top: var(--rs-space-3);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--primary-text-color);
       }
 

@@ -379,7 +379,7 @@ export class RsAnalyticsChart extends LitElement {
       .panel-title {
         position: absolute;
         left: 56px;
-        font-size: 11px;
+        font-size: calc(11px * var(--ha-font-size-scale, 1));
         line-height: 14px;
         color: var(--secondary-text-color);
         pointer-events: none;
@@ -390,7 +390,7 @@ export class RsAnalyticsChart extends LitElement {
         padding: 12px 14px;
         border-radius: var(--rs-radius-sm);
         background: var(--rs-fill);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         line-height: 1.6;
         color: var(--secondary-text-color);
       }
@@ -409,7 +409,7 @@ export class RsAnalyticsChart extends LitElement {
 
       .zoom-hint {
         padding: 0 16px 12px;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         text-align: center;
         color: var(--secondary-text-color);
       }
@@ -431,7 +431,7 @@ export class RsAnalyticsChart extends LitElement {
         border-radius: 12px;
         background: transparent;
         color: var(--primary-text-color);
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         font-family: inherit;
         cursor: pointer;
         transition: opacity 0.2s;
@@ -467,7 +467,7 @@ export class RsAnalyticsChart extends LitElement {
         color: var(--secondary-text-color);
         opacity: 0.5;
         --mdc-icon-size: 40px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
       }
     `,
   ];

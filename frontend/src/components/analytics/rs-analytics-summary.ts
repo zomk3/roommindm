@@ -343,7 +343,7 @@ export class RsAnalyticsSummary extends LitElement {
       }
 
       .ring-value {
-        font-size: 28px;
+        font-size: var(--ha-font-size-3xl, 28px);
         font-weight: 300;
         line-height: 1.1;
         font-variant-numeric: tabular-nums;
@@ -356,7 +356,7 @@ export class RsAnalyticsSummary extends LitElement {
 
       .pending {
         margin: 0;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         line-height: 1.5;
         color: var(--secondary-text-color);
       }
@@ -367,7 +367,7 @@ export class RsAnalyticsSummary extends LitElement {
         gap: 6px;
         min-width: 0;
         flex: 1;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
       }
 
       .legend-row {
@@ -457,7 +457,7 @@ export class RsAnalyticsSummary extends LitElement {
         justify-content: space-between;
         gap: var(--rs-space-2);
         margin-top: 3px;
-        font-size: 10px;
+        font-size: var(--ha-font-size-xs, 10px);
         color: var(--secondary-text-color);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -468,7 +468,7 @@ export class RsAnalyticsSummary extends LitElement {
         flex-wrap: wrap;
         gap: 2px 10px;
         margin-top: 3px;
-        font-size: 10px;
+        font-size: var(--ha-font-size-xs, 10px);
         color: var(--secondary-text-color);
       }
 

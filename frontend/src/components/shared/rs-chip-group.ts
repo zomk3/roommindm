@@ -67,7 +67,7 @@ export class RsChipGroup extends LitElement {
         background: transparent;
         color: var(--primary-text-color);
         font: inherit;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         white-space: nowrap;
         cursor: pointer;
         touch-action: manipulation;

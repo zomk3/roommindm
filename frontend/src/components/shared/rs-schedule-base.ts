@@ -88,7 +88,7 @@ export abstract class RsScheduleBase extends LitElement {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: var(--ha-font-size-s, 12px);
       font-weight: 500;
       width: 20px;
       height: 20px;
@@ -121,7 +121,7 @@ export abstract class RsScheduleBase extends LitElement {
 
     .schedule-name {
       flex: 1;
-      font-size: 14px;
+      font-size: var(--ha-font-size-m, 14px);
       font-weight: 500;
       min-width: 0;
       overflow: hidden;
@@ -145,7 +145,7 @@ export abstract class RsScheduleBase extends LitElement {
     }
 
     .schedule-status {
-      font-size: 12px;
+      font-size: var(--ha-font-size-s, 12px);
       white-space: nowrap;
     }
     /* green text on the green tint stays under 4.5:1; dot and number carry the colour */
@@ -174,7 +174,7 @@ export abstract class RsScheduleBase extends LitElement {
     }
 
     .no-schedules {
-      font-size: 13px;
+      font-size: calc(13px * var(--ha-font-size-scale, 1));
       color: var(--secondary-text-color);
       padding: 12px 0;
       text-align: center;
@@ -185,7 +185,7 @@ export abstract class RsScheduleBase extends LitElement {
     }
 
     .selector-value {
-      font-size: 12px;
+      font-size: var(--ha-font-size-s, 12px);
       color: var(--secondary-text-color);
       margin-top: 4px;
     }
@@ -201,7 +201,7 @@ export abstract class RsScheduleBase extends LitElement {
       border-radius: 8px;
       background: color-mix(in srgb, var(--warning-color) 10%, transparent);
       color: var(--primary-text-color);
-      font-size: 13px;
+      font-size: calc(13px * var(--ha-font-size-scale, 1));
     }
     .selector-warning ha-icon,
     .inline-warning ha-icon {

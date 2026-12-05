@@ -95,7 +95,7 @@ export class RsMenu extends LitElement {
         background: none;
         color: var(--primary-text-color);
         font: inherit;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         white-space: nowrap;
         cursor: pointer;

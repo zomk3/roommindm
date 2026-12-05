@@ -79,7 +79,7 @@ export class RsStatTile extends LitElement {
 
       .value {
         margin-top: var(--rs-space-1);
-        font-size: 22px;
+        font-size: calc(22px * var(--ha-font-size-scale, 1));
         line-height: 28px;
         font-variant-numeric: tabular-nums;
         overflow-wrap: break-word;

@@ -128,7 +128,7 @@ export class RoomMindPanel extends LitElement {
     css`
       :host {
         display: block;
-        font-family: var(--primary-font-family, Roboto, sans-serif);
+        font-family: var(--ha-font-family-body, var(--primary-font-family, Roboto, sans-serif));
         color: var(--primary-text-color);
         background: var(--primary-background-color);
         min-height: 100vh;
@@ -147,7 +147,7 @@ export class RoomMindPanel extends LitElement {
         align-items: center;
         height: 56px;
         padding: 0 12px;
-        font-size: 20px;
+        font-size: var(--ha-font-size-xl, 20px);
         background-color: var(--app-header-background-color, var(--primary-background-color));
         color: var(--app-header-text-color, var(--primary-text-color));
         border-bottom: 1px solid var(--divider-color);
@@ -170,7 +170,7 @@ export class RoomMindPanel extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 400;
         margin-right: 8px;
         opacity: 1;
@@ -214,7 +214,7 @@ export class RoomMindPanel extends LitElement {
         border: none;
         background: none;
         color: var(--secondary-text-color);
-        font-size: 14px;
+        font-size: var(--ha-font-size-m, 14px);
         font-weight: 500;
         border-bottom: 2px solid transparent;
         transition:
@@ -271,7 +271,7 @@ export class RoomMindPanel extends LitElement {
         justify-content: center;
         padding: 80px 16px;
         color: var(--secondary-text-color);
-        font-size: 14px;
+        font-size: var(--ha-font-size-m, 14px);
       }
 
       .toolbar.editing {

@@ -137,7 +137,7 @@ export class RsScheduleCreate extends LitElement {
         border: none;
       }
       .create-label {
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
       }
       .create-actions {
@@ -148,7 +148,7 @@ export class RsScheduleCreate extends LitElement {
       }
       .create-error {
         color: var(--rs-err-text);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
       }
     `,
   ];

@@ -34,12 +34,12 @@ export const tokens = css`
     --rs-space-4: 16px;
     --rs-space-5: 20px;
     --rs-space-6: 24px;
-    --rs-font-xs: 11px;
-    --rs-font-sm: 12px;
-    --rs-font-md: 14px;
-    --rs-font-lg: 16px;
-    --rs-font-xl: 20px;
-    --rs-font-display: 48px;
+    --rs-font-xs: calc(11px * var(--ha-font-size-scale, 1));
+    --rs-font-sm: var(--ha-font-size-s, 12px);
+    --rs-font-md: var(--ha-font-size-m, 14px);
+    --rs-font-lg: var(--ha-font-size-l, 16px);
+    --rs-font-xl: var(--ha-font-size-xl, 20px);
+    --rs-font-display: calc(48px * var(--ha-font-size-scale, 1));
     --rs-touch: 44px;
   }
 `;

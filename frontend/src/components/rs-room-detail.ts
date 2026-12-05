@@ -478,7 +478,7 @@ export class RsRoomDetail extends LitElement {
 
       .error {
         color: var(--rs-err-text);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
       }
     `,
   ];

@@ -91,7 +91,7 @@ export class RsHintChip extends LitElement {
 
       .short {
         padding: 0 6px;
-        font-size: 11px;
+        font-size: calc(11px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         color: var(--secondary-text-color);
         font-variant-numeric: tabular-nums;

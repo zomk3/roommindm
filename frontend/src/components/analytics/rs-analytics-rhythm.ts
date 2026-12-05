@@ -400,7 +400,7 @@ export class RsAnalyticsRhythm extends LitElement {
       }
 
       .period {
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
       }
 
@@ -419,7 +419,7 @@ export class RsAnalyticsRhythm extends LitElement {
         gap: 2px;
         align-items: center;
         padding: 0 16px;
-        font-size: 11px;
+        font-size: calc(11px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         font-variant-numeric: tabular-nums;
         touch-action: pan-y;
@@ -498,7 +498,7 @@ export class RsAnalyticsRhythm extends LitElement {
         flex-direction: column;
         gap: 4px;
         padding: 10px 16px 14px;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
       }
 
@@ -545,7 +545,7 @@ export class RsAnalyticsRhythm extends LitElement {
         position: absolute;
         z-index: 5;
         padding: 8px 12px;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         line-height: 1.5;
         font-variant-numeric: tabular-nums;
         transform: translate(-50%, calc(-100% - 6px));

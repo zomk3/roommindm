@@ -117,7 +117,7 @@ export class RsRoomCard extends LitElement {
         margin: 0;
         flex: 1;
         min-width: 0;
-        font-size: 16px;
+        font-size: var(--ha-font-size-l, 16px);
         font-weight: 500;
         line-height: 24px;
         white-space: nowrap;
@@ -148,7 +148,7 @@ export class RsRoomCard extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 3px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         white-space: nowrap;
         flex: none;
@@ -186,7 +186,7 @@ export class RsRoomCard extends LitElement {
       }
 
       .now small {
-        font-size: 18px;
+        font-size: calc(18px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         margin-left: 3px;
         letter-spacing: 0;
@@ -204,7 +204,7 @@ export class RsRoomCard extends LitElement {
         align-items: center;
         gap: 2px;
         margin-top: 8px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
@@ -217,13 +217,13 @@ export class RsRoomCard extends LitElement {
         text-align: right;
         display: flex;
         flex-direction: column;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
         min-width: 0;
       }
 
       .target b {
-        font-size: 18px;
+        font-size: calc(18px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         color: var(--primary-text-color);
         white-space: nowrap;
@@ -255,7 +255,7 @@ export class RsRoomCard extends LitElement {
         align-items: center;
         gap: 5px;
         min-width: 0;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
         white-space: nowrap;
         overflow: hidden;
@@ -295,7 +295,7 @@ export class RsRoomCard extends LitElement {
         gap: 8px;
         /* plain text, not a filled bar: it must not look like the quick choice it replaces */
         padding: 0 4px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         --mdc-icon-size: 18px;
         min-width: 0;
@@ -323,7 +323,7 @@ export class RsRoomCard extends LitElement {
         background: var(--card-background-color, transparent);
         color: var(--primary-color);
         font: inherit;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         cursor: pointer;
         position: relative;
@@ -372,7 +372,7 @@ export class RsRoomCard extends LitElement {
       }
 
       .emptysub {
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         margin-top: 2px;
       }

@@ -965,7 +965,7 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .name {
-        font-size: 16px;
+        font-size: var(--ha-font-size-l, 16px);
         font-weight: 500;
         color: var(--primary-text-color);
         text-decoration: none;
@@ -984,7 +984,7 @@ export class RoomMindRoomCard extends LitElement {
       .mode-pill {
         flex-shrink: 0;
         gap: 5px;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         padding: 3px 10px;
         border-radius: 12px;
       }
@@ -1002,7 +1002,7 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .current {
-        font-size: 40px;
+        font-size: var(--ha-font-size-5xl, 40px);
         font-weight: 300;
         line-height: 1;
         color: var(--primary-text-color);
@@ -1010,7 +1010,7 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .unit {
-        font-size: 18px;
+        font-size: calc(18px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         margin-left: 2px;
       }
@@ -1019,7 +1019,7 @@ export class RoomMindRoomCard extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 2px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         padding-bottom: 3px;
       }
@@ -1047,7 +1047,7 @@ export class RoomMindRoomCard extends LitElement {
         margin-top: 12px;
         padding: 4px 10px;
         border-radius: 12px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-variant-numeric: tabular-nums;
       }
 
@@ -1077,14 +1077,14 @@ export class RoomMindRoomCard extends LitElement {
 
       .hint {
         margin-top: 10px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
       }
 
       .hint.error,
       .error {
         color: var(--rs-err-text);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
       }
 
       .error:not(:empty) {
@@ -1096,7 +1096,7 @@ export class RoomMindRoomCard extends LitElement {
         align-items: center;
         min-height: 44px;
         color: var(--primary-color);
-        font-size: 14px;
+        font-size: var(--ha-font-size-m, 14px);
       }
 
       section {
@@ -1107,7 +1107,7 @@ export class RoomMindRoomCard extends LitElement {
 
       h4 {
         margin: 0 0 8px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         color: var(--secondary-text-color);
       }
@@ -1156,7 +1156,7 @@ export class RoomMindRoomCard extends LitElement {
         border-radius: 10px;
         background: transparent;
         color: var(--primary-text-color);
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         line-height: 1.2;
         text-align: center;
         cursor: pointer;
@@ -1203,7 +1203,7 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .field-label {
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
       }
 
@@ -1213,7 +1213,7 @@ export class RoomMindRoomCard extends LitElement {
         flex-wrap: wrap;
         gap: 8px;
         margin-top: 10px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
       }
 
@@ -1224,7 +1224,7 @@ export class RoomMindRoomCard extends LitElement {
         border: 1px solid var(--primary-color);
         background: transparent;
         color: var(--primary-color);
-        font-size: 14px;
+        font-size: var(--ha-font-size-m, 14px);
         font-weight: 500;
         cursor: pointer;
       }
@@ -1242,7 +1242,7 @@ export class RoomMindRoomCard extends LitElement {
         border: none;
         background: transparent;
         cursor: pointer;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
       }
 
@@ -1323,7 +1323,7 @@ export class RoomMindRoomCard extends LitElement {
         display: flex;
         align-items: center;
         gap: 4px;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
       }
 
@@ -1347,7 +1347,7 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .row-label {
-        font-size: 14px;
+        font-size: var(--ha-font-size-m, 14px);
         color: var(--primary-text-color);
       }
 
@@ -1401,7 +1401,7 @@ export class RoomMindRoomCard extends LitElement {
         justify-content: center;
         white-space: nowrap;
         text-align: center;
-        font-size: 15px;
+        font-size: calc(15px * var(--ha-font-size-scale, 1));
         font-variant-numeric: tabular-nums;
         color: var(--primary-text-color);
       }
@@ -1417,7 +1417,7 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .compact .name {
-        font-size: 15px;
+        font-size: calc(15px * var(--ha-font-size-scale, 1));
         line-height: 1.25;
         white-space: normal;
         overflow-wrap: break-word;
@@ -1436,11 +1436,11 @@ export class RoomMindRoomCard extends LitElement {
       }
 
       .compact .current {
-        font-size: 28px;
+        font-size: var(--ha-font-size-3xl, 28px);
       }
 
       .compact .unit {
-        font-size: 14px;
+        font-size: var(--ha-font-size-m, 14px);
       }
 
       .compact .override-status {

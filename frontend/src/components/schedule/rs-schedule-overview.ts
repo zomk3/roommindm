@@ -204,13 +204,13 @@ export class RsScheduleOverview extends LitElement {
         padding: var(--rs-space-2) var(--rs-space-4) 0;
       }
       .kind-label {
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
       }
       .note {
         margin: 0;
         padding: 0 var(--rs-space-1);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         line-height: 1.5;
         color: var(--secondary-text-color);
       }

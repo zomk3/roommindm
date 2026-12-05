@@ -178,7 +178,7 @@ export class RsSettingsControl extends RsSettingsBase {
     css`
       .preheat-lead {
         margin: 10px 0 0;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         color: var(--primary-text-color);
       }
@@ -192,14 +192,14 @@ export class RsSettingsControl extends RsSettingsBase {
         accent-color: var(--primary-color);
       }
       .slider-label {
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
         white-space: nowrap;
       }
       .helper-link {
         display: inline-block;
         margin-top: 6px;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--primary-color);
         text-decoration: none;
       }

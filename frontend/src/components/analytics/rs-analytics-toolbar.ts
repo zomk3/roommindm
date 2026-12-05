@@ -300,7 +300,7 @@ export class RsAnalyticsToolbar extends LitElement {
       }
 
       .range-text {
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;

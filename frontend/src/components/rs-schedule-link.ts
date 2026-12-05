@@ -114,7 +114,7 @@ export class RsScheduleLink extends LitElement {
     }
     .hint {
       color: var(--secondary-text-color);
-      font-size: 12px;
+      font-size: var(--ha-font-size-s, 12px);
     }
     a {
       color: var(--primary-color);

@@ -17,7 +17,7 @@ export class RsBadge extends LitElement {
     }
 
     .badge {
-      font-size: 10px;
+      font-size: var(--ha-font-size-xs, 10px);
       font-weight: 600;
       color: var(--primary-color);
       background: color-mix(in srgb, var(--primary-color) 12%, transparent);

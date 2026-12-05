@@ -27,7 +27,7 @@ export class RsRadioGroup extends LitElement {
       align-items: center;
       gap: 8px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: var(--ha-font-size-m, 14px);
       color: var(--primary-text-color);
     }
   `;

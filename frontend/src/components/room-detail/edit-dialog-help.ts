@@ -17,7 +17,7 @@ export const editDialogHelpStyles = css`
     padding: 10px 14px;
     margin: 8px 0;
     font-family: var(--code-font-family, monospace);
-    font-size: 12px;
+    font-size: var(--ha-font-size-s, 12px);
     line-height: 1.6;
     white-space: pre;
     overflow-x: auto;
@@ -34,7 +34,7 @@ export const editDialogHelpStyles = css`
     display: inline-block;
     margin-top: 12px;
     color: var(--primary-color);
-    font-size: 12px;
+    font-size: var(--ha-font-size-s, 12px);
     text-decoration: none;
   }
 

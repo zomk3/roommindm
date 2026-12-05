@@ -40,7 +40,7 @@ export class RsSettingsOrphans extends RsSettingsBase {
       }
       .orphan-id {
         overflow-wrap: anywhere;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
         color: var(--secondary-text-color);
       }
       rs-confirm-button {

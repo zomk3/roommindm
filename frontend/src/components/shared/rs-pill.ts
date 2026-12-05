@@ -48,7 +48,7 @@ export class RsPill extends LitElement {
         border: 1px solid var(--divider-color);
         background: var(--card-background-color, var(--primary-background-color));
         color: var(--primary-text-color);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
         --mdc-icon-size: 18px;

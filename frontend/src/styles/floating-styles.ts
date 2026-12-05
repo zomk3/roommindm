@@ -37,7 +37,7 @@ export const floatingStyles = css`
     width: max-content;
     max-width: min(280px, calc(100vw - 16px));
     padding: 8px 12px;
-    font-size: 12px;
+    font-size: var(--ha-font-size-s, 12px);
     font-weight: 400;
     line-height: 1.5;
     letter-spacing: normal;

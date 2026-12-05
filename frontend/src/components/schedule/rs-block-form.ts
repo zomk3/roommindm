@@ -115,7 +115,7 @@ export class RsBlockForm extends LitElement {
         background-color: var(--rs-surface);
         color: var(--primary-text-color);
         font: inherit;
-        font-size: 16px;
+        font-size: var(--ha-font-size-l, 16px);
         font-variant-numeric: tabular-nums;
       }
 

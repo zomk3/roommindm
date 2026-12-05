@@ -163,7 +163,7 @@ export class RsSettingsReset extends RsSettingsBase {
     css`
       .hint {
         color: var(--secondary-text-color);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         margin: 0;
       }
 

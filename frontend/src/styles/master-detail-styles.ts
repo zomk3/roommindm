@@ -71,7 +71,7 @@ export const masterDetailStyles = css`
   }
 
   .master-name {
-    font-size: 14px;
+    font-size: var(--ha-font-size-m, 14px);
     font-weight: 450;
     color: var(--primary-text-color);
     overflow: hidden;
@@ -89,7 +89,7 @@ export const masterDetailStyles = css`
   .type-pill,
   .meta-pill {
     display: inline-block;
-    font-size: 10px;
+    font-size: var(--ha-font-size-xs, 10px);
     font-weight: 500;
     padding: 1px 8px;
     border-radius: 8px;
@@ -108,7 +108,7 @@ export const masterDetailStyles = css`
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 10px;
+    font-size: var(--ha-font-size-xs, 10px);
     font-weight: 500;
     color: var(--rs-warn-text);
     background: color-mix(in srgb, var(--rs-warn) 10%, transparent);
@@ -140,7 +140,7 @@ export const masterDetailStyles = css`
     flex: 1;
     min-height: 180px;
     color: var(--secondary-text-color);
-    font-size: 13px;
+    font-size: calc(13px * var(--ha-font-size-scale, 1));
     font-style: italic;
     opacity: 0.7;
     text-align: center;
@@ -160,14 +160,14 @@ export const masterDetailStyles = css`
   }
 
   .detail-title {
-    font-size: 15px;
+    font-size: calc(15px * var(--ha-font-size-scale, 1));
     font-weight: 500;
     color: var(--primary-text-color);
   }
 
   .detail-entity-id {
     font-family: var(--code-font-family, monospace);
-    font-size: 11px;
+    font-size: calc(11px * var(--ha-font-size-scale, 1));
     color: var(--secondary-text-color);
     opacity: 0.7;
   }
@@ -200,7 +200,7 @@ export const masterDetailStyles = css`
   }
 
   .detail-hint {
-    font-size: 12px;
+    font-size: var(--ha-font-size-s, 12px);
     color: var(--secondary-text-color);
     line-height: 1.5;
   }
@@ -221,7 +221,7 @@ export const masterDetailStyles = css`
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 14px;
+    font-size: var(--ha-font-size-m, 14px);
     color: var(--primary-text-color);
   }
 
@@ -245,7 +245,7 @@ export const masterDetailStyles = css`
   }
 
   .block-title {
-    font-size: 12px;
+    font-size: var(--ha-font-size-s, 12px);
     font-weight: 500;
     color: var(--secondary-text-color);
     text-transform: uppercase;
@@ -255,7 +255,7 @@ export const masterDetailStyles = css`
 
   .empty-list {
     color: var(--secondary-text-color);
-    font-size: 13px;
+    font-size: calc(13px * var(--ha-font-size-scale, 1));
     font-style: italic;
     padding: 12px 14px;
   }

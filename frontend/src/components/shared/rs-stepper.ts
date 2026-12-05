@@ -77,7 +77,7 @@ export class RsStepper extends LitElement {
         background: transparent;
         color: var(--primary-text-color);
         font-family: inherit;
-        font-size: 16px;
+        font-size: var(--ha-font-size-l, 16px);
         font-variant-numeric: tabular-nums;
         text-align: end;
       }

@@ -65,7 +65,7 @@ export class RsSettingsBase extends LitElement {
 
       .section-title {
         margin: 0 0 var(--rs-space-2);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         color: var(--secondary-text-color);
       }
@@ -79,7 +79,7 @@ export class RsSettingsBase extends LitElement {
 
       .note {
         margin: 0;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         line-height: 1.5;
         color: var(--secondary-text-color);
       }

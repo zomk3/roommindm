@@ -113,7 +113,7 @@ export class RsSettingsTariff extends RsSettingsBase {
         display: flex;
         flex-direction: column;
         gap: 8px;
-        font-size: 14px;
+        font-size: var(--ha-font-size-m, 14px);
       }
       label.toggle-row {
         flex-direction: row;
@@ -129,7 +129,7 @@ export class RsSettingsTariff extends RsSettingsBase {
       }
       .hint {
         color: var(--secondary-text-color);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         line-height: 1.5;
       }
       .checks {

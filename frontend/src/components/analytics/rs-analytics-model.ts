@@ -573,7 +573,7 @@ export class RsAnalyticsModel extends LitElement {
       }
 
       .confidence-value {
-        font-size: 44px;
+        font-size: calc(44px * var(--ha-font-size-scale, 1));
         font-weight: 300;
         line-height: 1;
         font-variant-numeric: tabular-nums;
@@ -626,7 +626,7 @@ export class RsAnalyticsModel extends LitElement {
         gap: var(--rs-space-3);
         align-items: flex-start;
         padding-bottom: 14px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
       }
 
       .step:last-child {
@@ -717,7 +717,7 @@ export class RsAnalyticsModel extends LitElement {
         align-items: baseline;
         justify-content: space-between;
         gap: var(--rs-space-3);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
       }
 
       .fact dt {

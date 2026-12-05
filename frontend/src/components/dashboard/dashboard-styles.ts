@@ -17,7 +17,7 @@ export const dashboardStyles = css`
     align-items: center;
     gap: 8px;
     margin: 20px 4px 10px;
-    font-size: 16px;
+    font-size: var(--ha-font-size-l, 16px);
     font-weight: 500;
   }
 
@@ -27,7 +27,7 @@ export const dashboardStyles = css`
 
   h2.floor .count {
     font-weight: 400;
-    font-size: 14px;
+    font-size: var(--ha-font-size-m, 14px);
     color: var(--secondary-text-color);
     font-variant-numeric: tabular-nums;
   }
@@ -76,7 +76,7 @@ export const dashboardStyles = css`
 
   .placeholder p {
     margin: 0;
-    font-size: 15px;
+    font-size: calc(15px * var(--ha-font-size-scale, 1));
     max-width: 400px;
     line-height: 1.5;
   }

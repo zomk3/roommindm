@@ -112,7 +112,7 @@ export class RsRoomHero extends LitElement {
         padding: 0 4px;
         border-radius: 4px;
         background: var(--ha-card-background, var(--card-background-color));
-        font-size: 11px;
+        font-size: calc(11px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
       }
 
@@ -231,7 +231,7 @@ export class RsRoomHero extends LitElement {
 
       .now {
         margin-top: 14px;
-        font-size: 64px;
+        font-size: calc(64px * var(--ha-font-size-scale, 1));
         font-weight: 300;
         letter-spacing: -1.5px;
         line-height: 1;
@@ -241,7 +241,7 @@ export class RsRoomHero extends LitElement {
       }
 
       .now small {
-        font-size: 22px;
+        font-size: calc(22px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         letter-spacing: 0;
         margin: 6px 0 0 4px;
@@ -256,7 +256,7 @@ export class RsRoomHero extends LitElement {
         flex-wrap: wrap;
         gap: 4px 14px;
         margin-top: 10px;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         color: var(--secondary-text-color);
         font-variant-numeric: tabular-nums;
       }
@@ -308,7 +308,7 @@ export class RsRoomHero extends LitElement {
       }
 
       .target .v {
-        font-size: 28px;
+        font-size: var(--ha-font-size-3xl, 28px);
         line-height: 1.2;
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
@@ -334,7 +334,7 @@ export class RsRoomHero extends LitElement {
         gap: 4px;
         color: var(--primary-text-color);
         font-weight: 500;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         --mdc-icon-size: 15px;
       }
 

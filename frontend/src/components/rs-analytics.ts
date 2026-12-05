@@ -357,7 +357,7 @@ export class RsAnalytics extends LitElement {
     }
 
     .no-data p {
-      font-size: 15px;
+      font-size: calc(15px * var(--ha-font-size-scale, 1));
       max-width: 400px;
       line-height: 1.5;
       margin-top: 16px;
@@ -369,7 +369,7 @@ export class RsAnalytics extends LitElement {
       justify-content: center;
       padding: 80px 16px;
       color: var(--secondary-text-color);
-      font-size: 14px;
+      font-size: var(--ha-font-size-m, 14px);
     }
   `;
 }

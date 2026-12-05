@@ -9,7 +9,7 @@ export const modeStyles = css`
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ha-font-size-scale, 1));
     font-weight: 500;
     padding: 4px 14px;
     border-radius: 16px;

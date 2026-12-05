@@ -1027,7 +1027,7 @@ export class RsSettings extends LitElement {
 
       h2 {
         margin: 0;
-        font-size: 22px;
+        font-size: calc(22px * var(--ha-font-size-scale, 1));
         font-weight: 400;
         line-height: 1.3;
         overflow-wrap: anywhere;
@@ -1053,7 +1053,7 @@ export class RsSettings extends LitElement {
       .page-text p {
         margin: var(--rs-space-1) 0 0;
         color: var(--secondary-text-color);
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         line-height: 1.5;
         max-width: 70ch;
       }

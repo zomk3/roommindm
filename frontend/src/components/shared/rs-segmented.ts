@@ -66,7 +66,7 @@ export class RsSegmented extends LitElement {
         background: none;
         color: var(--secondary-text-color);
         font: inherit;
-        font-size: 13px;
+        font-size: calc(13px * var(--ha-font-size-scale, 1));
         font-weight: 500;
         display: flex;
         align-items: center;
@@ -89,7 +89,7 @@ export class RsSegmented extends LitElement {
       :host([size="sm"]) button {
         height: 28px;
         padding: 0 10px;
-        font-size: 12px;
+        font-size: var(--ha-font-size-s, 12px);
       }
 
       /* sm stays compact; the tap target grows only vertically, sideways it would cover a neighbour */
