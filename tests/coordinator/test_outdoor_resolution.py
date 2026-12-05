@@ -216,11 +216,11 @@ async def test_notification_fires_after_threshold(hass, mock_config_entry, monke
     """Notification raised once OUTDOOR_UNAVAILABLE_NOTIFY_CYCLES is reached."""
     create_mock = MagicMock()
     monkeypatch.setattr(
-        "custom_components.roommind.coordinator.async_create_notification",
+        "custom_components.roommind.coordination.sensors.async_create_notification",
         create_mock,
     )
     monkeypatch.setattr(
-        "custom_components.roommind.coordinator.async_dismiss_notification",
+        "custom_components.roommind.coordination.sensors.async_dismiss_notification",
         MagicMock(),
     )
 
@@ -251,7 +251,7 @@ async def test_notification_disabled_by_setting(hass, mock_config_entry, monkeyp
     """outdoor_unavailable_notify=False suppresses the notification entirely."""
     create_mock = MagicMock()
     monkeypatch.setattr(
-        "custom_components.roommind.coordinator.async_create_notification",
+        "custom_components.roommind.coordination.sensors.async_create_notification",
         create_mock,
     )
 
@@ -278,11 +278,11 @@ async def test_notification_dismissed_when_outdoor_returns(hass, mock_config_ent
     create_mock = MagicMock()
     dismiss_mock = MagicMock()
     monkeypatch.setattr(
-        "custom_components.roommind.coordinator.async_create_notification",
+        "custom_components.roommind.coordination.sensors.async_create_notification",
         create_mock,
     )
     monkeypatch.setattr(
-        "custom_components.roommind.coordinator.async_dismiss_notification",
+        "custom_components.roommind.coordination.sensors.async_dismiss_notification",
         dismiss_mock,
     )
 

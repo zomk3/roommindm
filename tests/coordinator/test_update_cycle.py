@@ -375,11 +375,11 @@ class TestCoverageGaps:
     @pytest.mark.asyncio
     async def test_get_area_name_returns_area_id_when_area_none(self, hass, mock_config_entry):
         """_get_area_name returns area_id when area is not found."""
-        from custom_components.roommind.coordinator import _get_area_name
+        from custom_components.roommind.coordination.shared import _get_area_name
 
         mock_reg = MagicMock()
         mock_reg.async_get_area.return_value = None
-        with patch("custom_components.roommind.coordinator.ar.async_get", return_value=mock_reg):
+        with patch("custom_components.roommind.coordination.shared.ar.async_get", return_value=mock_reg):
             result = _get_area_name(hass, "nonexistent_area")
         assert result == "nonexistent_area"
 
