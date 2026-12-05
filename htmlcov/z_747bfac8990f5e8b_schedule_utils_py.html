@@ -65,7 +65,7 @@
             <a id="nextFileLink" class="nav" href="z_747bfac8990f5e8b_sensor_utils_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-05 20:23 +0000
+            created at 2026-12-05 20:34 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -717,7 +717,7 @@
     <p class="run"><span class="n"><a id="t635" href="#t635">635</a></span><span class="t">            <span class="nam">result</span> <span class="op">=</span> <span class="nam">response</span><span class="op">[</span><span class="nam">schedule_entity_id</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t636" href="#t636">636</a></span><span class="t">            <span class="key">if</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">result</span><span class="op">,</span> <span class="nam">dict</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t637" href="#t637">637</a></span><span class="t">                <span class="nam">blocks</span> <span class="op">=</span> <span class="nam">dict</span><span class="op">(</span><span class="nam">result</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t638" href="#t638">638</a></span><span class="t">    <span class="key">except</span> <span class="nam">Exception</span> <span class="key">as</span> <span class="nam">err</span><span class="op">:</span>  <span class="com"># noqa: BLE001</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t638" href="#t638">638</a></span><span class="t">    <span class="key">except</span> <span class="nam">Exception</span> <span class="key">as</span> <span class="nam">err</span><span class="op">:</span>  <span class="com"># noqa: BLE001 - another integration&#x27;s service; the error is reported below</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t639" href="#t639">639</a></span><span class="t">        <span class="nam">error</span> <span class="op">=</span> <span class="nam">err</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t640" href="#t640">640</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t641" href="#t641">641</a></span><span class="t">    <span class="key">if</span> <span class="nam">blocks</span> <span class="key">is</span> <span class="key">not</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
@@ -819,7 +819,7 @@
     <p class="run"><span class="n"><a id="t737" href="#t737">737</a></span><span class="t">        <span class="key">from</span> <span class="op">.</span><span class="nam">temp_utils</span> <span class="key">import</span> <span class="nam">ha_temp_to_celsius</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t738" href="#t738">738</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t739" href="#t739">739</a></span><span class="t">        <span class="nam">_hass</span> <span class="op">=</span> <span class="nam">hass</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t740" href="#t740">740</a></span><span class="t">        <span class="nam">converter</span> <span class="op">=</span> <span class="key">lambda</span> <span class="nam">v</span><span class="op">:</span> <span class="nam">ha_temp_to_celsius</span><span class="op">(</span><span class="nam">_hass</span><span class="op">,</span> <span class="nam">v</span><span class="op">)</span>  <span class="com"># noqa: E731</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t740" href="#t740">740</a></span><span class="t">        <span class="nam">converter</span> <span class="op">=</span> <span class="key">lambda</span> <span class="nam">v</span><span class="op">:</span> <span class="nam">ha_temp_to_celsius</span><span class="op">(</span><span class="nam">_hass</span><span class="op">,</span> <span class="nam">v</span><span class="op">)</span>  <span class="com"># noqa: E731 - binds the hass of this call</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t741" href="#t741">741</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t742" href="#t742">742</a></span><span class="t">    <span class="key">def</span> <span class="nam">resolver</span><span class="op">(</span><span class="nam">ts</span><span class="op">:</span> <span class="nam">float</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">TargetTemps</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t743" href="#t743">743</a></span><span class="t">        <span class="nam">targets</span> <span class="op">=</span> <span class="nam">resolve_targets_at_time</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
@@ -866,7 +866,7 @@
             <a class="nav" href="z_747bfac8990f5e8b_sensor_utils_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-05 20:23 +0000
+            created at 2026-12-05 20:34 +0000
         </p>
     </div>
 </footer>
