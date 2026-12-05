@@ -111,6 +111,8 @@ test("the automatic dehumidification switch carries its on/off rules as info", a
   });
   const row = rows.find((r) => r.heading === "Automatic dehumidification") as unknown as Element;
   const info = row.querySelector("rs-info-icon") as unknown as { text: string };
-  expect(info.text).toContain("off once the humidity is at or below “Switch off at”, also on mold risk");
+  expect(info.text).toContain(
+    "off once the humidity is at or below “Switch off at”, also on mold risk",
+  );
   expect(info.text).toContain("switching delay");
 });
