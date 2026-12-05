@@ -5,7 +5,37 @@ from __future__ import annotations
 import voluptuous as vol
 from homeassistant import data_entry_flow
 from homeassistant.components.repairs import RepairsFlow
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
+
+from .const import DOMAIN
+from .store import find_store
+from .utils.presence_utils import rooms_with_foreign_persons
+
+PRESENCE_PERSONS_ISSUE = "presence_persons_not_global"
+
+
+@callback
+def async_check_presence_persons(hass: HomeAssistant) -> None:
+    """Raise a repair issue while a room has presence persons outside the global list."""
+    store = find_store(hass)
+    if store is None:
+        return
+    found = rooms_with_foreign_persons(store.get_settings(), store.get_rooms())
+    if not found:
+        ir.async_delete_issue(hass, DOMAIN, PRESENCE_PERSONS_ISSUE)
+        return
+    lines = [f"- {area_id}: {', '.join(persons)}" for area_id, persons in sorted(found.items())]
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        PRESENCE_PERSONS_ISSUE,
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=PRESENCE_PERSONS_ISSUE,
+        translation_placeholders={"rooms": "\n".join(lines)},
+    )
 
 
 class RestartRequiredFixFlow(RepairsFlow):

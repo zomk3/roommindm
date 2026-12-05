@@ -201,7 +201,16 @@ class RoomMindStore:
         return copy.deepcopy(dict(self._settings))
 
     async def async_save_settings(self, changes: dict) -> dict:
-        """Merge changes into global settings and persist."""
+        """Merge changes into global settings and persist.
+
+        Persons dropped from the global presence persons also leave every room.
+        """
+        if "presence_persons" in changes:
+            kept = set(changes["presence_persons"])
+            for room in self._data.values():
+                room_persons = room.get("presence_persons")
+                if room_persons and not kept.issuperset(room_persons):
+                    room["presence_persons"] = [p for p in room_persons if p in kept]
         self._settings.update(changes)
         await self._async_save()
         return dict(self._settings)

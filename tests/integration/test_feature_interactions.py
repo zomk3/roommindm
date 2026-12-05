@@ -146,7 +146,7 @@ class TestPresenceInteractions:
 
     @pytest.mark.asyncio
     async def test_per_room_presence_overrides_global(self, coordinator, real_store):
-        """Per-room presence persons should override global list."""
+        """Per-room presence persons (a subset of the global list) decide over the full list."""
         room = {**ROOM_LIVING, "presence_persons": ["person.anna"]}
         await setup_room(
             real_store,
@@ -154,7 +154,7 @@ class TestPresenceInteractions:
             settings={
                 "outdoor_temp_sensor": "sensor.outdoor_temp",
                 "presence_enabled": True,
-                "presence_persons": ["person.kevin"],
+                "presence_persons": ["person.kevin", "person.anna"],
             },
         )
         coordinator.hass.states.get = MagicMock(

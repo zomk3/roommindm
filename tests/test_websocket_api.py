@@ -4719,3 +4719,67 @@ async def test_save_settings_compressor_master_not_roommind_itself(ws_hass, stor
     )
     await _save_settings(ws_hass, connection, validated)
     assert connection.send_error.call_args[0][1] == "invalid_master_entity"
+
+
+@pytest.mark.asyncio
+async def test_save_room_rejects_persons_outside_global(ws_hass, store, connection):
+    """Room persons must be a subset of the global persons."""
+    await store.async_load()
+    await store.async_save_settings({"presence_persons": ["person.a"]})
+
+    msg = {
+        "id": 20,
+        "type": "roommind/rooms/save",
+        "area_id": "r",
+        "presence_persons": ["person.a", "person.b", "person.c"],
+    }
+    await _save_room(ws_hass, connection, msg)
+
+    connection.send_result.assert_not_called()
+    args = connection.send_error.call_args
+    assert args[0][1] == "invalid"
+    assert args.kwargs["translation_key"] == "presence_person_not_global"
+    assert args.kwargs["translation_placeholders"] == {"entities": "person.b, person.c"}
+    assert store.get_room("r") is None
+
+
+@pytest.mark.asyncio
+async def test_save_room_rejects_persons_with_empty_global(ws_hass, store, connection):
+    """With no global persons every room person is rejected."""
+    await store.async_load()
+
+    msg = {"id": 21, "type": "roommind/rooms/save", "area_id": "r", "presence_persons": ["person.a"]}
+    await _save_room(ws_hass, connection, msg)
+
+    assert connection.send_error.call_args.kwargs["translation_key"] == "presence_person_not_global"
+
+
+@pytest.mark.asyncio
+async def test_save_room_accepts_subset_and_empty(ws_hass, store, connection):
+    """A subset of the global persons and an empty list are saved."""
+    await store.async_load()
+    await store.async_save_settings({"presence_persons": ["person.a", "person.b"]})
+
+    await _save_room(ws_hass, connection, {"id": 22, "type": "t", "area_id": "r", "presence_persons": ["person.a"]})
+    assert store.get_room("r")["presence_persons"] == ["person.a"]
+
+    await _save_room(ws_hass, connection, {"id": 23, "type": "t", "area_id": "r", "presence_persons": []})
+    assert store.get_room("r")["presence_persons"] == []
+    assert connection.send_error.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_save_settings_removes_persons_from_rooms(ws_hass, store, connection):
+    """Removing a person globally removes it from every room."""
+    await store.async_load()
+    await store.async_save_settings({"presence_persons": ["person.a", "person.b"]})
+    await store.async_save_room("r1", {"presence_persons": ["person.a", "person.b"]})
+    await store.async_save_room("r2", {"presence_persons": ["person.b"]})
+    await store.async_save_room("r3", {"presence_persons": []})
+
+    await _save_settings(ws_hass, connection, {"id": 24, "type": "t", "presence_persons": ["person.a"]})
+
+    assert store.get_room("r1")["presence_persons"] == ["person.a"]
+    assert store.get_room("r2")["presence_persons"] == []
+    assert store.get_room("r3")["presence_persons"] == []
+    assert store.get_settings()["presence_persons"] == ["person.a"]

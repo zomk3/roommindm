@@ -113,3 +113,14 @@ def is_room_vacant(hass: HomeAssistant, room: dict, now: float) -> bool:
         last_change = max(last_change, state.last_changed.timestamp())
     delay_minutes = float(room.get("occupancy_eco_delay", DEFAULT_OCCUPANCY_ECO_DELAY_MINUTES))
     return now - last_change >= delay_minutes * 60
+
+
+def rooms_with_foreign_persons(settings: dict, rooms: dict[str, dict]) -> dict[str, list[str]]:
+    """Return area_id -> room persons missing from the global presence persons."""
+    global_persons = set(settings.get("presence_persons", []))
+    found: dict[str, list[str]] = {}
+    for area_id, room in rooms.items():
+        foreign = [p for p in room.get("presence_persons", []) if p not in global_persons]
+        if foreign:
+            found[area_id] = foreign
+    return found

@@ -25,6 +25,10 @@
     "deprecated_entities": {
       "title": "Entités RoomMind à remplacer",
       "description": "Chaque pièce a maintenant une entité climat (`climate.roommind_` suivi de l’ID de la pièce) qui affiche et pilote la pièce : température cible, préréglages confort/éco, mode et ce que fait RoomMind en ce moment. Les anciennes entités par pièce fonctionnent encore, mais seront supprimées dans une prochaine version. Elles sont encore utilisées directement par des automatisations ou des scripts :\n\n{entities}\n\nÀ utiliser à la place :\n- capteur de température cible → température cible de l’entité climat\n- capteur de mode → son `hvac_action`\n- entité de dérogation → `climate.set_temperature` ou un préréglage de l’entité climat (valable selon le réglage Modifications manuelles de la pièce, par défaut jusqu’au prochain changement de planification, le préréglage Planification (`none`) revient à la planification)\n\nCet avis disparaît dès que plus rien ne les utilise (vérifié au démarrage de Home Assistant)."
+    },
+    "presence_persons_not_global": {
+      "title": "Personnes de pièce absentes de la liste globale",
+      "description": "Certaines pièces utilisent des personnes de présence qui ne figurent pas dans les personnes de présence globales et n'ont donc aucun effet :\n\n{rooms}\n\nAjoutez-les dans Réglages > Présence ou retirez-les de la pièce. Cet avis disparaît dès que chaque pièce n'utilise que des personnes globales."
     }
   },
   "entity": {
@@ -124,6 +128,9 @@
     },
     "own_entity": {
       "message": "L'entité {entity_id} de RoomMind ne peut pas être attribuée à une pièce."
+    },
+    "presence_person_not_global": {
+      "message": "Les personnes d'une pièce doivent d'abord être sélectionnées dans les réglages de présence globaux : {entities}"
     },
     "room_not_found": {
       "message": "Pièce {area_id} introuvable."

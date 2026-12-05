@@ -60,6 +60,7 @@ from .const import (
 )
 from .control.direct_valve import async_release_valve
 from .errors import RoomMindValidationError
+from .repairs import async_check_presence_persons
 from .services.analytics_service import (
     _compute_target_forecast,  # noqa: F401 - re-exported for tests
     _csv_to_points,  # noqa: F401 - re-exported for tests
@@ -809,6 +810,19 @@ async def websocket_save_room(
             connection, msg["id"], websocket_api.ERR_UNAUTHORIZED, "admin_only", "Only administrators can change this"
         )
         return
+    room_persons = config.get("presence_persons")
+    if room_persons:
+        foreign = [p for p in room_persons if p not in store.get_settings().get("presence_persons", [])]
+        if foreign:
+            _send_error(
+                connection,
+                msg["id"],
+                "invalid",
+                "presence_person_not_global",
+                "Room persons must be selected in the global presence settings first: {entities}",
+                entities=", ".join(foreign),
+            )
+            return
     merged = {**(store.get_room(area_id) or {}), **config}
     if merged.get("dehumidifier_lower_bound", 50) >= merged.get("dehumidifier_upper_bound", 60):
         _send_error(
@@ -891,6 +905,7 @@ async def websocket_save_room(
             await store.async_save_thermal_data(coordinator.model_manager.to_dict())
         await coordinator.async_room_added(room)
 
+    async_check_presence_persons(hass)
     connection.send_result(msg["id"], {"room": room})
 
 
@@ -1491,6 +1506,7 @@ async def websocket_save_settings(
         ]
 
     settings = await store.async_save_settings(changes)
+    async_check_presence_persons(hass)
     connection.send_result(msg["id"], {"settings": settings})
     coordinator = _get_coordinator(hass)
     if "climate_control_active" in changes and coordinator:

@@ -26,6 +26,7 @@ from .const import DOMAIN, PLATFORMS, VERSION
 from .control.direct_valve import async_release_all_valves, clear_valve_cache
 from .coordinator import RoomMindConfigEntry, RoomMindCoordinator
 from .deprecation import async_schedule_deprecation_check
+from .repairs import async_check_presence_persons
 from .store import DATA_STORE, RoomMindStore, find_store, get_store
 from .utils.area_utils import rooms_with_area
 from .utils.device_utils import configured_valves
@@ -72,6 +73,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RoomMindConfigEntry) -> 
     # Clean up orphaned entities (e.g. cover entities for rooms without covers)
     coordinator.cleanup_orphaned_entities()
     async_schedule_deprecation_check(hass)
+    async_check_presence_persons(hass)
 
     await _async_register_panel(hass)
     await _async_register_card(hass)

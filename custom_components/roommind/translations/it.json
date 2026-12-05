@@ -25,6 +25,10 @@
     "deprecated_entities": {
       "title": "Entità RoomMind da sostituire",
       "description": "Ogni stanza ha ora un'unica entità clima (`climate.roommind_` più l'ID della stanza) che mostra e controlla la stanza: temperatura obiettivo, preset comfort/eco, modalità e cosa sta facendo RoomMind. Le vecchie entità per stanza funzionano ancora, ma verranno rimosse in una versione futura. Queste sono ancora referenziate direttamente da automazioni o script:\n\n{entities}\n\nCosa usare al loro posto:\n- sensore temperatura obiettivo → temperatura obiettivo dell'entità clima\n- sensore modalità → il suo `hvac_action`\n- entità override → `climate.set_temperature` o un preset dell'entità clima (vale come impostato per la stanza in Modifiche manuali, di default fino al prossimo cambio di programma, il preset Programma (`none`) torna al programma)\n\nQuesto avviso scompare quando nulla le usa più (controllo all'avvio di Home Assistant)."
+    },
+    "presence_persons_not_global": {
+      "title": "Persone della stanza non nell'elenco globale",
+      "description": "Alcune stanze usano persone di presenza che non sono tra le persone di presenza globali e quindi non hanno effetto:\n\n{rooms}\n\nAggiungile in Impostazioni > Presenza oppure rimuovile dalla stanza. Questo avviso scompare quando ogni stanza usa solo persone globali."
     }
   },
   "entity": {
@@ -124,6 +128,9 @@
     },
     "own_entity": {
       "message": "L'entità {entity_id} di RoomMind non può essere assegnata a una stanza."
+    },
+    "presence_person_not_global": {
+      "message": "Le persone di una stanza vanno prima selezionate nelle impostazioni di presenza globali: {entities}"
     },
     "room_not_found": {
       "message": "Stanza {area_id} non trovata."
