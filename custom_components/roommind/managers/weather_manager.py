@@ -57,10 +57,11 @@ class WeatherManager:
                 result = self._convert_forecast_temps(forecasts)  # type: ignore[arg-type]
                 self._outdoor_forecast = result
                 return result
-        except Exception:  # noqa: BLE001
+        except Exception:  # another integration's service; the state attribute is the fallback
             _LOGGER.debug(
                 "weather.get_forecasts service call failed for %s, falling back to state attributes",
                 weather_entity,
+                exc_info=True,
             )
 
         # Fallback: read deprecated state attribute (older HA versions)

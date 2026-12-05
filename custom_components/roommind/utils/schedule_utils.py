@@ -635,7 +635,7 @@ async def read_schedule_blocks(
             result = response[schedule_entity_id]
             if isinstance(result, dict):
                 blocks = dict(result)
-    except Exception as err:  # noqa: BLE001
+    except Exception as err:  # noqa: BLE001 - another integration's service; the error is reported below
         error = err
 
     if blocks is not None:
@@ -737,7 +737,7 @@ def make_target_resolver(
         from .temp_utils import ha_temp_to_celsius
 
         _hass = hass
-        converter = lambda v: ha_temp_to_celsius(_hass, v)  # noqa: E731
+        converter = lambda v: ha_temp_to_celsius(_hass, v)  # noqa: E731 - binds the hass of this call
 
     def resolver(ts: float) -> TargetTemps:
         targets = resolve_targets_at_time(

@@ -489,7 +489,7 @@ async def _send_idle_setpoint(
             {"entity_id": entity_id, "temperature": setpoint},
         )
         _remember_command(entity_id, "set_temperature", {"temperature": setpoint})
-    except Exception:  # noqa: BLE001
+    except Exception:  # a device's integration may raise anything from its service
         _LOGGER.warning(
             "Area '%s': climate.set_temperature(%.1f) failed on '%s'",
             area_id,
@@ -507,7 +507,7 @@ async def _send_off(hass: HomeAssistant, entity_id: str, *, area_id: str) -> boo
             "set_hvac_mode",
             {"entity_id": entity_id, "hvac_mode": "off"},
         )
-    except Exception:  # noqa: BLE001
+    except Exception:  # a device's integration may raise anything from its service
         _LOGGER.warning(
             "Area '%s': climate.set_hvac_mode(off) failed on '%s'",
             area_id,
@@ -748,7 +748,7 @@ async def async_turn_off_climate(
             svc_data,
         )
         _remember_command(entity_id, "set_temperature", svc_data)
-    except Exception:  # noqa: BLE001
+    except Exception:  # a device's integration may raise anything from its service
         _LOGGER.warning(
             "Area '%s': climate.set_temperature(%s) fallback failed on '%s'",
             area_id,
@@ -944,7 +944,7 @@ async def async_idle_device(
                 {"entity_id": entity_id, "temperature": ha_t},
             )
             _remember_command(entity_id, "set_temperature", {"temperature": ha_t}, setback=True)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:  # a device's integration may raise anything from its service
             _LOGGER.warning(
                 "Area '%s': climate.set_temperature(%.1f) failed on '%s'",
                 area_id,
@@ -1019,7 +1019,7 @@ async def async_idle_device(
         # The device may have come back to fan_only on another speed than last time
         _last_by_service.pop((entity_id, "set_fan_mode"), None)
         _sent_at.pop((entity_id, "set_fan_mode"), None)
-    except Exception:  # noqa: BLE001
+    except Exception:  # a device's integration may raise anything from its service
         _LOGGER.warning(
             "Area '%s': climate.set_hvac_mode(fan_only) failed on '%s'",
             area_id,
@@ -1037,7 +1037,7 @@ async def async_idle_device(
                 {"entity_id": entity_id, "fan_mode": fan_mode},
             )
             _note_applied(entity_id, "set_fan_mode", {"fan_mode": fan_mode})
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning(
                 "Area '%s': climate.set_fan_mode('%s') failed on '%s'",
                 area_id,
@@ -1063,7 +1063,7 @@ async def async_climate_command(
             service,
             {"entity_id": entity_id, **data},
         )
-    except Exception:  # noqa: BLE001
+    except Exception:  # a device's integration may raise anything from its service
         _LOGGER.warning("Area '%s': climate.%s%s failed on '%s'", area_id, service, data, entity_id, exc_info=True)
         return False
     _remember_command(entity_id, service, data)
@@ -3860,7 +3860,7 @@ class MPCController:
                         values=_controlled_setpoints(data, temp_intent),
                         switched_on=switches_on,
                     )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning(
                 "Area '%s': climate.%s failed on '%s'",
                 self._area_id,

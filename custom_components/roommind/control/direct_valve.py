@@ -76,7 +76,7 @@ def held_off_opening(climate_eid: str) -> float | None:
 
 def clear_valve_cache() -> None:
     """Forget sent positions (tests, integration setup)."""
-    global _stopped  # noqa: PLW0603
+    global _stopped  # noqa: PLW0603 - module state shared by all valve calls
     _valve_sent.clear()
     _checked.clear()
     _single_written.clear()
@@ -138,7 +138,7 @@ async def _async_set_number(
             "set_value",
             {"entity_id": entity_id, "value": value},
         )
-    except Exception:  # noqa: BLE001
+    except Exception:  # a device's integration may raise anything from its service
         _LOGGER.warning("Area '%s': number.set_value(%s) failed on '%s'", area_id, value, entity_id, exc_info=True)
         return None
     return True
@@ -271,7 +271,7 @@ async def async_release_valve(
                     **({"hvac_mode": "heat"} if held.thermostat_off else {}),
                 },
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning("Area '%s': handing the setpoint back to '%s' failed", area_id, climate_eid, exc_info=True)
 
 
@@ -298,7 +298,7 @@ async def async_release_orphaned_valves(hass: HomeAssistant, configured: dict[st
 
 async def async_release_all_valves(hass: HomeAssistant, configured: dict[str, ValveEntities]) -> None:
     """Unload: stop pinning and hand every configured or still held valve back."""
-    global _stopped  # noqa: PLW0603
+    global _stopped  # noqa: PLW0603 - module state shared by all valve calls
     _stopped = True
     # A held valve goes back through the entities it was written to. The config wins only when
     # it names the same entities (a changed closing mode alone, #482). Other entities in the
@@ -322,5 +322,5 @@ async def async_release_all_valves(hass: HomeAssistant, configured: dict[str, Va
                 hand_back=True,
                 idle_opening=valve.idle_opening,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning("Releasing the valve of '%s' on unload failed", climate_eid, exc_info=True)

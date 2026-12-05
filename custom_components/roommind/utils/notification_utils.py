@@ -194,7 +194,7 @@ async def _async_deliver(hass: HomeAssistant, recipients: list[str], message: st
             async with asyncio.timeout(NOTIFY_TIMEOUT_S):
                 await _async_notify(hass, entity_id, message, title, tag)
             sent_any = True
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:  # noqa: BLE001 - a notify service may raise anything; the persistent notification is the fallback
             _LOGGER.warning("Failed to send mold notification to %s: %s", entity_id, repr(err))
     if not sent_any:
         async_create(hass, message, title=title, notification_id=tag)

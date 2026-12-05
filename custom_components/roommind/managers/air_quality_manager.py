@@ -240,7 +240,7 @@ class VentilationController:
                 "turn_on" if on else "turn_off",
                 {"entity_id": entity_id},
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning(
                 "%s '%s': switching %s failed", self._label, entity_id, "on" if on else "off", exc_info=True
             )

@@ -116,8 +116,8 @@ class ValveManager:
                 )
             else:
                 await async_turn_off_climate(self.hass, eid, area_id="valve_protection")
-        except Exception:  # noqa: BLE001
-            _LOGGER.warning("Valve protection: failed to close '%s' %s", eid, log_context)
+        except Exception:  # a device's integration may raise anything from its service
+            _LOGGER.warning("Valve protection: failed to close '%s' %s", eid, log_context, exc_info=True)
 
     async def async_finish_cycles(
         self,
@@ -225,8 +225,8 @@ class ValveManager:
                         eid,
                         idle_days,
                     )
-                except Exception:  # noqa: BLE001
-                    _LOGGER.warning("Valve protection: failed to start cycle for '%s'", eid)
+                except Exception:  # a device's integration may raise anything from its service
+                    _LOGGER.warning("Valve protection: failed to start cycle for '%s'", eid, exc_info=True)
 
         # Cleanup stale entries (entities no longer configured)
         stale = [eid for eid in self._last_actuation if eid not in all_trvs]

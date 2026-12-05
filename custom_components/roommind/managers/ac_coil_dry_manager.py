@@ -315,7 +315,7 @@ class AcCoilDryManager:
                 targets=TargetTemps(heat=None, cool=None),
                 force_off=True,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning("Area '%s': coil dry drain failed on '%s'", area_id, eid, exc_info=True)
 
     async def _start_blow(self, eid: str, st: CoilDryState, cfg: CoilDryConfig, area_id: str, now: float) -> None:
@@ -441,7 +441,7 @@ class AcCoilDryManager:
                 service,
                 {"entity_id": eid, **data},
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning("Area '%s': coil dry climate.%s failed on '%s'", area_id, service, eid, exc_info=True)
 
     # --- persistence -------------------------------------------------------

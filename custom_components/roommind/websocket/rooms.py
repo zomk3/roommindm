@@ -777,7 +777,7 @@ async def _async_release_dropped_valves(
                 hand_back=hand_back,
                 idle_opening=valve.idle_opening,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning("Room '%s': releasing the valve of '%s' failed", area_id, climate_eid, exc_info=True)
 
 

@@ -355,4 +355,27 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
     - 4933 Tests grün, 197 Sim-Tests grün.
     - Im Sim habe ich jeden Bereich live per WebSocket aufgerufen.
     - `test_same_seed_same_timeline` scheitert lokal auch ohne diese Änderung: HA stürzt im zweiten Lauf mit Exit -11 ab (Python 3.14 auf macOS, ohne ffmpeg). Das ist offen und nicht von Schritt 6.
+- **Schritt 7 (Q-M6):** Alle 51 `except Exception` gesichtet.
+  - **Gruppe 1, bleibt breit (40):** Dienste fremder Integrationen und Schutz der Regelschleife.
+    - Gerätebefehle (`climate`, `number`, Ventile, Lüfter, Master-Geräte), Benachrichtigungen, Wetter und Zeitplan-Abfragen. Der Dienst einer anderen Integration kann jeden Fehler werfen.
+    - Ein Raum, eine Gerätegruppe oder ein Historien-Zugriff darf den Zyklus nicht anhalten.
+    - Jede Stelle loggt mit Traceback und trägt die Begründung als Kommentar.
+  - **Gruppe 2, eingegrenzt (4):** Datei- und Parse-Schritte fangen jetzt nur noch die Fehler, die dort entstehen:
+    - Speicher-Migration in `__init__.py`: `OSError`, `ValueError`, `AttributeError`
+    - Versionsprüfung des Manifests: `OSError`, `ValueError`, `KeyError`, `TypeError`
+    - Kopfzeilen-Migration der Historie: `OSError`, `csv.Error`, `ValueError`; sie loggt jetzt eine Warnung statt still zu schweigen
+    - `_get_area_name`: `KeyError`, `AttributeError`, `TypeError`
+  - **Stille Fänge sichtbar gemacht (9):** Diese Stellen schluckten den Fehler ohne Log oder ohne Traceback. Jetzt loggen sie mit Traceback (Debug, bei Ventilschutz Warnung):
+    - die drei Modellvorhersagen der Rollosteuerung
+    - die MPC-Anzeige im Coordinator
+    - die Zielkurve der Analyse
+    - die zwei Historien-Lesungen der Diagnose
+    - der Ventilschutz, zweimal
+  - `analytics_service.py` liest den Zeitplan-Cache über `coordinator.schedule_blocks`, nicht mehr über das private Feld.
+  - **ruff:**
+    - Die Regel `BLE` (blind except) ist jetzt für `custom_components` aktiv; `tests/` und `dev/` sind ausgenommen.
+    - Ruff meldet einen breiten Fang nicht, wenn er mit Traceback loggt. Die 47 `noqa: BLE001` waren also wirkungslos und sind zu normalen Kommentaren mit Begründung geworden.
+    - Zwei Stellen geben den Fehler anders weiter und tragen `noqa: BLE001` mit Begründung: Benachrichtigung und Zeitplan-Abfrage.
+    - Auch die übrigen `noqa` (`E731`, `PLW0603`) haben eine Begründung.
+  - Keine Verhaltensänderung in der Regelung: 4933 Tests grün.
 

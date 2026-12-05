@@ -463,12 +463,12 @@ async def build_analytics_data(
             room_config,
             settings,
             mold_prevention_delta=mold_delta,
-            schedule_blocks_cache=getattr(coordinator, "_schedule_blocks_cache", None),
+            schedule_blocks_cache=coordinator.schedule_blocks if coordinator else None,
             room_vacant=room_vacant,
             price_signal=coordinator.price_signal if coordinator else None,
         )
-    except Exception:  # noqa: BLE001
-        _LOGGER.debug("Target forecast computation failed for '%s'", area_id)
+    except Exception:  # the chart shows without its target line rather than not at all
+        _LOGGER.debug("Target forecast computation failed for '%s'", area_id, exc_info=True)
         target_forecast = []
 
     # Forward-simulate temperature prediction for the forecast period.

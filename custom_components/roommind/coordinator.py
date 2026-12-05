@@ -182,7 +182,7 @@ def _get_area_name(hass: HomeAssistant, area_id: str) -> str:
         area_reg = ar.async_get(hass)
         area = area_reg.async_get_area(area_id)
         return area.name if area else area_id
-    except Exception:  # noqa: BLE001
+    except (KeyError, AttributeError, TypeError):  # no area registry loaded
         return area_id
 
 
@@ -624,7 +624,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         await self._async_switch_deleted_rooms_off(settings)
         try:
             await self._dehumidifier_manager.async_retry_pending_off(rooms)
-        except Exception:  # noqa: BLE001
+        except Exception:  # one device group's failure must not stop the cycle
             _LOGGER.warning("Switching off released dehumidifiers failed", exc_info=True)
         groups = settings.get("compressor_groups", [])
         failed_rooms: list[str] = []
@@ -644,7 +644,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                         else:
                             room_states[area_id] = item
                             await steps.aclose()
-                    except Exception:  # noqa: BLE001
+                    except Exception:  # one room's failure must not stop the others
                         await steps.aclose()
                         failed_rooms.append(area_id)
                         _LOGGER.exception("Room '%s': preparation failed", area_id)
@@ -656,7 +656,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                 for area_id, steps in pending.items():
                     try:
                         room_states[area_id] = await anext(steps)
-                    except Exception:  # noqa: BLE001
+                    except Exception:  # one room's failure must not stop the others
                         failed_rooms.append(area_id)
                         _LOGGER.exception("Room '%s': applying control failed", area_id)
             finally:
@@ -669,7 +669,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                     continue
                 try:
                     room_state = await self._async_process_room(room, settings, outdoor_forecast)
-                except Exception:  # noqa: BLE001
+                except Exception:  # one room's failure must not stop the others
                     failed_rooms.append(area_id)
                     _LOGGER.exception("Room '%s': processing failed, skipping", area_id)
                     continue
@@ -693,7 +693,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         # a valve the snapshot may just have pinned again
         try:
             await async_release_orphaned_valves(self.hass, configured_valves(store.get_rooms()))
-        except Exception:  # noqa: BLE001
+        except Exception:  # one device group's failure must not stop the cycle
             _LOGGER.warning("Releasing unconfigured valves failed", exc_info=True)
 
         await self._async_record_recent_temps(room_states)
@@ -749,7 +749,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                             "ventilation": rs.get("ventilation_recommended", False),
                         },
                     )
-                except Exception:  # noqa: BLE001
+                except Exception:  # a history file error must not stop control
                     _LOGGER.warning("History record failed for '%s'", area_id, exc_info=True)
                 # Compute prediction for the *next* write cycle (~3 min ahead)
                 room_config = rooms.get(area_id, {})
@@ -799,7 +799,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                             current_temp - MAX_PREDICTION_DELTA, min(current_temp + MAX_PREDICTION_DELTA, raw_pred)
                         )
                         self._pending_predictions[area_id] = round(clamped, 2)
-                    except Exception:  # noqa: BLE001
+                    except Exception:  # a failed prediction only leaves a gap in the chart
                         _LOGGER.debug("Prediction for '%s' failed", area_id, exc_info=True)
 
         # Save thermal data periodically
@@ -816,7 +816,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
             for area_id in rooms:
                 try:
                     await self.hass.async_add_executor_job(self.history_store.rotate, area_id)
-                except Exception:  # noqa: BLE001
+                except Exception:  # a history file error must not stop control
                     _LOGGER.warning("History rotation failed for '%s'", area_id, exc_info=True)
 
         # Valve protection: finish active cycles (runs every tick, cheap).
@@ -2292,7 +2292,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                     compressor_group_modes=compressor_group_modes or None,
                     force_off=force_off or tariff.heating_paused,
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:  # a device's integration may raise anything from its service
                 _LOGGER.warning(
                     "Room '%s': climate service call failed",
                     area_id,
@@ -2392,7 +2392,8 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                     room_sides=get_can_heat_cool(room, acs_can_heat=_acs_heat),
                     heating_source=control_room.get("model_heating_source", "radiator"),
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:  # only the MPC badge; the control decision is already made
+                _LOGGER.debug("Room '%s': MPC status check failed", area_id, exc_info=True)
                 mpc_active = False
 
         interlock_skip_training = cooling_block_reason is not None and not (
@@ -3708,7 +3709,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         for entity_id in get_all_entity_ids(devices):
             try:
                 await async_idle_device(self.hass, entity_id, devices, area_id=area_id, targets=targets, force_off=True)
-            except Exception:  # noqa: BLE001
+            except Exception:  # a device's integration may raise anything from its service
                 _LOGGER.warning("Room '%s': switching '%s' off failed", area_id, entity_id, exc_info=True)
                 continue
             # Control stays off, so no later cycle reports this member to its compressor group
@@ -3727,7 +3728,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                     hand_back=hand_back,
                     idle_opening=valve.idle_opening,
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:  # a device's integration may raise anything from its service
                 _LOGGER.warning("Room '%s': releasing the valve of '%s' failed", area_id, entity_id, exc_info=True)
 
     def _note_confidence_days(self, room_states: dict[str, dict]) -> None:
@@ -3917,7 +3918,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                 wanted[entity_id] = wanted.get(entity_id, False) or bad
         try:
             await self._ventilation.async_reconcile(wanted, time.time())
-        except Exception:  # noqa: BLE001
+        except Exception:  # one device group's failure must not stop the cycle
             _LOGGER.warning("Ventilation control failed", exc_info=True)
         for area_id, rs in room_states.items():
             entity_id = (rooms.get(area_id) or {}).get("ventilation_entity")
@@ -3942,7 +3943,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         wanted, blocked = humidity_device_claims(controlled, room_states, self.hass.states.get)
         try:
             await self._humidity_devices.async_reconcile(wanted, time.time(), blocked)
-        except Exception:  # noqa: BLE001
+        except Exception:  # one device group's failure must not stop the cycle
             _LOGGER.warning("Humidity device control failed", exc_info=True)
         for area_id, rs in room_states.items():
             room = rooms.get(area_id) or {}
@@ -3982,7 +3983,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         wanted, blocked = room_fan_claims(controlled, room_states, self._room_fan, now, self._room_fans.is_running)
         try:
             await self._room_fans.async_reconcile(wanted, now, blocked)
-        except Exception:  # noqa: BLE001
+        except Exception:  # one device group's failure must not stop the cycle
             _LOGGER.warning("Room fan control failed", exc_info=True)
         for area_id, rs in room_states.items():
             entity_id = (rooms.get(area_id) or {}).get("room_fan_entity")
@@ -4000,7 +4001,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                     rows = await self.hass.async_add_executor_job(
                         self.history_store.read_detail, area_id, RECENT_WINDOW_S
                     )
-                except Exception:  # noqa: BLE001
+                except Exception:  # a history file error must not stop control
                     _LOGGER.debug("Room '%s': reading recent history failed", area_id, exc_info=True)
                     rows = []
                 self.recent_temps.seed(area_id, rows, now)
@@ -4615,7 +4616,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                 group.name,
                 wake_eid,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             _LOGGER.warning(
                 "Master '%s' (group '%s'): failed to pre-activate zone '%s'",
                 group.master_entity,
@@ -4643,7 +4644,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                 "set_hvac_mode",
                 {"entity_id": eid, "hvac_mode": "off"},
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             self._woken_zones.setdefault(gid, eid)
             _LOGGER.warning("Group '%s': failed to switch woken zone '%s' off", gid, eid, exc_info=True)
 
@@ -4794,7 +4795,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                     )
                 self.compressor_manager.set_master_action(gid, new_action)
 
-            except Exception:  # noqa: BLE001
+            except Exception:  # one device group's failure must not stop the cycle
                 _LOGGER.warning(
                     "Master device control failed for group '%s'",
                     group.name,
@@ -4936,7 +4937,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                 service,
                 {"entity_id": group.master_entity, **data},
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a device's integration may raise anything from its service
             if not quiet or group.id not in self._master_setpoint_warned:
                 _LOGGER.warning(
                     "Master '%s' (group '%s'): %s.%s %s failed",
@@ -5002,7 +5003,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
                 blocking=False,
                 context=make_roommind_context(),
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # a user's script may raise anything
             _LOGGER.warning(
                 "Master group '%s': action script '%s' failed",
                 group.name,

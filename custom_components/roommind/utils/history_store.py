@@ -99,8 +99,8 @@ class HistoryStore:
                 writer.writeheader()
                 for row in rows:
                     writer.writerow({k: row.get(k, "") for k in DETAIL_FIELDS})
-        except Exception:  # noqa: BLE001
-            pass
+        except (OSError, csv.Error, ValueError):
+            _LOGGER.warning("History file '%s': updating its header failed", path, exc_info=True)
 
     def record(self, area_id: str, data: dict, timestamp: float | None = None) -> None:
         """Append a data point to the detail CSV."""

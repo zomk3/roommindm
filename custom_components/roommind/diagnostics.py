@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from datetime import time as dt_time
 from typing import TYPE_CHECKING, Any
@@ -18,6 +19,8 @@ from .control.mpc_controller import command_diagnostics, setback_limits
 from .control.residual_heat import residual_tau
 from .store import find_store
 from .utils.history_store import DETAIL_FIELDS
+
+_LOGGER = logging.getLogger(__name__)
 
 # v2 adds what a simulation needs to rebuild a setup (device capabilities, referenced
 # entity states, full EKF state, schedule blocks, 48 h history).
@@ -340,7 +343,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
                     }
                     for row in rows[-240:]  # Cap at ~240 points
                 ]
-            except Exception:  # noqa: BLE001
+            except Exception:  # the export must work while something is broken
+                _LOGGER.debug("Diagnostics: reading recent history of '%s' failed", area_id, exc_info=True)
                 recent_history[area_id] = []
 
     history_48h: dict[str, list] = {}
@@ -351,7 +355,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
                 history_48h[area_id] = [
                     {field: row.get(field, "") for field in HISTORY_48H_FIELDS} for row in rows[-HISTORY_48H_MAX_ROWS:]
                 ]
-            except Exception:  # noqa: BLE001
+            except Exception:  # the export must work while something is broken
+                _LOGGER.debug("Diagnostics: reading 48 h history of '%s' failed", area_id, exc_info=True)
                 history_48h[area_id] = []
 
     # Compressor group state

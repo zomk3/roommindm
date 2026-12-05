@@ -504,8 +504,8 @@ class CoverOrchestrator:
                     q_solar_series=solar_series,
                 )
                 return max(trajectory)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:  # the linear estimate below takes over
+            _LOGGER.debug("Room '%s': model peak prediction failed", area_id, exc_info=True)
 
         # Tier 2: Linear fallback using daily solar peak + cloud forecast.
         # Using the daily peak (instead of current q_solar) means the initial position is computed
@@ -578,8 +578,8 @@ class CoverOrchestrator:
                     t_sun - max(0.0, t_dark - target_temp) for t_sun, t_dark in zip(with_sun, without_sun, strict=False)
                 )
                 return max(model_peak, linear_peak)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:  # the linear estimate takes over
+            _LOGGER.debug("Room '%s': model solar gain prediction failed", area_id, exc_info=True)
         return linear_peak
 
     def _sunlit_solar_series(
@@ -690,7 +690,8 @@ class CoverOrchestrator:
                 q_solar=COVER_CONFIDENCE_REFERENCE_SOLAR,
             )
             return pred_std < COVER_MAX_PREDICTION_STD
-        except Exception:  # noqa: BLE001
+        except Exception:  # no confident model means no model-based cover decision
+            _LOGGER.debug("Room '%s': model confidence check failed", area_id, exc_info=True)
             return False
 
     def get_current_position(self, area_id: str) -> int:

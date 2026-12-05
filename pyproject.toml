@@ -17,11 +17,17 @@ select = [
     "PLC",  # pylint convention
     "PLE",  # pylint errors
     "PLW",  # pylint warnings
+    "BLE",  # blind except: a broad one needs a noqa with its reason (Q-M6)
 ]
 ignore = [
     "E501",     # line too long (handled by formatter)
     "PLC0415",  # import not at top level (intentional lazy imports)
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests and the simulator may catch broadly
+"tests/**" = ["BLE"]
+"dev/**" = ["BLE"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["custom_components.roommind"]
