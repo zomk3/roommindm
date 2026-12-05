@@ -101,6 +101,25 @@ Es gibt **kein gemeinsames Muster**, wie eine untere Ebene eine obere überschre
 - `comfort_temp`/`eco_temp`: werden in `store._migrate_room_temps` migriert, stehen aber noch in `RoomConfig`.
 - `ac_morning_boost_offset`: wird angenommen, aber nicht genutzt.
 
+### B10 Zwei Regelungen für denselben Entfeuchter
+
+- `DehumidifierManager` (Karte **Schimmelschutz**): `dehumidifier_enabled`, `dehumidifier_lower_bound`/`dehumidifier_upper_bound` (Default 50/60 %).
+- `HumidityManager` (Sensor-Bereich, „Luftfeuchte regeln“): `humidity_max` schaltet `dehumidifier_entity` ab der Obergrenze, aus 5 % darunter.
+- Beide können dieselbe Entität schalten, mit verschiedenen Grenzen. Die Obergrenze steht an zwei Stellen.
+- Live-Stand 2026-12-05: Badezimmer mit Entfeuchter 53/60 %, `humidity_max` nicht gesetzt.
+
+### B11 Regelungs-Einstellungen im Sensor-Bereich
+
+Der Sensor-Bereich (`rs-sensor-section.ts`) zeigt die zugeordneten Sensoren, enthält aber auch Regelungs-Einstellungen. Zwei Funktionen sind dadurch auf zwei Karten verteilt:
+
+| Einstellung im Sensor-Bereich | Rest der Funktion steht in |
+| --- | --- |
+| Maximale Vorlaufzeit (`preheat_max_minutes`) | Karte **Zeitplan** (Vorheizen an/aus) |
+| Schimmelschutz im Raum an/aus, Intensität | Karte **Schimmelschutz** (Heizen, Entfeuchter, Lüftungshinweis) |
+| Luftfeuchte-Grenzen, Befeuchter, AC-Trocknen | Karte **Schimmelschutz** (Entfeuchter-Grenzen, B10) |
+| Eco bei leerem Raum | Karte **Anwesenheit** |
+| CO₂/VOC-Schwellen, Lüftung, Raumlüfter, Fenster-Verzögerungen | nur dort |
+
 ## 3. Zielbild
 
 Fünf Regeln, die für jede neue und jede umgebaute Einstellung gelten:
@@ -191,6 +210,25 @@ Reihenfolge nach Nutzen und Risiko. „Upstream“ heißt: Der Code stammt aus `
 - `ac_morning_boost_offset`: weiter annehmen, aber im Schema als deprecated markieren.
 - Doku zu Urlaub und Abwesenheit: Urlaub gilt für das ganze Haus, Abwesenheit pro Raum (B8).
 
+### M8 Eine Obergrenze für den Entfeuchter (B10) · Fork, dann Upstream-Vorschlag · Aufwand M
+
+- **Entschieden (E5):** Die Obergrenze des Entfeuchters ist die Luftfeuchte-Obergrenze des Raums, `humidity_max`. `dehumidifier_upper_bound` entfällt.
+- „Ausschalten bei“ (`dehumidifier_lower_bound`) bleibt und muss unter `humidity_max` liegen.
+- Ein Besitzer pro Gerät: Ist `dehumidifier_enabled` gesetzt, schaltet nur der `DehumidifierManager` den Entfeuchter. Der `HumidityManager` lässt ihn dann aus, regelt aber weiter Lüftung, Befeuchter und AC-Trocknen.
+- Migration: Ist `humidity_max` leer und `dehumidifier_upper_bound` gesetzt, wird `humidity_max` = `dehumidifier_upper_bound`. Danach wird `dehumidifier_upper_bound` gelöscht. Badezimmer: `humidity_max` = 60 %.
+- Achtung: Ein gesetztes `humidity_max` aktiviert auch die übrige Feuchte-Regelung des Raums (Status „zu feucht“, Lüftung, AC-Trocknen). Das ist gewollt, muss aber im Changelog stehen.
+- UI: Die Schimmel-Karte zeigt statt „Einschalten bei“ die Obergrenze aus „Luftfeuchte“, mit Herkunftshinweis. Bearbeitet wird sie an einer Stelle.
+
+### M9 Regelungs-Einstellungen aus dem Sensor-Bereich (B11) · Fork, klein · Aufwand S
+
+- **Entschieden (E6), kleine Stufe:**
+  - Die maximale Vorlaufzeit zieht in die Karte **Zeitplan**, direkt unter den Schalter „Vorheizen“.
+  - Schimmelschutz an/aus und die Intensität ziehen in die Karte **Schimmelschutz**.
+- **Große Stufe, nur als Upstream-Vorschlag:**
+  - Die Sensor-Karte zeigt nur noch die zugeordneten Sensoren und Geräte.
+  - Funktionskarten mit Unterabschnitten: **Zeitplan**, **Anwesenheit** (inkl. Eco bei leerem Raum), **Luft & Feuchte** (Grenzen, Ent-/Befeuchter, AC-Trocknen, CO₂/VOC, Lüftung, Raumlüfter), **Schimmelschutz**, **Fenster**.
+  - Fehlt ein Sensor, zeigt der Unterabschnitt „braucht …“, statt zu verschwinden.
+
 ### Bewusst nicht ändern
 
 - **Schimmel-Schalter (B4):** fachlich sinnvoll, nur `""` wird über M4 zu `null`. Die zwei Zielgruppen bleiben: Warnung und Gegenmaßnahme gehen oft an verschiedene Leute.
@@ -216,6 +254,8 @@ Reihenfolge nach Nutzen und Risiko. „Upstream“ heißt: Der Code stammt aus `
 | E2 | Raum-Personen außerhalb der globalen Liste | mit Fehler ablehnen | M3 |
 | E3 | Effektive Werte und Herkunft | `rooms/list` liefert `effective` an die UI | M4 |
 | E4 | `preheat_max_minutes` upstream anbieten | nein, bleibt nur im Fork | M5 |
+| E5 | Obergrenze des Entfeuchters | `humidity_max` des Raums, eine Stelle | M8 |
+| E6 | Einstellungen aus dem Sensor-Bereich | kleine Stufe im Fork (Vorlaufzeit, Schimmel) | M9 |
 
 ## 7. Umsetzungsreihenfolge
 
@@ -225,3 +265,4 @@ Reihenfolge nach Nutzen und Risiko. „Upstream“ heißt: Der Code stammt aus `
 4. M3 mit E2.
 5. M4 mit E3: Resolver plus `effective`, danach UI-Anzeige der Herkunft.
 6. M5 (nur Fork) und M6.
+7. M9 kleine Stufe (UI-Umzug), danach M8 (Entfeuchter-Obergrenze, mit Migration).
