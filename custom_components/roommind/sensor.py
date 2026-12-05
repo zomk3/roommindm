@@ -6,10 +6,10 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MODE_COOLING, MODE_HEATING, MODE_IDLE
 from .coordinator import RoomMindConfigEntry, RoomMindCoordinator
+from .entity import RoomMindRoomEntity
 from .store import get_store
 from .utils.area_utils import rooms_with_area
 
@@ -47,10 +47,9 @@ async def async_setup_entry(
         async_add_entities(entities)
 
 
-class _RoomMindBaseSensor(CoordinatorEntity, SensorEntity):
+class _RoomMindBaseSensor(RoomMindRoomEntity, SensorEntity):
     """Base class for all RoomMind room sensors."""
 
-    _attr_has_entity_name = True
     # Deprecated (#238): only rooms set up before 2.0 keep them enabled; HA applies this to new registry entries only
     _attr_entity_registry_enabled_default = False
     _data_key: str  # Key in the room state dict (e.g. "current_temp")
@@ -60,13 +59,10 @@ class _RoomMindBaseSensor(CoordinatorEntity, SensorEntity):
         coordinator: RoomMindCoordinator,
         area_id: str,
         suffix: str,
-        name_label: str,
     ) -> None:
-        """Initialize the sensor."""
-        super().__init__(coordinator)
-        self._area_id = area_id
+        """Initialize the sensor; its name comes from the translation key."""
+        super().__init__(coordinator, area_id)
         self._attr_unique_id = f"{DOMAIN}_{area_id}_{suffix}"
-        self._attr_name = f"{area_id} {name_label}"
         self.entity_id = f"sensor.{DOMAIN}_{area_id}_{suffix}"
 
     @property
@@ -89,7 +85,7 @@ class RoomMindTargetTemperatureSensor(_RoomMindBaseSensor):
     _data_key = "target_temp"
 
     def __init__(self, coordinator: RoomMindCoordinator, area_id: str) -> None:
-        super().__init__(coordinator, area_id, "target_temp", "Target Temperature")
+        super().__init__(coordinator, area_id, "target_temp")
 
 
 class RoomMindModeSensor(_RoomMindBaseSensor):
@@ -101,7 +97,7 @@ class RoomMindModeSensor(_RoomMindBaseSensor):
     _data_key = "mode"
 
     def __init__(self, coordinator: RoomMindCoordinator, area_id: str) -> None:
-        super().__init__(coordinator, area_id, "mode", "Mode")
+        super().__init__(coordinator, area_id, "mode")
 
     @property
     def native_value(self) -> str | None:

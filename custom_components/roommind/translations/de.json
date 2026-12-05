@@ -42,20 +42,44 @@
             }
           }
         }
+      },
+      "override": {
+        "name": "Override"
       }
     },
     "binary_sensor": {
       "air_quality": {
-        "name": "{room} Luftqualität schlecht"
+        "name": "Luftqualität schlecht"
+      },
+      "cover_paused": {
+        "name": "Rollos pausiert"
       }
     },
     "sensor": {
       "mode": {
+        "name": "Modus",
         "state": {
           "idle": "Inaktiv",
           "heating": "Heizen",
           "cooling": "Kühlen"
         }
+      },
+      "target_temp": {
+        "name": "Zieltemperatur"
+      }
+    },
+    "switch": {
+      "cover_auto": {
+        "name": "Rollo-Automatik"
+      },
+      "room_climate_control": {
+        "name": "Klimasteuerung"
+      },
+      "vacation": {
+        "name": "Urlaubsmodus"
+      },
+      "climate_control": {
+        "name": "Klimasteuerung"
       }
     }
   },

@@ -42,20 +42,44 @@
             }
           }
         }
+      },
+      "override": {
+        "name": "Dérogation"
       }
     },
     "binary_sensor": {
       "air_quality": {
-        "name": "{room} qualité de l’air mauvaise"
+        "name": "Qualité de l’air mauvaise"
+      },
+      "cover_paused": {
+        "name": "Volets en pause"
       }
     },
     "sensor": {
       "mode": {
+        "name": "Mode",
         "state": {
           "idle": "Inactif",
           "heating": "Chauffage",
           "cooling": "Refroidissement"
         }
+      },
+      "target_temp": {
+        "name": "Température cible"
+      }
+    },
+    "switch": {
+      "cover_auto": {
+        "name": "Volets automatiques"
+      },
+      "room_climate_control": {
+        "name": "Contrôle climatique"
+      },
+      "vacation": {
+        "name": "Mode vacances"
+      },
+      "climate_control": {
+        "name": "Contrôle climatique"
       }
     }
   },

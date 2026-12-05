@@ -28,7 +28,6 @@ from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.temperature import display_temp
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
@@ -50,10 +49,11 @@ from .const import (
     is_override_active,
 )
 from .control.mpc_controller import check_acs_can_heat
-from .coordinator import RoomMindConfigEntry, RoomMindCoordinator, _get_area_name
+from .coordinator import RoomMindConfigEntry, RoomMindCoordinator
 from .deprecation import warn_deprecated_use
+from .entity import RoomMindRoomEntity
 from .store import get_store
-from .utils.area_utils import assign_area_once, rooms_with_area
+from .utils.area_utils import rooms_with_area
 from .utils.device_utils import get_ac_eids, get_trv_eids
 from .utils.schedule_utils import (
     band_in_force,
@@ -207,10 +207,9 @@ class _RoomPerWrite:
         return self._room_snapshot if self._in_write else self._load_room()
 
 
-class RoomMindOverrideClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
+class RoomMindOverrideClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
     """Climate entity for room override control."""
 
-    _attr_has_entity_name = True
     # Deprecated (#238): only rooms set up before 2.0 keep it enabled; HA applies this to new registry entries only
     _attr_entity_registry_enabled_default = False
     _attr_translation_key = "override"
@@ -221,10 +220,8 @@ class RoomMindOverrideClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
     _attr_max_temp = MAX_TARGET_TEMP
 
     def __init__(self, coordinator: RoomMindCoordinator, area_id: str) -> None:
-        super().__init__(coordinator)
-        self._area_id = area_id
+        super().__init__(coordinator, area_id)
         self._attr_unique_id = f"{DOMAIN}_{area_id}_override"
-        self._attr_name = f"{area_id} Override"
         self.entity_id = f"climate.{DOMAIN}_{area_id}_override"
         self._cancel_deferred_refresh: Callable[[], None] | None = None
 
@@ -406,7 +403,7 @@ class RoomMindOverrideClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
         await self._request_refresh()
 
 
-class RoomMindRoomClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
+class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
     """The room as one thermostat: mode, presets, target band and what RoomMind is doing (#238).
 
     Changing the target or picking a preset sets an override that holds for the room's
@@ -414,7 +411,8 @@ class RoomMindRoomClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
     thermostat's temporary hold.
     """
 
-    _attr_has_entity_name = True
+    # The device's main entity: its name is the room's (device) name
+    _attr_name = None
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = 0.5
@@ -424,18 +422,9 @@ class RoomMindRoomClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
     _attr_preset_modes = [PRESET_NONE, PRESET_COMFORT, PRESET_ECO, PRESET_MANUAL]
 
     def __init__(self, coordinator: RoomMindCoordinator, area_id: str) -> None:
-        super().__init__(coordinator)
-        self._area_id = area_id
+        super().__init__(coordinator, area_id)
         self._attr_unique_id = f"{DOMAIN}_{area_id}_climate"
         self.entity_id = f"climate.{DOMAIN}_{area_id}"
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        self._assign_area_once()
-
-    @callback
-    def _assign_area_once(self) -> None:
-        assign_area_once(self.hass, self.entity_id, self._area_id, DOMAIN)
 
     def _store(self) -> Any:
         return get_store(self.coordinator.hass)
@@ -457,10 +446,6 @@ class RoomMindRoomClimate(_RoomPerWrite, CoordinatorEntity, ClimateEntity):
 
     def _override_in_force(self) -> bool:
         return is_override_active(self._room()) and not self._live().get("override_suppressed", False)
-
-    @property
-    def name(self) -> str:
-        return self._room().get("display_name") or _get_area_name(self.coordinator.hass, self._area_id)
 
     @property
     def supported_features(self) -> ClimateEntityFeature:

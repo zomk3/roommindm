@@ -38,20 +38,44 @@
             }
           }
         }
+      },
+      "override": {
+        "name": "Anulación"
       }
     },
     "binary_sensor": {
       "air_quality": {
-        "name": "{room} con mala calidad del aire"
+        "name": "Mala calidad del aire"
+      },
+      "cover_paused": {
+        "name": "Persianas en pausa"
       }
     },
     "sensor": {
       "mode": {
+        "name": "Modo",
         "state": {
           "idle": "Inactivo",
           "heating": "Calefacción",
           "cooling": "Refrigeración"
         }
+      },
+      "target_temp": {
+        "name": "Temperatura objetivo"
+      }
+    },
+    "switch": {
+      "cover_auto": {
+        "name": "Persianas automáticas"
+      },
+      "room_climate_control": {
+        "name": "Control de clima"
+      },
+      "vacation": {
+        "name": "Modo vacaciones"
+      },
+      "climate_control": {
+        "name": "Control de clima"
       }
     }
   },

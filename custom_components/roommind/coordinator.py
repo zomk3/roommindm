@@ -98,6 +98,7 @@ from .control.mpc_controller import (
 from .control.residual_heat import compute_residual_heat, mean_rebound, residual_tau
 from .control.solar import compute_q_solar_norm
 from .control.thermal_model import RoomModelManager
+from .entity import async_remove_room_device, async_remove_stale_room_devices, async_update_room_device_name
 from .managers.ac_coil_dry_manager import AcCoilDryManager, CoilDryRoomResult
 from .managers.ac_dry_manager import AcDryManager, AcDryRoomResult, dry_stop_temp
 from .managers.air_quality_manager import AirQualityTracker, VentilationController
@@ -3678,6 +3679,8 @@ class RoomMindCoordinator(DataUpdateCoordinator):
             self.async_add_binary_sensor_entities([RoomMindAirQualitySensor(self, area_id)])
             self.air_quality_entity_areas.add(area_id)
 
+        # A changed display name renames the room's device and with it every entity's name
+        async_update_room_device_name(self.hass, area_id)
         await self.async_request_refresh()
 
     async def async_turn_room_off(self, area_id: str) -> None:
@@ -4142,6 +4145,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
 
         for entity_id in entries_to_remove:
             registry.async_remove(entity_id)
+        async_remove_room_device(self.hass, area_id)
 
         # Clean up in-memory state
         self.window_manager.remove_room(area_id)
@@ -4224,6 +4228,7 @@ class RoomMindCoordinator(DataUpdateCoordinator):
         for eid in to_remove:
             _LOGGER.info("Removing orphaned entity: %s", eid)
             registry.async_remove(eid)
+        async_remove_stale_room_devices(self.hass, self.entry.entry_id, set(rooms_with_area(self.hass, rooms)))
 
     # ------------------------------------------------------------------
     # Public thermal API

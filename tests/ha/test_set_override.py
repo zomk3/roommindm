@@ -19,7 +19,14 @@ pytestmark = pytest.mark.usefixtures("room_area", "room_states")
 
 
 @pytest.fixture
-async def room(hass: HomeAssistant, init_integration: MockConfigEntry, hass_ws_client: WebSocketGenerator) -> None:
+async def room(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    room_area: object,
+    room_states: None,
+) -> None:
+    """The living room, saved through the websocket API once its area and entities exist."""
     client = await hass_ws_client(hass)
     await client.send_json_auto_id(room_config())
     assert (await client.receive_json())["success"]

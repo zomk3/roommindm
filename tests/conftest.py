@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -156,6 +156,20 @@ def make_mock_states_get(
         return None
 
     return _mock
+
+
+@pytest.fixture(autouse=True)
+def _no_device_registry():
+    """The mocked ``hass`` has no device registry: the room device calls of the coordinator do nothing.
+
+    tests/ha overrides this fixture and keeps them, as it runs on a real Home Assistant.
+    """
+    with (
+        patch("custom_components.roommind.coordinator.async_remove_room_device"),
+        patch("custom_components.roommind.coordinator.async_update_room_device_name"),
+        patch("custom_components.roommind.coordinator.async_remove_stale_room_devices"),
+    ):
+        yield
 
 
 @pytest.fixture(autouse=True)

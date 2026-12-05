@@ -42,20 +42,44 @@
             }
           }
         }
+      },
+      "override": {
+        "name": "Override"
       }
     },
     "binary_sensor": {
       "air_quality": {
-        "name": "{room} air quality poor"
+        "name": "Air quality poor"
+      },
+      "cover_paused": {
+        "name": "Covers paused"
       }
     },
     "sensor": {
       "mode": {
+        "name": "Mode",
         "state": {
           "idle": "Idle",
           "heating": "Heating",
           "cooling": "Cooling"
         }
+      },
+      "target_temp": {
+        "name": "Target temperature"
+      }
+    },
+    "switch": {
+      "cover_auto": {
+        "name": "Automatic covers"
+      },
+      "room_climate_control": {
+        "name": "Climate control"
+      },
+      "vacation": {
+        "name": "Vacation mode"
+      },
+      "climate_control": {
+        "name": "Climate control"
       }
     }
   },

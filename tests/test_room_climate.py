@@ -97,19 +97,14 @@ def _written(store) -> dict:
     return store.async_update_room.call_args[0][1]
 
 
-def test_ids_and_name(setup):
+def test_ids_and_device(setup):
+    """The room entity is its device's main entity: no name of its own, the device carries the room's."""
     make, *_ = setup
     entity = make(_room(display_name="Wohnzimmer"))
     assert entity.unique_id == "roommind_living_room_climate"
     assert entity.entity_id == "climate.roommind_living_room"
-    assert entity.name == "Wohnzimmer"
-
-
-def test_name_falls_back_to_area_name(setup):
-    make, *_ = setup
-    entity = make()
-    with patch("custom_components.roommind.climate._get_area_name", return_value="Living Room"):
-        assert entity.name == "Living Room"
+    assert entity.name is None
+    assert entity.device_info["identifiers"] == {(DOMAIN, "living_room")}
 
 
 @pytest.mark.parametrize(
@@ -598,67 +593,6 @@ async def test_manual_preset_without_targets_changes_nothing(setup):
     entity = make(live=_live(heat_target=None, cool_target=None, force_off=True))
     await entity.async_set_preset_mode("manual")
     store.async_update_room.assert_not_awaited()
-
-
-class TestAreaAssignment:
-    """The room entity lands in its room's area once (#238, #83)."""
-
-    @staticmethod
-    def _run(setup, *, area_id=None, options=None, area_exists=True, entry_exists=True):
-        make, coordinator, _, _ = setup
-        entity = make()
-        entity.hass = coordinator.hass
-        entry = MagicMock()
-        entry.area_id = area_id
-        entry.options = {DOMAIN: options} if options is not None else {}
-        registry = MagicMock()
-        registry.async_get.return_value = entry if entry_exists else None
-        areas = MagicMock()
-        areas.async_get_area.return_value = MagicMock() if area_exists else None
-        with (
-            patch("custom_components.roommind.utils.area_utils.er.async_get", return_value=registry),
-            patch("custom_components.roommind.utils.area_utils.ar.async_get", return_value=areas),
-        ):
-            entity._assign_area_once()
-        return registry
-
-    def test_first_time_assigns_area_and_marks_it(self, setup):
-        registry = self._run(setup)
-        registry.async_update_entity.assert_called_once_with("climate.roommind_living_room", area_id="living_room")
-        registry.async_update_entity_options.assert_called_once_with(
-            "climate.roommind_living_room", DOMAIN, {"area_assigned": True}
-        )
-
-    def test_already_marked_leaves_a_removed_area_alone(self, setup):
-        registry = self._run(setup, options={"area_assigned": True})
-        registry.async_update_entity.assert_not_called()
-        registry.async_update_entity_options.assert_not_called()
-
-    def test_area_chosen_by_the_user_stays(self, setup):
-        registry = self._run(setup, area_id="kitchen")
-        registry.async_update_entity.assert_not_called()
-        registry.async_update_entity_options.assert_called_once()
-
-    def test_missing_area_only_marks(self, setup):
-        registry = self._run(setup, area_exists=False)
-        registry.async_update_entity.assert_not_called()
-        registry.async_update_entity_options.assert_called_once()
-
-    def test_no_registry_entry_does_nothing(self, setup):
-        registry = self._run(setup, entry_exists=False)
-        registry.async_update_entity_options.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_added_to_hass_assigns_the_area(setup):
-    make, coordinator, *_ = setup
-    entity = make()
-    with (
-        patch("homeassistant.helpers.update_coordinator.CoordinatorEntity.async_added_to_hass", new=AsyncMock()),
-        patch.object(RoomMindRoomClimate, "_assign_area_once") as assign,
-    ):
-        await entity.async_added_to_hass()
-    assign.assert_called_once()
 
 
 @pytest.mark.asyncio

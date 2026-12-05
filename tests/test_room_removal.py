@@ -106,7 +106,9 @@ async def test_area_changes_without_a_room_or_other_actions_do_nothing(rm_hass, 
     await store.async_save_room("office", {})
     handler = _listen(rm_hass)
 
-    await handler(_area_event("update", "office"))
+    with patch("custom_components.roommind.async_update_room_device_name") as rename:
+        await handler(_area_event("update", "office"))
+    rename.assert_called_once_with(rm_hass, "office")  # an area rename renames the room's device
     await handler(_area_event("remove", "garage"))
     await handler(_area_event("create", "garage"))
 

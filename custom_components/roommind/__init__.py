@@ -19,6 +19,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 
@@ -26,6 +27,7 @@ from .const import DOMAIN, PLATFORMS, VERSION
 from .control.direct_valve import async_release_all_valves, clear_valve_cache
 from .coordinator import RoomMindConfigEntry, RoomMindCoordinator
 from .deprecation import async_schedule_deprecation_check
+from .entity import async_create_global_device, async_update_room_device_name, room_area_id
 from .repairs import async_check_presence_persons
 from .store import DATA_STORE, RoomMindStore, find_store, get_store
 from .utils.area_utils import rooms_with_area
@@ -67,6 +69,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: RoomMindConfigEntry) -> 
 
     entry.runtime_data = coordinator
 
+    # Exists from the start, also before the switch platform adds its global entities
+    async_create_global_device(hass, entry.entry_id)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(async_track_area_changes(hass))
 
@@ -82,6 +86,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: RoomMindConfigEntry) -> 
     return True
 
 
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: RoomMindConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Allow removing a room device whose room no longer exists; RoomMind's own device and live rooms stay."""
+    area_id = room_area_id(device_entry)
+    if area_id is None:
+        return False
+    return get_store(hass).get_room(area_id) is None
+
+
 def async_track_area_changes(hass: HomeAssistant) -> Callable[[], None]:
     """A room rests while its Home Assistant area is deleted and runs again once it is back (#494)."""
 
@@ -95,6 +109,9 @@ def async_track_area_changes(hass: HomeAssistant) -> Callable[[], None]:
         elif event.data["action"] == "create":
             _LOGGER.info("Area '%s' is back, its room runs again", area_id)
             await async_resume_room(hass, area_id)
+        elif event.data["action"] == "update":
+            # A room without a display name is named after its area
+            async_update_room_device_name(hass, area_id)
 
     unsub: Callable[[], None] = hass.bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, _async_area_updated)
     return unsub

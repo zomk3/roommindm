@@ -36,6 +36,11 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Let Home Assistant load custom_components/roommind."""
 
 
+@pytest.fixture(autouse=True)
+def _no_device_registry() -> None:
+    """Keep the room device calls: this folder runs on a real device registry."""
+
+
 @pytest.fixture
 def mock_config_entry() -> MockConfigEntry:
     """The single RoomMind config entry, as the config flow creates it."""

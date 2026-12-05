@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
 from custom_components.roommind.binary_sensor import (
-    _UNDEFINED,
     RoomMindCoverPausedSensor,
     _create_room_binary_sensors,
     async_setup_entry,
@@ -149,7 +148,6 @@ def test_air_quality_sensor_reads_the_live_state():
     sensor = RoomMindAirQualitySensor(_aq_coordinator(live, {"display_name": "Schlafzimmer"}), "bed")
     assert sensor.unique_id == "roommind_bed_air_quality"
     assert sensor.entity_id == "binary_sensor.roommind_bed_air_quality"
-    assert sensor.translation_placeholders == {"room": "Schlafzimmer"}
     assert sensor.is_on is True
     assert sensor.available is True
     assert sensor.extra_state_attributes == {"co2": 1250.0, "voc": None, "reason": "co2", "ventilation_active": True}
@@ -190,43 +188,3 @@ async def test_async_setup_entry_creates_the_air_quality_sensor_next_to_the_cove
     entities = add.call_args[0][0]
     assert [type(e) for e in entities] == [RoomMindCoverPausedSensor, RoomMindAirQualitySensor]
     assert coordinator.air_quality_entity_areas == {"living_room"}
-
-
-def test_air_quality_sensor_name_follows_a_renamed_room():
-    from custom_components.roommind.binary_sensor import RoomMindAirQualitySensor
-
-    room = {"display_name": "Schlafzimmer"}
-    coordinator = _aq_coordinator({}, room)
-    sensor = RoomMindAirQualitySensor(coordinator, "bed")
-    # CI's older HA reads the translation key through ``platform``, newer ones through ``platform_data``
-    sensor.platform = sensor.platform_data = MagicMock(
-        platform_name=DOMAIN,
-        domain="binary_sensor",
-        platform_translations={f"component.{DOMAIN}.entity.binary_sensor.air_quality.name": "{room} air quality poor"},
-    )
-    assert sensor.name == "Schlafzimmer air quality poor"
-    room["display_name"] = "Kinderzimmer"
-    assert sensor.name == "Kinderzimmer air quality poor"
-    assert RoomMindAirQualitySensor(coordinator, "bed").name is _UNDEFINED
-
-
-def test_air_quality_sensor_falls_back_to_the_area_name():
-    from custom_components.roommind.binary_sensor import RoomMindAirQualitySensor
-
-    sensor = RoomMindAirQualitySensor(_aq_coordinator({}), "bed")
-    with patch("custom_components.roommind.binary_sensor._get_area_name", return_value="Bedroom"):
-        assert sensor.translation_placeholders == {"room": "Bedroom"}
-
-
-@pytest.mark.asyncio
-async def test_air_quality_sensor_lands_in_its_area_once():
-    from custom_components.roommind.binary_sensor import RoomMindAirQualitySensor
-
-    sensor = RoomMindAirQualitySensor(_aq_coordinator({}), "bed")
-    sensor.hass = MagicMock()
-    with (
-        patch("homeassistant.helpers.update_coordinator.CoordinatorEntity.async_added_to_hass", new=AsyncMock()),
-        patch("custom_components.roommind.binary_sensor.assign_area_once") as assign,
-    ):
-        await sensor.async_added_to_hass()
-    assign.assert_called_once_with(sensor.hass, "binary_sensor.roommind_bed_air_quality", "bed", DOMAIN)

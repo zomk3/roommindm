@@ -42,20 +42,44 @@
             }
           }
         }
+      },
+      "override": {
+        "name": "Forzatura"
       }
     },
     "binary_sensor": {
       "air_quality": {
-        "name": "{room} qualità dell’aria scarsa"
+        "name": "Qualità dell’aria scarsa"
+      },
+      "cover_paused": {
+        "name": "Tapparelle in pausa"
       }
     },
     "sensor": {
       "mode": {
+        "name": "Modalità",
         "state": {
           "idle": "Inattivo",
           "heating": "Riscaldamento",
           "cooling": "Raffreddamento"
         }
+      },
+      "target_temp": {
+        "name": "Temperatura obiettivo"
+      }
+    },
+    "switch": {
+      "cover_auto": {
+        "name": "Tapparelle automatiche"
+      },
+      "room_climate_control": {
+        "name": "Controllo clima"
+      },
+      "vacation": {
+        "name": "Modalità vacanza"
+      },
+      "climate_control": {
+        "name": "Controllo clima"
       }
     }
   },

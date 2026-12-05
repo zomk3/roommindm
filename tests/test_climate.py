@@ -735,6 +735,6 @@ async def test_removal_cancels_pending_refresh(mock_coordinator, call_later):
     store.async_update_room = AsyncMock()
     entity = RoomMindOverrideClimate(coordinator, "living_room")
     await entity.async_set_hvac_mode(HVACMode.HEAT_COOL)
-    with patch("custom_components.roommind.climate.CoordinatorEntity.async_will_remove_from_hass", AsyncMock()):
+    with patch("custom_components.roommind.entity.CoordinatorEntity.async_will_remove_from_hass", AsyncMock()):
         await entity.async_will_remove_from_hass()
     call_later.cancel.assert_called_once()

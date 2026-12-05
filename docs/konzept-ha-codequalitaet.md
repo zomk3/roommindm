@@ -293,4 +293,29 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
   - Der Zustand der Entitäten hat kein Attribut `icon` mehr. Das Frontend zeigt das Icon trotzdem.
   - Snapshots aktualisiert; der Diff zeigt genau diese Änderungen.
   - Hinweis: `sensor.roommind_{area_id}_target_temp` und `sensor.roommind_{area_id}_mode` sind laut README veraltet und für neue Räume deaktiviert.
+- **Schritt 4 (Q-M3, Q-M4):**
+  - Neu ist `custom_components/roommind/entity.py` mit den Basisklassen `RoomMindEntity` (globales Gerät) und `RoomMindRoomEntity` (Raumgerät). Alle Entitäten erben davon.
+  - Geräte:
+    - Jeder Raum ist ein Gerät vom Typ Dienst: `identifiers={(roommind, area_id)}`, Name aus dem Anzeigenamen, sonst dem Bereich.
+    - Urlaubsmodus und globale Klimasteuerung liegen auf dem Gerät „RoomMind“ (`roommind-global`). Das Setup legt es vor den Plattformen an.
+    - Ein neues Raumgerät kommt einmal über `suggested_area` in seinen Bereich. Ein später geänderter Bereich bleibt.
+    - Speichern eines Raums und Umbenennen eines Bereichs benennen das Gerät um. Ein Name, den der Nutzer dem Gerät gibt, hat Vorrang.
+    - Löschen eines Raums und ein ruhender Raum (Bereich gelöscht) entfernen das Gerät.
+    - Beim Setup verschwinden Geräte von Räumen, die gelöscht wurden, während HA aus war. `async_remove_config_entry_device` erlaubt das Entfernen von Hand, aber nur ohne Raum.
+  - Namen:
+    - Alle Namen kommen aus `strings.json` und den 5 Übersetzungen.
+    - Die Raum-Climate ist Hauptentität des Geräts (`_attr_name = None`) und trägt dessen Namen. Die anderen hängen ihren an, z. B. „Wohnzimmer Automatic covers“.
+    - Der Platzhalter `{room}` beim Luftqualitäts-Sensor und die eigene `name`-Logik entfallen.
+  - `assign_area_once()` ist entfernt. Bestehende Entitäten behalten ihren gesetzten Bereich, neue erben ihn vom Gerät.
+  - HA 2026.12 kündigt `async_get_device`, `via_device` und das Entpacken von `DeviceInfo` ab. Darum:
+    - `find_device()` nutzt `async_get_devices` und fällt für ältere HA auf `async_get_device` zurück (`hacs.json` erlaubt ab 2026.5).
+    - `via_device` wird nicht gesetzt.
+    - Das globale Gerät wird mit einzelnen Schlüsselwörtern angelegt.
+  - Tests: `tests/ha/test_devices.py` (7 Tests: Gerät und Bereich, Anzeigename, Bereichsname, Nutzername, Löschen, Entfernen von Hand, Aufräumen beim Setup). Die Unit-Tests mit Mock-`hass` ersetzen die Geräteaufrufe per Fixture `_no_device_registry`.
+  - Upgrade im Sim geprüft (Instanz `ui`, angelegt mit 2.3.0b4):
+    - Alle 17 Entitäts-IDs sind gleich geblieben.
+    - Jede Entität hängt am Gerät ihres Raums, das Gerät steht im richtigen Bereich.
+    - Raum-Climates behalten ihren bisher gesetzten Bereich.
+    - Das Panel läuft unverändert.
+  - `quality_scale.yaml`: common-modules, devices, dynamic-devices, entity-translations und stale-devices erledigt. Stand: 33 `done`, 7 `todo`, 12 `exempt`.
 

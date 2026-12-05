@@ -224,9 +224,8 @@ async def test_room_added_creates_the_air_quality_entity_next_to_the_cover_one(h
     coordinator.async_request_refresh = AsyncMock()
     coordinator.async_add_binary_sensor_entities = MagicMock()
     coordinator.binary_sensor_entity_areas.add("bed")  # cover sensor already there
-    with patch("custom_components.roommind.binary_sensor._get_area_name", return_value="Bed"):
-        await coordinator.async_room_added({"area_id": "bed", "covers": ["cover.x"], "co2_sensor": CO2})
-        await coordinator.async_room_added({"area_id": "bed", "covers": ["cover.x"], "co2_sensor": CO2})
+    await coordinator.async_room_added({"area_id": "bed", "covers": ["cover.x"], "co2_sensor": CO2})
+    await coordinator.async_room_added({"area_id": "bed", "covers": ["cover.x"], "co2_sensor": CO2})
     added = [e for c in coordinator.async_add_binary_sensor_entities.call_args_list for e in c.args[0]]
     assert [e.unique_id for e in added] == [f"{DOMAIN}_bed_air_quality"]
     with patch("homeassistant.helpers.entity_registry.async_get", return_value=_registry([])):

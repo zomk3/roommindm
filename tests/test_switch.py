@@ -184,7 +184,7 @@ def test_vacation_switch_unique_id_and_entity_id(mock_vacation_coordinator):
     assert switch.unique_id == "roommind_vacation"
     assert switch.entity_id == "switch.roommind_vacation"
     assert switch.translation_key == "vacation"  # icon from icons.json
-    assert switch.name == "Vacation Mode"
+    assert switch.translation_key == "vacation"
 
 
 def test_vacation_switch_is_on_active(mock_vacation_coordinator):
@@ -333,7 +333,7 @@ def test_global_climate_control_switch_ids(mock_vacation_coordinator):
     switch = RoomMindGlobalClimateControlSwitch(coordinator)
     assert switch.unique_id == "roommind_climate_control"
     assert switch.entity_id == "switch.roommind_climate_control"
-    assert switch.name == "RoomMind Climate Control"
+    assert switch.translation_key == "climate_control"
 
 
 @pytest.mark.parametrize(
