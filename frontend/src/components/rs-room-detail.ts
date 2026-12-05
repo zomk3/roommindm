@@ -115,6 +115,7 @@ const ROOM_FIELDS: [string, RoomFieldSync][] = [
     "preheat_max_minutes",
     plain(
       "_preheatMaxMinutes",
+      // Fallback only when `effective` is absent; backend default is DEFAULT_PREHEAT_MAX_MINUTES (const.py, 60; underfloor 720).
       (c) => c?.preheat_max_minutes ?? effectiveValue(c?.effective, "preheat_max_minutes", 60),
     ),
   ],

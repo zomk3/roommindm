@@ -39,7 +39,6 @@ from .mpc_controller import (
 from .mpc_optimizer import (
     MPCOptimizer,
     preheat_lead_blocks,
-    preheat_max_blocks,
     room_preheat_blocks,
     slow_start_penalty,
     visible_heat_cool,
@@ -453,6 +452,8 @@ def _simulate_mpc(
                 lead_blocks = [preheat_lead_blocks(tf.get("preheat_lead"), PLAN_DT_MINUTES) for tf in window]
             elif not room_preheat:
                 lead_blocks = [0] * len(window)
+            # Same cap as the controller: room maximum and slider, a block's own switch lifts only the room switch
+            preheat_cap = room_preheat_blocks(cw, room_config, rules, enabled=True if block_leads else None)
             remaining_outdoor = outdoor_series[i : i + len(window)]
             remaining_solar = solar_series[i : i + len(window)] if solar_series else None
             # Build residual series for remaining blocks
@@ -483,7 +484,7 @@ def _simulate_mpc(
                 approach_rate=approach_rate,
                 start_penalty=start_penalty,
                 fast_heater_shares_model=acs_can_heat,
-                preheat_max_blocks=preheat_max_blocks(cw, PLAN_DT_MINUTES, enabled=bool(block_leads) or room_preheat),
+                preheat_max_blocks=preheat_cap,
                 residual_scale=residual_scale,
                 residual_tau=residual_tau,
                 preheat_lead_blocks=lead_blocks,
@@ -516,7 +517,7 @@ def _simulate_mpc(
                 near_heat,
                 near_cool,
                 guard_blocks=min(
-                    room_preheat_blocks(cw, room_config, rules) + 1,
+                    preheat_cap + 1,
                     max(SAFETY_GUARD_MIN_BLOCKS, min_run, plan.lookahead_blocks, plan.preheat_blocks + 1),
                 ),
                 slow_heat=slow_heat,

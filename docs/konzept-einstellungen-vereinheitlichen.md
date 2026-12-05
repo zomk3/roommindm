@@ -174,6 +174,7 @@ Reihenfolge nach Nutzen und Risiko. „Upstream“ heißt: Der Code stammt aus `
 - Den Default 60/720 nur noch in `const.py` (`DEFAULT_PREHEAT_MAX_MINUTES`, `…_UNDERFLOOR`). `store.py` und `mpc_optimizer.py` lesen ihn von dort.
 - Regel festlegen und dokumentieren: effektiver Vorlauf = `min(Block-Minuten ?? ∞, Raum-Obergrenze, Schieber-Grenze)`. Block `true` hebt nur „aus“ auf, nicht die Obergrenze.
 - **Entschieden (E4):** `preheat_max_minutes` bleibt nur im Fork und wird nicht upstream angeboten. Die Merge-Regel aus den Fork-Konventionen bleibt bestehen. Deshalb diese Änderungen klein und lokal in `room_preheat_blocks()` halten.
+- **Umgesetzt:** Die Regel gilt jetzt überall gleich. Die Analyse-Simulation nutzte bisher nur den Schieber und ignorierte die Raum-Obergrenze; sie nutzt jetzt `room_preheat_blocks()` wie der Regler (auch für den Schutz-Vorlauf). Block `preheat: true` hebt nur „Raum aus“ auf. Tests in `tests/utils/test_preheat_block.py` (`test_one_lead_rule`, `test_slider_shortens_the_lead_below_the_cap`). Die Defaults kommen aus `const.py`; die UI-Fallback-Zahl 60 ist mit Kommentar markiert.
 
 ### M6 Raum-Flags in den Raum verlegen (B5) · Upstream · Aufwand M
 

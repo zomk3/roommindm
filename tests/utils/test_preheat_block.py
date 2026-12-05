@@ -12,7 +12,12 @@ from homeassistant.util import dt as dt_util
 from custom_components.roommind.const import TargetTemps
 from custom_components.roommind.control import analytics_simulator
 from custom_components.roommind.control.mpc_controller import MODE_COOLING, MODE_HEATING, MODE_IDLE, MPCController
-from custom_components.roommind.control.mpc_optimizer import MPCOptimizer, MPCPlan, preheat_lead_blocks
+from custom_components.roommind.control.mpc_optimizer import (
+    MPCOptimizer,
+    MPCPlan,
+    preheat_lead_blocks,
+    room_preheat_blocks,
+)
 from custom_components.roommind.control.thermal_model import RCModel, RoomModelManager
 from custom_components.roommind.utils.schedule_utils import (
     _UNSET,
@@ -139,6 +144,65 @@ def test_slider_limit_still_applies_on_top():
 
 
 # ---------------------------------------------------------------------------
+# One rule: effective lead = shortest of block minutes, room cap, slider
+# ---------------------------------------------------------------------------
+
+ALL_DAY = "00:00:00", "23:59:59"
+
+
+def _rule_action(rise_at, block_value, *, room_on, comfort_weight=70, n=72):
+    """First action of a plan whose target rises at *rise_at*, built as the controller builds it.
+
+    *block_value* is the one schedule block's ``preheat`` (None: the block does not set it).
+    The room cap is 60 min = 12 blocks (radiator default).
+    """
+    room = make_room(preheat_enabled=room_on, climate_mode="heat_only", heating_system_type="radiator")
+    data = {} if block_value is None else {"preheat": block_value}
+    schedule = {"monday": [{"from": ALL_DAY[0], "to": ALL_DAY[1], "data": data}]}
+    lead = make_preheat_lead_resolver(schedule, room)
+    t0 = _ts(7)
+    if lead is not None:
+        leads = [preheat_lead_blocks(lead(t0 + 300 * i)) for i in range(n)]
+    else:  # as the controller: a room switched off without block switches gets lead 0
+        leads = None if room_on else [0] * n
+    cap = room_preheat_blocks(comfort_weight, room, "radiator", enabled=True if lead is not None else None)
+    opt = MPCOptimizer(SLOW, can_heat=True, can_cool=False, preheat_max_blocks=cap, preheat_lead_blocks=leads)
+    plan = opt.optimize(
+        T_room=18.0,
+        T_outdoor_series=[0.0] * n,
+        heat_target_series=[17.5] * rise_at + [20.0] * (n - rise_at),
+        dt_minutes=5,
+    )
+    return plan.actions[0]
+
+
+@pytest.mark.parametrize(
+    ("block_value", "room_on", "rise_at", "expected"),
+    [
+        (30, True, 4, MODE_HEATING),  # block minutes below the cap: lead 30 min reaches a rise 20 min away
+        (30, True, 9, MODE_IDLE),  # ... but not one 45 min away
+        (30, False, 4, MODE_HEATING),  # block minutes also lift a room switched off
+        (120, True, 10, MODE_HEATING),  # block minutes above the cap: the cap (60 min) reaches 50 min away
+        (120, True, 18, MODE_IDLE),  # the cap, not the block's 2 h, bounds the lead
+        (True, False, 10, MODE_HEATING),  # block true lifts the room switch: lead up to the cap
+        (True, False, 18, MODE_IDLE),  # ... and no further than the cap
+        (False, True, 2, MODE_IDLE),  # block false: no lead, even in a room switched on
+        (None, True, 10, MODE_HEATING),  # no block value: the room switch on, lead up to the cap
+        (None, True, 18, MODE_IDLE),
+        (None, False, 2, MODE_IDLE),  # no block value: room switched off, no lead
+    ],
+)
+def test_one_lead_rule(block_value, room_on, rise_at, expected):
+    assert _rule_action(rise_at, block_value, room_on=room_on) == expected
+
+
+def test_slider_shortens_the_lead_below_the_cap():
+    """Comfort weight 5 allows 51 min (10 blocks): shorter than the 60 min cap and the block's true."""
+    assert _rule_action(11, True, room_on=True, comfort_weight=5) == MODE_IDLE
+    assert _rule_action(9, True, room_on=True, comfort_weight=5) == MODE_HEATING
+
+
+# ---------------------------------------------------------------------------
 # Controller and analytics
 # ---------------------------------------------------------------------------
 
@@ -179,7 +243,7 @@ def test_analytics_passes_the_forecast_lead():
             SLOW, [eco] * 3 + [block] * 3, [0.0] * 6, current_temp=18.0, room_config=room, settings={}
         )
     max_blocks, leads = seen[0]
-    assert max_blocks is None  # the room's switch is in the leads
+    assert max_blocks == 12  # the room's cap (60 min) stays; the room's switch is in the leads
     assert leads == [0, 0, 0, 6, 6, 6]
 
 
