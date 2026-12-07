@@ -236,6 +236,7 @@ Entschieden am 2026-12-05: Empfehlungen übernommen, kein Vorschlag an Upstream.
 - **Q-E2 Geräte: Variante B.** Ein Gerät pro Raum, die Entitäten heißen ohne Raumnamen.
 - **Q-E3 Langzeitstatistik: nein** (revidiert am 2026-12-05). Zuerst „ja“. Dann zeigte sich: `sensor.roommind_{area_id}_target_temp` ist laut README veraltet und für neue Räume deaktiviert. Statistiken für einen Sensor, der wegfällt, enden in einer Reparatur-Meldung zu verwaisten Statistiken. Die Zieltemperatur steht im Verlauf von `climate.roommind_{area_id}`.
 - **Q-E4 Upstream: nein.** Q-M2, Q-M3 und Q-M5 gehen nicht als Vorschlag an Upstream.
+  - Nachtrag 2026-12-07: Für die Anonymisierung der Personen in der Diagnose aufgehoben, auf Wunsch des Nutzers. Upstream-PR: https://github.com/snazzybean/roommind/pull/644. Ein Fix für den Sim-Beobachter war ebenfalls geplant und entfiel: Der Fehler steckt nur im Fork, Upstream hält den Coordinator weiter in `hass.data`.
 
 ## 5. Reihenfolge
 
