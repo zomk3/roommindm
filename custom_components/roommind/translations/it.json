@@ -84,6 +84,9 @@
     }
   },
   "exceptions": {
+    "action_not_supported": {
+      "message": "{entity_id} non supporta {action}."
+    },
     "action_script_invalid": {
       "message": "Lo script di azione {entity_id} deve essere un'entità script."
     },
@@ -153,11 +156,35 @@
     "no_model": {
       "message": "Questa stanza non ha ancora un modello appreso."
     },
+    "outdoor_room_no_control": {
+      "message": "{entity_id} è un’area esterna senza controllo clima."
+    },
     "override_cool_below_heat": {
       "message": "L'obiettivo di raffrescamento deve essere almeno pari a quello di riscaldamento."
     },
+    "override_duration_not_positive": {
+      "message": "La durata deve essere maggiore di zero."
+    },
+    "override_end_conflict": {
+      "message": "Indica solo una opzione: durata, ora di fine o fino al prossimo cambio."
+    },
     "override_needs_target": {
       "message": "Una forzatura personalizzata richiede un obiettivo di riscaldamento e/o raffrescamento."
+    },
+    "override_no_target_to_hold": {
+      "message": "{entity_id} non ha un obiettivo attivo da mantenere."
+    },
+    "override_preset_and_temperatures": {
+      "message": "Indica un preset oppure le temperature, non entrambi."
+    },
+    "override_temperature_out_of_range": {
+      "message": "Le temperature devono essere comprese tra {min} e {max} °C, ricevuto {value} °C."
+    },
+    "override_temperatures_not_for_mode": {
+      "message": "{entity_id} non può accettare queste temperature nella sua modalità clima."
+    },
+    "override_until_in_past": {
+      "message": "L’ora di fine deve essere nel futuro."
     },
     "own_entity": {
       "message": "L'entità {entity_id} di RoomMind non può essere assegnata a una stanza."

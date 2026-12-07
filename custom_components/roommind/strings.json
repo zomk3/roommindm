@@ -84,6 +84,9 @@
     }
   },
   "exceptions": {
+    "action_not_supported": {
+      "message": "{entity_id} does not support {action}."
+    },
     "action_script_invalid": {
       "message": "Action script {entity_id} must be a script entity."
     },
@@ -153,11 +156,35 @@
     "no_model": {
       "message": "This room has no learned model yet."
     },
+    "outdoor_room_no_control": {
+      "message": "{entity_id} is an outdoor room without climate control."
+    },
     "override_cool_below_heat": {
       "message": "The cooling target must be at least the heating target."
     },
+    "override_duration_not_positive": {
+      "message": "The duration must be longer than zero."
+    },
+    "override_end_conflict": {
+      "message": "Set only one of duration, until and until next change."
+    },
     "override_needs_target": {
       "message": "A custom override needs a heating and/or cooling target."
+    },
+    "override_no_target_to_hold": {
+      "message": "{entity_id} has no target in force to hold."
+    },
+    "override_preset_and_temperatures": {
+      "message": "Set either a preset or temperatures, not both."
+    },
+    "override_temperature_out_of_range": {
+      "message": "Temperatures must lie between {min} and {max} °C, got {value} °C."
+    },
+    "override_temperatures_not_for_mode": {
+      "message": "{entity_id} cannot take these temperatures in its climate mode."
+    },
+    "override_until_in_past": {
+      "message": "The end time must lie in the future."
     },
     "own_entity": {
       "message": "RoomMind's own entity {entity_id} cannot be assigned to a room."

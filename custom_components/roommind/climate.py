@@ -142,7 +142,11 @@ def async_register_actions(hass: HomeAssistant) -> None:
 async def _async_handle_set_override(entity: ClimateEntity, call: ServiceCall) -> None:
     """Route roommind.set_override to the room climate entity, the old override entity has no such action."""
     if not isinstance(entity, RoomMindRoomClimate):
-        raise ServiceValidationError(f"{entity.entity_id} does not support roommind.{SERVICE_SET_OVERRIDE}")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="action_not_supported",
+            translation_placeholders={"entity_id": entity.entity_id, "action": f"{DOMAIN}.{SERVICE_SET_OVERRIDE}"},
+        )
     await entity.async_set_override_with_end(dict(call.data))
 
 
@@ -680,12 +684,14 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
         """Turn the end of a set_override call into store fields, None = the room's default end."""
         if data.get(ATTR_UNTIL_NEXT_CHANGE):
             if data.get(ATTR_DURATION) is not None or data.get(ATTR_UNTIL) is not None:
-                raise ServiceValidationError("set only one of duration, until and until_next_change")
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="override_end_conflict")
             return {"override_until": override_hold_until(self.coordinator.hass, self._room())}
         duration: timedelta | None = data.get(ATTR_DURATION)
         if duration is not None:
             if duration.total_seconds() <= 0:
-                raise ServiceValidationError("duration must be longer than zero")
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN, translation_key="override_duration_not_positive"
+                )
             return {"override_until": time.time() + duration.total_seconds()}
         until: datetime | None = data.get(ATTR_UNTIL)
         if until is not None:
@@ -693,7 +699,7 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
                 until = until.replace(tzinfo=dt_util.get_default_time_zone())
             ts = until.timestamp()
             if ts <= time.time():
-                raise ServiceValidationError("until must lie in the future")
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="override_until_in_past")
             return {"override_until": ts}
         return None
 
@@ -708,7 +714,11 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
         """
         room = self._room()
         if room.get("is_outdoor", False):
-            raise ServiceValidationError(f"{self.entity_id} is an outdoor room without control")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="outdoor_room_no_control",
+                translation_placeholders={"entity_id": self.entity_id},
+            )
         preset = data.get(ATTR_PRESET)
         # Given in the HA unit system like climate.set_temperature, stored in °C
         ha_unit = self.coordinator.hass.config.units.temperature_unit
@@ -718,11 +728,17 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
             if k in data
         }
         if preset is not None and temps:
-            raise ServiceValidationError("set either a preset or temperatures, not both")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="override_preset_and_temperatures")
         for value in temps.values():
             if not MIN_TARGET_TEMP <= value <= MAX_TARGET_TEMP:
                 raise ServiceValidationError(
-                    f"temperatures must lie between {MIN_TARGET_TEMP} and {MAX_TARGET_TEMP} °C, got {value:.1f} °C"
+                    translation_domain=DOMAIN,
+                    translation_key="override_temperature_out_of_range",
+                    translation_placeholders={
+                        "min": str(MIN_TARGET_TEMP),
+                        "max": str(MAX_TARGET_TEMP),
+                        "value": f"{value:.1f}",
+                    },
                 )
         end = self._override_end_from_call(data)
         heat: float | None
@@ -735,13 +751,21 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
                 temps, self._climate_mode(), lambda: _current_band(self.coordinator, self._area_id, room), room
             )
             if band is None:
-                raise ServiceValidationError(f"{self.entity_id} cannot take these temperatures in its climate mode")
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="override_temperatures_not_for_mode",
+                    translation_placeholders={"entity_id": self.entity_id},
+                )
             heat, cool = band
             override_type = OVERRIDE_CUSTOM
         else:
             heat, cool = self._band()
             if heat is None and cool is None:
-                raise ServiceValidationError(f"{self.entity_id} has no target in force to hold")
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="override_no_target_to_hold",
+                    translation_placeholders={"entity_id": self.entity_id},
+                )
             override_type = (room.get("override_type") if self._override_in_force() else None) or OVERRIDE_CUSTOM
             if self._override_in_force():
                 # Only the end changes: an override armed for presence_override "end" stays armed as it was
@@ -751,7 +775,7 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
                 }
         heat, cool = mask_override_band(heat, cool, self._climate_mode())
         if heat is not None and cool is not None and cool < heat:
-            raise ServiceValidationError("the cooling target must be at least the heating target")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="override_cool_below_heat")
         await self._async_set_override(heat, cool, override_type, end)
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:

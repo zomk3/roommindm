@@ -84,6 +84,9 @@
     }
   },
   "exceptions": {
+    "action_not_supported": {
+      "message": "{entity_id} unterstützt {action} nicht."
+    },
     "action_script_invalid": {
       "message": "Aktionsskript {entity_id} muss eine Skript-Entität sein."
     },
@@ -153,11 +156,35 @@
     "no_model": {
       "message": "Dieser Raum hat noch kein gelerntes Modell."
     },
+    "outdoor_room_no_control": {
+      "message": "{entity_id} ist ein Außenbereich ohne Klimasteuerung."
+    },
     "override_cool_below_heat": {
       "message": "Das Kühlziel muss mindestens so hoch wie das Heizziel sein."
     },
+    "override_duration_not_positive": {
+      "message": "Die Dauer muss länger als null sein."
+    },
+    "override_end_conflict": {
+      "message": "Nur eines angeben: Dauer, Endzeit oder bis zum nächsten Wechsel."
+    },
     "override_needs_target": {
       "message": "Eine eigene Übersteuerung braucht ein Heiz- und/oder Kühlziel."
+    },
+    "override_no_target_to_hold": {
+      "message": "{entity_id} hat kein gültiges Ziel, das gehalten werden kann."
+    },
+    "override_preset_and_temperatures": {
+      "message": "Entweder ein Preset oder Temperaturen angeben, nicht beides."
+    },
+    "override_temperature_out_of_range": {
+      "message": "Temperaturen müssen zwischen {min} und {max} °C liegen, angegeben: {value} °C."
+    },
+    "override_temperatures_not_for_mode": {
+      "message": "{entity_id} kann diese Temperaturen in seinem Klimamodus nicht übernehmen."
+    },
+    "override_until_in_past": {
+      "message": "Die Endzeit muss in der Zukunft liegen."
     },
     "own_entity": {
       "message": "Die RoomMind-eigene Entität {entity_id} kann keinem Raum zugeordnet werden."

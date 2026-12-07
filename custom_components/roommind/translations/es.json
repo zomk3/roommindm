@@ -122,5 +122,37 @@
         "eco": "Eco"
       }
     }
+  },
+  "exceptions": {
+    "action_not_supported": {
+      "message": "{entity_id} no admite {action}."
+    },
+    "outdoor_room_no_control": {
+      "message": "{entity_id} es una zona exterior sin control de clima."
+    },
+    "override_cool_below_heat": {
+      "message": "El objetivo de refrigeración debe ser al menos el de calefacción."
+    },
+    "override_duration_not_positive": {
+      "message": "La duración debe ser mayor que cero."
+    },
+    "override_end_conflict": {
+      "message": "Indica solo una opción: duración, hora de fin o hasta el próximo cambio."
+    },
+    "override_no_target_to_hold": {
+      "message": "{entity_id} no tiene un objetivo vigente que mantener."
+    },
+    "override_preset_and_temperatures": {
+      "message": "Indica un preajuste o temperaturas, no ambos."
+    },
+    "override_temperature_out_of_range": {
+      "message": "Las temperaturas deben estar entre {min} y {max} °C; se recibió {value} °C."
+    },
+    "override_temperatures_not_for_mode": {
+      "message": "{entity_id} no puede aceptar estas temperaturas en su modo de clima."
+    },
+    "override_until_in_past": {
+      "message": "La hora de fin debe estar en el futuro."
+    }
   }
 }

@@ -51,13 +51,16 @@ async def test_an_override_with_a_duration_shows_on_the_room_entity(hass: HomeAs
 
 @pytest.mark.usefixtures("room")
 async def test_two_ends_at_once_are_refused(hass: HomeAssistant) -> None:
-    with pytest.raises(ServiceValidationError):
+    with pytest.raises(ServiceValidationError) as err:
         await hass.services.async_call(
             DOMAIN,
             "set_override",
             {ATTR_ENTITY_ID: ROOM_CLIMATE, "preset": "eco", "duration": {"hours": 1}, "until_next_change": True},
             blocking=True,
         )
+    # Translated through strings.json (quality scale exception-translations)
+    assert err.value.translation_key == "override_end_conflict"
+    assert str(err.value) == "Set only one of duration, until and until next change"  # HA drops the final period
 
 
 async def test_the_action_is_registered_once_and_outlives_an_unload(

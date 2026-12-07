@@ -84,6 +84,9 @@
     }
   },
   "exceptions": {
+    "action_not_supported": {
+      "message": "{entity_id} ne prend pas en charge {action}."
+    },
     "action_script_invalid": {
       "message": "Le script d'action {entity_id} doit être une entité script."
     },
@@ -153,11 +156,35 @@
     "no_model": {
       "message": "Cette pièce n'a pas encore de modèle appris."
     },
+    "outdoor_room_no_control": {
+      "message": "{entity_id} est un espace extérieur sans contrôle climatique."
+    },
     "override_cool_below_heat": {
       "message": "La consigne de refroidissement doit être au moins égale à celle de chauffage."
     },
+    "override_duration_not_positive": {
+      "message": "La durée doit être supérieure à zéro."
+    },
+    "override_end_conflict": {
+      "message": "Indiquez une seule option : durée, heure de fin ou jusqu’au prochain changement."
+    },
     "override_needs_target": {
       "message": "Une dérogation personnalisée nécessite une consigne de chauffage et/ou de refroidissement."
+    },
+    "override_no_target_to_hold": {
+      "message": "{entity_id} n’a aucune consigne en vigueur à maintenir."
+    },
+    "override_preset_and_temperatures": {
+      "message": "Indiquez un préréglage ou des températures, pas les deux."
+    },
+    "override_temperature_out_of_range": {
+      "message": "Les températures doivent être comprises entre {min} et {max} °C, valeur reçue : {value} °C."
+    },
+    "override_temperatures_not_for_mode": {
+      "message": "{entity_id} ne peut pas appliquer ces températures dans son mode climatique."
+    },
+    "override_until_in_past": {
+      "message": "L’heure de fin doit se situer dans le futur."
     },
     "own_entity": {
       "message": "L'entité {entity_id} de RoomMind ne peut pas être attribuée à une pièce."
