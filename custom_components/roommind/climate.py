@@ -20,11 +20,12 @@ from homeassistant.components.climate import (
     HVACAction,
     HVACMode,
 )
+from homeassistant.components.climate import DOMAIN as CLIMATE_DOMAIN
 from homeassistant.const import ATTR_TEMPERATURE, PRECISION_TENTHS, UnitOfTemperature
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import entity_platform
+from homeassistant.helpers import service
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.temperature import display_temp
@@ -124,8 +125,18 @@ async def async_setup_entry(
     if entities:
         async_add_entities(entities)
 
-    platform = entity_platform.async_get_current_platform()
-    platform.async_register_entity_service(SERVICE_SET_OVERRIDE, SET_OVERRIDE_SCHEMA, _async_handle_set_override)
+
+@callback
+def async_register_actions(hass: HomeAssistant) -> None:
+    """Register roommind.set_override once, in async_setup, not per config entry (quality scale action-setup)."""
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_SET_OVERRIDE,
+        entity_domain=CLIMATE_DOMAIN,
+        schema=SET_OVERRIDE_SCHEMA,
+        func=_async_handle_set_override,
+    )
 
 
 async def _async_handle_set_override(entity: ClimateEntity, call: ServiceCall) -> None:

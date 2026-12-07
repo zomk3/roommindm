@@ -58,3 +58,13 @@ async def test_two_ends_at_once_are_refused(hass: HomeAssistant) -> None:
             {ATTR_ENTITY_ID: ROOM_CLIMATE, "preset": "eco", "duration": {"hours": 1}, "until_next_change": True},
             blocking=True,
         )
+
+
+async def test_the_action_is_registered_once_and_outlives_an_unload(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Registered in async_setup (quality scale action-setup), so automations validate while the entry is down."""
+    assert hass.services.has_service(DOMAIN, "set_override")
+    assert await hass.config_entries.async_unload(init_integration.entry_id)
+    await hass.async_block_till_done()
+    assert hass.services.has_service(DOMAIN, "set_override")
