@@ -4,9 +4,9 @@
 
 | Name                                                               |    Stmts |     Miss |   Cover |   Missing |
 |------------------------------------------------------------------- | -------: | -------: | ------: | --------: |
-| custom\_components/roommind/\_\_init\_\_.py                        |      176 |       32 |     82% |133-134, 137-144, 149-166, 197-198, 201-211, 257, 275-276, 295-296 |
+| custom\_components/roommind/\_\_init\_\_.py                        |      178 |       32 |     82% |135-136, 139-146, 151-168, 199-200, 203-213, 259, 277-278, 297-298 |
 | custom\_components/roommind/binary\_sensor.py                      |       60 |        0 |    100% |           |
-| custom\_components/roommind/climate.py                             |      479 |        1 |     99% |       727 |
+| custom\_components/roommind/climate.py                             |      481 |        1 |     99% |       754 |
 | custom\_components/roommind/config\_flow.py                        |        9 |        0 |    100% |           |
 | custom\_components/roommind/const.py                               |      292 |        0 |    100% |           |
 | custom\_components/roommind/control/\_\_init\_\_.py                |        0 |        0 |    100% |           |
@@ -90,7 +90,7 @@
 | custom\_components/roommind/websocket/rooms.py                     |      242 |        6 |     98% |678-685, 692-699, 856, 886 |
 | custom\_components/roommind/websocket/schedules.py                 |       69 |        5 |     93% |72, 92, 126-128 |
 | custom\_components/roommind/websocket/settings.py                  |       97 |        2 |     98% |   315-318 |
-| **TOTAL**                                                          | **14377** |  **204** | **99%** |           |
+| **TOTAL**                                                          | **14381** |  **204** | **99%** |           |
 
 
 ## Setup coverage badge
