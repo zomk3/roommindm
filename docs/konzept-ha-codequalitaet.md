@@ -408,4 +408,9 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
     - Damit gibt es keine Verhaltensänderung durch den Umbau.
   - Nebenbei behoben (`9f7f604d`): Der Beobachter der Sim suchte den Coordinator seit v2.2.1b3 in `hass.data`. Er zeichnete nichts auf, und alle `room.*`-Prüfungen der Szenarien scheiterten.
   - Offen, lokal: HA stürzt in der Sim beim Beenden mit Exit -11 ab (Python 3.14 auf macOS). Die Zeitreihen sind bis zum Ende vollständig, aber die Prüfung „run sanity“ scheitert. Darum melden 116 Szenarien BROKEN.
+- **Gold (2026-12-07):** Die letzten fünf offenen Regeln bis Gold sind erledigt.
+  - **action-setup:** `roommind.set_override` wird in `async_setup` mit `service.async_register_platform_entity_service` registriert, nicht mehr pro Plattform. Ein HA-Test prüft, dass die Aktion auch bei entladenem Eintrag bestehen bleibt.
+  - **action-exceptions, exception-translations:** Neun feste englische `ServiceValidationError` in `climate.py` haben Übersetzungsschlüssel in Englisch, Deutsch, Französisch, Italienisch und Spanisch. `es.json` hatte gar keinen Abschnitt für Fehlermeldungen und hat jetzt einen. Damit tragen alle HA-Fehler der Integration einen Schlüssel.
+  - **docs-data-update, docs-known-limitations, docs-removal-instructions:** neue README-Abschnitte „Update Cycle“, „Known Limitations“ und „Removing RoomMind“.
+  - `quality_scale.yaml`: 39 erfüllt, 12 nicht zutreffend, 1 offen (strict-typing, Platin). Damit sind Bronze, Silber und Gold vollständig.
 

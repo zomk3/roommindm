@@ -4,10 +4,8 @@
 rules:
   # Bronze
   action-setup:
-    status: todo
-    comment: >
-      roommind.set_override is registered per platform in climate.async_setup_entry.
-      Move it to async_setup with service.async_register_platform_entity_service.
+    status: done
+    comment: roommind.set_override is registered in async_setup (service.async_register_platform_entity_service).
   appropriate-polling:
     status: done
     comment: Fixed coordinator interval (UPDATE_INTERVAL), not user configurable.
@@ -26,8 +24,8 @@ rules:
   docs-high-level-description: done
   docs-installation-instructions: done
   docs-removal-instructions:
-    status: todo
-    comment: README has no section on removing the integration.
+    status: done
+    comment: README section "Removing RoomMind".
   entity-event-setup: done
   entity-unique-id: done
   has-entity-name: done
@@ -44,10 +42,8 @@ rules:
 
   # Silver
   action-exceptions:
-    status: todo
-    comment: >
-      Invalid input raises ServiceValidationError, but most messages are plain English strings.
-      Give them translation keys (see exception-translations).
+    status: done
+    comment: Invalid input raises ServiceValidationError with a translation key.
   config-entry-unloading: done
   docs-configuration-parameters:
     status: exempt
@@ -84,12 +80,12 @@ rules:
     status: exempt
     comment: Nothing to discover.
   docs-data-update:
-    status: todo
-    comment: The 30 s control cycle is only mentioned in passing; README needs a short section.
+    status: done
+    comment: README section "Update Cycle".
   docs-examples: done
   docs-known-limitations:
-    status: todo
-    comment: README has no section on known limitations.
+    status: done
+    comment: README section "Known Limitations".
   docs-supported-devices: done
   docs-supported-functions: done
   docs-troubleshooting: done
@@ -110,8 +106,8 @@ rules:
     status: done
     comment: All names come from translation keys; the room climate is its device's main entity.
   exception-translations:
-    status: todo
-    comment: Some exceptions are translated; most ServiceValidationError messages are not.
+    status: done
+    comment: All raised errors carry translation keys (strings.json and five languages).
   icon-translations: done
   reconfiguration-flow:
     status: exempt

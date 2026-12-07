@@ -164,6 +164,14 @@ An Extended Kalman Filter watches the room temperature and learns each room's he
 
 `Settings → Control → Control Mode` decides whether predictive control is used at all. **Intelligent (MPC)** is the default. **Simple** keeps every room on on/off control with hysteresis; the model still learns in the background and feeds the analytics prediction, but it never makes heating or cooling decisions. Automatic blinds then shade from a simpler solar estimate instead of the forecast.
 
+### Update Cycle
+
+RoomMind works on Home Assistant's own entities and polls them every **30 seconds**. Each cycle reads the sensors and device states, resolves the targets and sends the commands for all rooms. It also checks the electricity price and the weather forecast if you configured them. A change you save in the panel, on the dashboard card or through the room climate entity starts a cycle at once. A cooling monitor you opted in to does the same when it changes.
+
+- **Stale sensors:** RoomMind keeps using a room's last temperature for up to 5 minutes. After that the room goes idle until the sensor reports again.
+- **History:** a room's history (temperature, target, mode, prediction) is written about every 3 minutes and kept under `.storage/roommind_history`.
+- **Thermal model:** learned values are saved about every 15 minutes, so a restart can lose up to 15 minutes of learning.
+
 ## Entities
 
 | Entity | Description |
@@ -288,6 +296,16 @@ Restart Home Assistant after the update, then reload the browser tab. If it stil
 
 </details>
 
+## Known Limitations
+
+- **One instance:** RoomMind runs as a single integration entry for the whole home.
+- **Rooms are areas:** every room belongs to a Home Assistant area. A room whose area is deleted rests (no control, no entities) until the area is back or you delete the room.
+- **Home Assistant entities only:** RoomMind controls devices through their `climate`, `number`, `switch`, `fan`, `humidifier` and `cover` entities. It does not talk to devices directly, so a device works as well as its Home Assistant integration. A device without state feedback, such as an infrared AC, cannot confirm what it did.
+- **Learning takes time:** predictive control starts once the model forecasts better than 0.5 °C, usually after a few days. Until then rooms use on/off control.
+- **Without an external temperature sensor** a room runs in Managed Mode: the device regulates itself, and RoomMind neither learns nor optimizes for that room.
+- **Configuration needs an admin:** other users can only change temperatures and the climate mode, from the dashboard card or the room climate entity.
+- **Reaction time:** RoomMind acts at the next cycle, so a change outside the panel takes up to 30 seconds to reach the devices.
+
 ## Requirements
 
 - **Home Assistant** 2026.5 or newer
@@ -295,6 +313,15 @@ Restart Home Assistant after the update, then reload the browser tab. If it stil
 - Optional: temperature, humidity, window, occupancy and CO₂/VOC sensors, weather entity, electricity price sensor, person entities, outdoor humidity and window sensor (airing hint), dehumidifier with tank-full sensor
 
 No cloud services, no account: everything runs locally.
+
+## Removing RoomMind
+
+1. Settings → Devices & services → RoomMind → ⋮ → **Delete**.
+   - RoomMind stops controlling, hands every valve it held back to its thermostat and removes the sidebar panel and the dashboard card resource.
+   - Thermostats and ACs keep the last setpoint RoomMind sent; set them as you want them afterwards.
+2. Remove RoomMind dashboard cards from your dashboards; they show an error once the card is gone.
+3. Uninstall RoomMind where you installed it: in HACS, or in the Marketplace from Home Assistant 2026.11 on. If you copied it in by hand, delete `custom_components/roommind`. Then restart Home Assistant.
+4. Optional: settings, schedules and learned models stay in `.storage/roommind`, history in `.storage/roommind_history`, so a reinstall picks them up again. Delete both with Home Assistant stopped to start from scratch.
 
 ## Feedback & Contributing
 
