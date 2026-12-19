@@ -468,7 +468,9 @@ class TestRoomClimateEntity:
             free_at_send.append(not command_backoff.waiting("climate.trv", "set_hvac_mode", off, 1.0))
             return False
 
-        with patch("custom_components.roommind.coordination.lifecycle.async_idle_device", new=AsyncMock(side_effect=_idle)):
+        with patch(
+            "custom_components.roommind.coordination.lifecycle.async_idle_device", new=AsyncMock(side_effect=_idle)
+        ):
             await coordinator._async_switch_devices_off("living_room", devices, TargetTemps(heat=20.0, cool=None))
         assert free_at_send == [True]
 
