@@ -233,3 +233,13 @@ def test_an_input_boolean_dehumidifier_stays_with_the_humidity_control():
     rooms = {"r": _room(humidity_max=60, dehumidifier_entity="input_boolean.dry", dehumidifier_enabled=True)}
     wanted, _ = humidity_device_claims(rooms, {"r": {"humidity_high": True}}, _states())
     assert wanted == {"input_boolean.dry": True}
+
+
+def test_is_venting_follows_this_sessions_run_not_the_loaded_one():
+    t = HumidityTracker()
+    t.load_venting_rooms(["bath"])
+    assert not t.is_venting("bath")
+    t.ventilation_dries("bed", 22, 90, 2, 90)
+    assert t.is_venting("bed")
+    t.stop_venting("bed")
+    assert not t.is_venting("bed")

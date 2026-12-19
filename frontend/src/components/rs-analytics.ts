@@ -11,11 +11,11 @@ import { boostHoursLeft } from "../utils/learning";
 import { sortRoomIds } from "../utils/dashboard";
 import {
   QUICK_RANGE_DAYS,
-  haTimeZone,
   isoDateInZone,
   quickRange,
   startOfDayInZone,
 } from "../utils/analytics-time";
+import { haTimeZone } from "../utils/time-format";
 import "./analytics/rs-analytics-toolbar";
 import "./analytics/rs-analytics-summary";
 import "./analytics/rs-analytics-chart";
@@ -344,7 +344,7 @@ export class RsAnalytics extends LitElement {
     }
 
     rs-analytics-chart {
-      scroll-margin-top: 120px;
+      scroll-margin-top: calc(120px + var(--rs-safe-top, 0px));
     }
 
     .no-data {

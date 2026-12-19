@@ -89,6 +89,7 @@ export class RoomMindPanel extends LitElement {
   @state() private _climateControlActive = true;
   @state() private _presenceEnabled = false;
   @state() private _priceEntity = "";
+  @state() private _outdoorHeatingMax = 22;
   @state() private _priceStatus: PriceStatus | null = null;
   @state() private _valveProtectionEnabled = false;
   @state() private _coilDryEnabled = false;
@@ -133,6 +134,20 @@ export class RoomMindPanel extends LitElement {
         color: var(--primary-text-color);
         background: var(--primary-background-color);
         min-height: 100vh;
+        box-sizing: border-box;
+        --rs-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+        --rs-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+        /* the panel registers with handle_safe_area, so HA leaves these insets to it */
+        padding: 0
+          var(
+            --safe-area-content-inset-right,
+            var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
+          )
+          var(--rs-safe-bottom)
+          var(
+            --safe-area-content-inset-left,
+            var(--safe-area-inset-left, env(safe-area-inset-left, 0px))
+          );
 
         /* Round the corners of all MDC-based inputs (ha-textfield, ha-select,
          ha-entity-picker, ha-combo-box) to match the rest of the design.
@@ -143,11 +158,12 @@ export class RoomMindPanel extends LitElement {
         --md-outlined-text-field-container-shape: 8px;
       }
 
+      /* covers the status bar strip, so content stuck under it can't show through */
       .toolbar {
         display: flex;
         align-items: center;
-        height: 56px;
-        padding: 0 12px;
+        height: calc(56px + var(--rs-safe-top));
+        padding: var(--rs-safe-top) 12px 0;
         font-size: var(--ha-font-size-xl, 20px);
         background-color: var(--app-header-background-color, var(--primary-background-color));
         color: var(--app-header-text-color, var(--primary-text-color));
@@ -205,7 +221,7 @@ export class RoomMindPanel extends LitElement {
         padding: 0 16px;
         background: var(--primary-background-color);
         position: sticky;
-        top: 56px;
+        top: calc(56px + var(--rs-safe-top));
         z-index: 3;
       }
 
@@ -503,6 +519,7 @@ export class RoomMindPanel extends LitElement {
         .rooms=${this._rooms}
         .scheduleOffAction=${this._scheduleOffAction}
         .controlMode=${this._controlMode}
+        .outdoorHeatingMax=${this._outdoorHeatingMax}
         @schedule-closed=${this._onScheduleClosed}
       ></rs-schedule-editor>`;
     }
@@ -566,6 +583,7 @@ export class RoomMindPanel extends LitElement {
             .presenceAwayAction=${this._presenceAwayAction}
             .valveProtectionEnabled=${this._valveProtectionEnabled}
             .controlMode=${this._controlMode}
+            .outdoorHeatingMax=${this._outdoorHeatingMax}
             .coilDryEnabled=${this._coilDryEnabled}
             .coilDryMinutes=${this._coilDryMinutes}
             .coilDryMode=${this._coilDryMode}
@@ -716,6 +734,7 @@ export class RoomMindPanel extends LitElement {
         climate_control_active: boolean;
         presence_enabled: boolean;
         price_entity?: string;
+        outdoor_heating_max?: number;
         price_status?: PriceStatus | null;
         anyone_home: boolean;
         presence_persons: string[];
@@ -755,6 +774,7 @@ export class RoomMindPanel extends LitElement {
       this._climateControlActive = result.climate_control_active ?? true;
       this._presenceEnabled = result.presence_enabled ?? false;
       this._priceEntity = result.price_entity ?? "";
+      this._outdoorHeatingMax = result.outdoor_heating_max ?? 22;
       this._priceStatus = result.price_status ?? null;
       this._valveProtectionEnabled = result.valve_protection_enabled ?? false;
       this._coilDryEnabled = result.coil_dry_enabled ?? false;

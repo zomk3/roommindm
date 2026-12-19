@@ -76,12 +76,14 @@ class RoomMindCoverAutoSwitch(RoomMindRoomEntity, SwitchEntity):
         """Enable automatic cover control."""
         store = get_store(self.coordinator.hass)
         await store.async_update_room(self._area_id, {"covers_auto_enabled": True})
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Disable automatic cover control."""
         store = get_store(self.coordinator.hass)
         await store.async_update_room(self._area_id, {"covers_auto_enabled": False})
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
 
@@ -103,11 +105,13 @@ class RoomMindClimateControlSwitch(RoomMindRoomEntity, SwitchEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         store = get_store(self.coordinator.hass)
         await store.async_update_room(self._area_id, {"climate_control_enabled": True})
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         store = get_store(self.coordinator.hass)
         await store.async_update_room(self._area_id, {"climate_control_enabled": False})
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
 
@@ -140,12 +144,14 @@ class RoomMindVacationSwitch(RoomMindEntity, SwitchEntity):
                 "vacation_until": VACATION_SENTINEL_UNTIL,
             }
         )
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Deactivate vacation mode."""
         store = get_store(self.coordinator.hass)
         await store.async_save_settings({"vacation_until": None})
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
 
@@ -167,9 +173,11 @@ class RoomMindGlobalClimateControlSwitch(RoomMindEntity, SwitchEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         store = get_store(self.coordinator.hass)
         await store.async_save_settings({"climate_control_active": True})
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         store = get_store(self.coordinator.hass)
         await store.async_save_settings({"climate_control_active": False})
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()

@@ -55,3 +55,17 @@ async def test_the_panel_url_carries_the_version_when_the_bundle_cannot_be_read(
 
     path, js_url = await _panel_url(hass, unreadable)
     assert js_url == f"{path}?v={VERSION}"
+
+
+async def test_the_panel_handles_the_safe_area_itself(hass):
+    """Same layout on every HA version: newer HA would pad the panel, older HA never did."""
+    hass.data[DOMAIN] = {}
+    hass.http.async_register_static_paths = AsyncMock()
+    with (
+        patch.object(Path, "exists", return_value=True),
+        patch.object(Path, "read_bytes", lambda _self: b"panel build"),
+        patch("custom_components.roommind.async_register_built_in_panel") as register,
+    ):
+        await _async_register_panel(hass)
+
+    assert register.call_args.kwargs["config"]["_panel_custom"]["handle_safe_area"] is True

@@ -2,6 +2,7 @@
  * Shared utilities for reading and formatting RoomMind room state.
  */
 import type {
+  BatteryIssue,
   HassDeviceRegistryEntry,
   HassEntity,
   HassEntityRegistryEntry,
@@ -16,6 +17,8 @@ import type { EffectiveOverride } from "./override";
 import { formatMinutes, formatNumber, formatRemaining } from "./format";
 import { VACATION_SENTINEL } from "./constants";
 import { serverNow } from "./server-clock";
+import { sameDayInZone } from "./analytics-time";
+import { formatTimeOfDay, type TimeLocale } from "./time-format";
 
 /**
  * Resolve the effective area_id for an entity.
@@ -192,6 +195,7 @@ export type RoomHintId =
   | "window_open"
   | "not_controlled"
   | "override"
+  | "outdoor_pause"
   | "compressor"
   | "uniform_mode"
   | "setback"
@@ -204,7 +208,8 @@ export type RoomHintId =
   | "preheat"
   | "learning_paused"
   | "mpc_learning"
-  | "room_fan";
+  | "room_fan"
+  | "battery";
 
 export interface RoomHint {
   id: RoomHintId;
@@ -218,6 +223,10 @@ export interface RoomHintContext {
   climateControlActive: boolean;
   controlMode: "mpc" | "bangbang";
   language: string;
+  /** `hass.locale.time_format` (see utils/time-format.ts). */
+  timeFormat: string | undefined;
+  /** Zone to show times in (`displayTimeZone`), undefined = the browser's. */
+  timeZone?: string;
   /** °C delta in the display unit (°F installs). */
   displayDelta: (celsiusDelta: number) => number;
   /** °C as display text without unit (°F installs). */
@@ -230,24 +239,20 @@ const OVERRIDE_TYPE_KEYS: Record<OverrideType, TranslationKey> = {
   boost: "override.comfort",
   eco: "override.eco",
   custom: "override.custom",
+  off: "override.off",
 };
 
 /** "18:00", or "Fr 18:00" when the time is not today. */
-export function formatClock(unixS: number, language: string, now = Date.now()): string {
-  const d = new Date(unixS * 1000);
-  const sameDay = new Date(now).toDateString() === d.toDateString();
-  return new Intl.DateTimeFormat(language, {
-    ...(sameDay ? {} : { weekday: "short" }),
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
+export function formatClock(unixS: number, locale: TimeLocale, now = Date.now()): string {
+  const sameDay = sameDayInZone(now, unixS * 1000, locale.time_zone);
+  return formatTimeOfDay(unixS * 1000, locale, sameDay ? {} : { weekday: "short" });
 }
 
 /**
- * Everything worth a hint for a room, most important first: mold risk, air quality, window
- * open, not controlled, override (with end), compressor protection, away / room empty, mold
- * prevention, price shift, setback, pre-heat, learning, room fan on. Rooms without control only get the
- * measured ones (mold risk, air quality).
+ * Everything worth a hint for a room, most important first: mold risk, air quality, humidity,
+ * device battery, window open, not controlled, override (with end), outdoor limit, compressor
+ * protection, away / room empty, mold prevention, price shift, setback, pre-heat, learning, room fan on.
+ * Rooms without control only get the measured ones (mold risk, air quality, humidity, battery).
  */
 export function roomHints(
   config: RoomConfig | null,
@@ -257,6 +262,7 @@ export function roomHints(
   const live = config?.live;
   if (!config || !live) return [];
   const hints: RoomHint[] = [];
+  const clock = { language: ctx.language, time_format: ctx.timeFormat, time_zone: ctx.timeZone };
   if (live.mold_risk_level === "warning" || live.mold_risk_level === "critical") {
     const critical = live.mold_risk_level === "critical";
     hints.push({
@@ -281,6 +287,8 @@ export function roomHints(
         ),
     ),
   );
+  const battery = batteryHint(live, ctx.language);
+  if (battery) hints.push(battery);
   if (kind !== "controlled") return hints;
 
   if (live.window_open) {
@@ -301,12 +309,7 @@ export function roomHints(
   }
   if (live.override_active && live.override_type) {
     const type = localize(OVERRIDE_TYPE_KEYS[live.override_type], ctx.language);
-    const icon =
-      live.override_type === "eco"
-        ? "mdi:leaf"
-        : live.override_type === "boost"
-          ? "mdi:sofa"
-          : "mdi:thermometer";
+    const icon = OVERRIDE_ICONS[live.override_type];
     if (live.override_suppressed) {
       hints.push({
         id: "override",
@@ -321,7 +324,7 @@ export function roomHints(
         icon,
         severity: "info",
         key: "card.hint.override_until",
-        params: { type, time: formatClock(live.override_until, ctx.language, ctx.now) },
+        params: { type, time: formatClock(live.override_until, clock, ctx.now) },
       });
     } else {
       hints.push({
@@ -333,6 +336,8 @@ export function roomHints(
       });
     }
   }
+  const pause = outdoorPauseHint(live, ctx.formatTemp, ctx.unit);
+  if (pause) hints.push(pause);
   if (live.compressor_protection_reason === "uniform_mode") {
     hints.push({
       id: "uniform_mode",
@@ -401,7 +406,7 @@ export function roomHints(
       key: cooling ? "card.hint.precool" : "card.hint.preheat",
       params: {
         temp: `${ctx.formatTemp(live.preheat.target)}\u00a0${ctx.unit}`,
-        time: formatClock(live.preheat.at, ctx.language, ctx.now),
+        time: formatClock(live.preheat.at, clock, ctx.now),
       },
     });
   }
@@ -474,6 +479,31 @@ export function dehumidifierHints(live: RoomLiveData): RoomHint[] {
 }
 
 /**
+ * The room needs heating (cooling) but the outdoor temperature is past the global limit
+ * (#269): "Heating paused: 23 °C outside (limit 22 °C)". The backend leaves it out under
+ * override, which lifts the limits.
+ */
+export function outdoorPauseHint(
+  live: RoomLiveData,
+  formatTemp: (celsius: number) => string,
+  unit: string,
+): RoomHint | null {
+  const pause = live.outdoor_pause;
+  if (!pause) return null;
+  const heating = pause.mode === "heating";
+  return {
+    id: "outdoor_pause",
+    icon: heating ? "mdi:sun-thermometer-outline" : "mdi:snowflake-thermometer",
+    severity: "info",
+    key: heating ? "card.hint.heating_paused_outdoor" : "card.hint.cooling_paused_outdoor",
+    params: {
+      outdoor: `${formatTemp(pause.outdoor)}\u00a0${unit}`,
+      limit: `${formatTemp(pause.limit)}\u00a0${unit}`,
+    },
+  };
+}
+
+/**
  * Devices kept on at their setback target while the room is idle (#509). The time is the
  * earliest switch-off; past it the plan keeps the device as long as it expects a run.
  */
@@ -511,6 +541,43 @@ function airQualityHint(live: NonNullable<RoomConfig["live"]>, language: string)
     icon: "mdi:air-filter",
     severity: "warn",
     key: venting ? "card.hint.air_venting" : "card.hint.air_bad",
+  };
+}
+
+const BATTERY_KEYS: Record<BatteryIssue["state"], TranslationKey> = {
+  low: "card.hint.battery_low",
+  empty: "card.hint.battery_empty",
+  unreachable: "card.hint.battery_unreachable",
+};
+const BATTERY_ICONS: Record<BatteryIssue["state"], string> = {
+  low: "mdi:battery-low",
+  empty: "mdi:battery-alert-variant-outline",
+  unreachable: "mdi:battery-unknown",
+};
+
+/**
+ * A device with a low or empty battery (#229): the worst one by name and level, the others
+ * counted. Empty and unreachable are errors, the device takes no commands anymore.
+ */
+export function batteryHint(live: RoomLiveData, language: string): RoomHint | null {
+  const [worst, ...rest] = live.battery ?? [];
+  if (!worst) return null;
+  // The level goes before the name: a long device name is what the hint chip cuts off
+  const level =
+    worst.level != null
+      ? `\u00a0(${new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(worst.level / 100)})`
+      : "";
+  return {
+    id: "battery",
+    icon: BATTERY_ICONS[worst.state],
+    severity: worst.state === "low" ? "warn" : "error",
+    key: BATTERY_KEYS[worst.state],
+    params: {
+      level,
+      device: rest.length
+        ? localize("card.hint.battery_more", language, { device: worst.name, count: rest.length })
+        : worst.name,
+    },
   };
 }
 
@@ -618,12 +685,21 @@ export interface TargetReason {
 
 export interface TargetReasonContext {
   language: string;
+  /** `hass.locale.time_format` (see utils/time-format.ts). */
+  timeFormat: string | undefined;
+  /** Zone to show times in (`displayTimeZone`), undefined = the browser's. */
+  timeZone?: string;
   states: Record<string, HassEntity> | undefined;
   vacationActive: boolean;
   vacationUntil: number | null;
   /** Global presence_away_action, to name what applies when nobody is home. */
   presenceAwayAction?: PresenceAwayAction;
   now?: number;
+}
+
+/** An away temperature is set on either side; without one "away" holds the room at eco. */
+function hasAwayTemp(config: RoomConfig): boolean {
+  return config.away_heat != null || config.away_cool != null;
 }
 
 /**
@@ -637,6 +713,7 @@ export function targetReason(
   ctx: TargetReasonContext,
 ): TargetReason {
   const l = ctx.language;
+  const clock = { language: l, time_format: ctx.timeFormat, time_zone: ctx.timeZone };
   const live = config.live;
   const nowMs = ctx.now ?? serverNow();
   const suppressed = !!live?.override_suppressed && !!live?.override_active;
@@ -648,10 +725,10 @@ export function targetReason(
       const left = formatRemaining(until, l, nowMs / 1000);
       detail = left
         ? localize("detail.reason.until_left", l, {
-            time: formatClock(until, l, nowMs),
+            time: formatClock(until, clock, nowMs),
             left,
           })
-        : localize("detail.reason.until", l, { time: formatClock(until, l, nowMs) });
+        : localize("detail.reason.until", l, { time: formatClock(until, clock, nowMs) });
     }
     return {
       icon: OVERRIDE_ICONS[override.type],
@@ -667,12 +744,10 @@ export function targetReason(
       detail:
         until && until < VACATION_SENTINEL
           ? localize("detail.reason.until", l, {
-              time: new Intl.DateTimeFormat(l, {
+              time: formatTimeOfDay(new Date(until * 1000), clock, {
                 day: "numeric",
                 month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              }).format(new Date(until * 1000)),
+              }),
             })
           : localize("detail.reason.permanent", l),
     };
@@ -690,9 +765,11 @@ export function targetReason(
         : localize(
             devicesOff
               ? "detail.reason.nobody_home_off"
-              : ctx.presenceAwayAction === "away"
-                ? "detail.reason.nobody_home_away"
-                : "detail.reason.nobody_home",
+              : live.target_reason === "away_schedule"
+                ? "detail.reason.nobody_home_schedule"
+                : ctx.presenceAwayAction === "away" && hasAwayTemp(config)
+                  ? "detail.reason.nobody_home_away"
+                  : "detail.reason.nobody_home",
             l,
           ),
     };
@@ -714,7 +791,7 @@ export function targetReason(
     : localize(on && !vacant ? "override.comfort" : "override.eco", l);
   const next = scheduleNextChange(config, ctx.states);
   let detail = next
-    ? localize("detail.reason.phase_until", l, { phase, time: formatClock(next, l, nowMs) })
+    ? localize("detail.reason.phase_until", l, { phase, time: formatClock(next, clock, nowMs) })
     : phase;
   if (vacant && on) detail = `${localize("card.hint.vacant", l)} · ${detail}`;
   return { icon: "mdi:calendar-clock", label: name, detail };
@@ -724,6 +801,7 @@ const OVERRIDE_ICONS: Record<OverrideType, string> = {
   boost: "mdi:sofa",
   eco: "mdi:leaf",
   custom: "mdi:thermometer",
+  off: "mdi:power",
 };
 
 /** Hint for a room its "All in the same mode" group holds back: by the way the group runs (#533). */

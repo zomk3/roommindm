@@ -49,6 +49,8 @@ DETAIL_FIELDS = [
     *MODEL_INPUT_FIELDS,
     "dehumidifier_on",
     "ventilation",
+    # Boiler flow temperature (global sensor), display only (#251)
+    "flow_temp",
 ]
 # On/off columns kept as "was on at any time in the bucket" when downsampling
 _ANY_TRUE_FIELDS = ("dehumidifier_on", "ventilation")
@@ -146,6 +148,7 @@ class HistoryStore:
                     "price_shift": data.get("price_shift", ""),
                     "co2": data.get("co2", ""),
                     **{field: data.get(field, "") for field in MODEL_INPUT_FIELDS},
+                    "flow_temp": data.get("flow_temp", ""),
                     **{key: int(mode == run and previous != run) for run, key in START_FIELDS.items()},
                 }
             )
@@ -295,6 +298,7 @@ class HistoryStore:
                 "price_shift",
                 "co2",
                 *MODEL_INPUT_FIELDS,
+                "flow_temp",
             ):
                 vals = [v for r in bucket if (v := self._float(r.get(field, ""))) is not None]
                 avg_row[field] = round(sum(vals) / len(vals), 2) if vals else ""

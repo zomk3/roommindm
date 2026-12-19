@@ -113,6 +113,53 @@ _TEXTS: dict[str, dict[str, tuple[str, str]]] = {
             "Prevenzione muffa in {room}: temperatura di riscaldamento aumentata di {delta}",
         ),
     },
+    # Battery of a device (#229); {level} is " (12%)" or empty
+    "battery_low": {
+        "en": ("RoomMind: battery low", "Battery low: {name} in {room}{level}. Replace it soon."),
+        "de": ("RoomMind: Batterie schwach", "Batterie schwach: {name} in {room}{level}. Tausche sie bald."),
+        "fr": ("RoomMind : pile faible", "Pile faible : {name} dans {room}{level}. Remplacez-la bientôt."),
+        "it": ("RoomMind: batteria scarica", "Batteria scarica: {name} in {room}{level}. Sostituiscila presto."),
+    },
+    "battery_empty": {
+        "en": (
+            "RoomMind: battery empty",
+            "Battery empty: {name} in {room}{level}. RoomMind can no longer control it.",
+        ),
+        "de": (
+            "RoomMind: Batterie leer",
+            "Batterie leer: {name} in {room}{level}. RoomMind kann das Gerät nicht mehr steuern.",
+        ),
+        "fr": (
+            "RoomMind : pile vide",
+            "Pile vide : {name} dans {room}{level}. RoomMind ne peut plus le piloter.",
+        ),
+        "it": (
+            "RoomMind: batteria esaurita",
+            "Batteria esaurita: {name} in {room}{level}. RoomMind non può più controllarlo.",
+        ),
+    },
+    "battery_unreachable": {
+        "en": (
+            "RoomMind: battery empty?",
+            "{name} in {room} has not responded for over an hour. "
+            "If its battery is empty, RoomMind can no longer control it.",
+        ),
+        "de": (
+            "RoomMind: Batterie leer?",
+            "{name} in {room} antwortet seit über einer Stunde nicht. "
+            "Ist die Batterie leer, kann RoomMind das Gerät nicht mehr steuern.",
+        ),
+        "fr": (
+            "RoomMind : pile vide ?",
+            "{name} dans {room} ne répond plus depuis plus d'une heure. "
+            "Si sa pile est vide, RoomMind ne peut plus le piloter.",
+        ),
+        "it": (
+            "RoomMind: batteria esaurita?",
+            "{name} in {room} non risponde da oltre un'ora. "
+            "Se la batteria è esaurita, RoomMind non può più controllarlo.",
+        ),
+    },
 }
 
 

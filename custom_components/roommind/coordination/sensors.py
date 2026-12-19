@@ -25,7 +25,7 @@ from ..utils.schedule_utils import (
 )
 from ..utils.sensor_utils import read_sensor_value
 from ..utils.temp_utils import celsius_delta_to_ha, ha_temp_to_celsius, ha_temp_unit_str
-from .shared import _get_area_name
+from .shared import _get_area_name, _heating_max
 
 _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 
@@ -188,7 +188,9 @@ class RoomSensorsMixin:
             settings,
             celsius_delta_to_ha_fn=lambda d: celsius_delta_to_ha(self.hass, d),  # type: ignore[misc]
             ha_temp_unit_str_fn=lambda: ha_temp_unit_str(self.hass),  # type: ignore[misc]
-            can_heat=get_can_heat_cool(room, acs_can_heat=check_acs_can_heat(self.hass, room))[0],
+            can_heat=get_can_heat_cool(
+                room, acs_can_heat=check_acs_can_heat(self.hass, room, outdoor_heating_max=_heating_max(settings))
+            )[0],
         )
         return (
             mold.risk_level,

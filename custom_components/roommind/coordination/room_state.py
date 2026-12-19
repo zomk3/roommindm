@@ -35,6 +35,9 @@ from ..utils.device_utils import (
     get_trv_eids,
 )
 from ..utils.history_store import HistoryStore
+from ..utils.sensor_utils import read_sensor_value
+from ..utils.temp_utils import ha_temp_to_celsius
+from .shared import _ac_boost_limits, _get_area_name, _heating_max
 
 _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 
@@ -116,7 +119,7 @@ class RoomStateMixin:
         _mode_relevant_eids: set[str] = (
             set(get_ac_eids(_room_devices)) if mode == MODE_COOLING else set(get_all_entity_ids(_room_devices))
         )
-        if mode == MODE_HEATING and ac_heating_excluded(room):
+        if mode == MODE_HEATING and ac_heating_excluded(room, outdoor_heating_max=_heating_max(settings)):
             _mode_relevant_eids -= set(get_ac_eids(_room_devices))
         _all_direct = bool(_mode_relevant_eids) and _mode_relevant_eids <= _direct_eids
         _direct_offsets = get_setpoint_offsets(_room_devices) if has_external_sensor else {}
@@ -140,6 +143,9 @@ class RoomStateMixin:
             if has_external_sensor
             else {}
         )
+        _ac_boosts = _ac_boost_limits(_room_devices, _direct_eids, settings)
+        # One shown limit only when the room's proportional ACs agree, like the head offset
+        _shown_boosts = set(_ac_boosts.values())
 
         return {
             "area_id": area_id,
@@ -164,6 +170,7 @@ class RoomStateMixin:
                 direct_target=direct_target,
                 head_offsets=_ac_heat_shifts,
                 boost_caps=boost_caps,
+                ac_boosts=_ac_boosts,
             )
             if heat_source_plan is not None
             else self._compute_device_setpoint(
@@ -182,6 +189,7 @@ class RoomStateMixin:
                 direct_target=direct_target,
                 head_offset=_head_shift,
                 boost_caps=boost_caps,
+                ac_boost=_shown_boosts.pop() if len(_shown_boosts) == 1 else None,
             ),
             "window_open": window_open,
             **build_override_live(
@@ -230,6 +238,33 @@ class RoomStateMixin:
             "coil_dry_until": coil_dry.until if coil_dry else None,
             "coil_dry_entities": sorted(coil_dry.controlled_eids) if coil_dry else [],
         }
+
+    def _read_flow_temp(self, settings: dict) -> float | None:
+        """Boiler flow temperature in °C for the analytics history (#251); never a control input."""
+        sensor_id = settings.get("flow_temp_sensor")
+        raw = read_sensor_value(self.hass, sensor_id, "global", "flow temperature")
+        if raw is None:
+            return None
+        return round(ha_temp_to_celsius(self.hass, raw, entity_id=sensor_id), 2)
+
+    @staticmethod
+    def _shows_flow_temp(room: dict) -> bool:
+        """Only rooms on the radiators: the boiler's flow says nothing about an AC."""
+        return bool(get_trv_eids(room.get("devices", []))) and not room.get("is_outdoor", False)
+
+    async def _async_check_batteries(self, rooms: dict, settings: dict, room_states: dict[str, dict]) -> None:
+        """Battery of every room device (#229): live ``battery`` per room and the optional message."""
+        try:
+            issues = await self._batteries.async_update(
+                {area_id: rooms[area_id] for area_id in room_states if area_id in rooms},
+                {area_id: _get_area_name(self.hass, area_id) for area_id in room_states},
+                settings,
+            )
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Battery check failed", exc_info=True)
+            issues = {}
+        for area_id, rs in room_states.items():
+            rs["battery"] = issues.get(area_id, [])
 
     async def _async_record_recent_temps(self, room_states: dict[str, dict]) -> None:
         """Feed the short series the dashboard cards draw; seeded from the history once per room."""

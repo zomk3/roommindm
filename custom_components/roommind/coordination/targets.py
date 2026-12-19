@@ -18,14 +18,17 @@ from ..const import (
     MIN_TARGET_TEMP,
     SCHEDULE_STATE_ON,
     TARGET_REASON_AWAY,
+    TARGET_REASON_AWAY_SCHEDULE,
     TARGET_REASON_OVERRIDE,
     TARGET_REASON_VACANT,
     TARGET_REASON_VACATION,
     TargetTemps,
+    has_override,
     is_override_suppressed,
 )
 from ..store import get_store
 from ..utils.schedule_utils import (
+    away_capped,
     away_target_temps,
     cap_to_eco,
 )
@@ -106,7 +109,7 @@ class TargetsMixin:
         override_heat = room.get("override_heat")
         override_cool = room.get("override_cool")
         override_until = room.get("override_until")
-        if override_heat is not None or override_cool is not None:
+        if has_override(room):
             if override_until is None or time.time() < override_until:
                 if not is_override_suppressed(room, settings, self._is_presence_away(room, settings)):
                     return TargetTemps(heat=override_heat, cool=override_cool), TARGET_REASON_OVERRIDE
@@ -152,16 +155,19 @@ class TargetsMixin:
             eco_heat = room.get("eco_heat", room.get("eco_temp", DEFAULT_ECO_HEAT))
             eco_cool = room.get("eco_cool", DEFAULT_ECO_COOL)
             if away_action == "away":
+                away_heat = room.get("away_heat")
+                away_cool = room.get("away_cool")
                 targets = away_target_temps(
-                    room.get("away_heat"),
-                    room.get("away_cool"),
+                    away_heat,
+                    away_cool,
                     eco_heat,
                     eco_cool,
                     lambda: self._schedule_targets_at_home(
                         room, settings, schedule_blocks, schedule_entity_id, room_vacant
                     ),
                 )
-                return targets, TARGET_REASON_AWAY
+                held_back = away_capped(targets, away_heat, away_cool, eco_heat, eco_cool)
+                return targets, TARGET_REASON_AWAY_SCHEDULE if held_back else TARGET_REASON_AWAY
             return TargetTemps(heat=eco_heat, cool=eco_cool), TARGET_REASON_AWAY
 
         # 3. Schedule / comfort / eco
@@ -189,8 +195,13 @@ class TargetsMixin:
         room_vacant: bool,
     ) -> TargetTemps:
         """What step 3 would resolve if someone were home, the bound for the away level."""
+        from ..utils.schedule_utils import at_home_price_shift
+
         targets = self._resolve_schedule_targets(room, settings, schedule_blocks, schedule_entity_id)
-        return self._cap_vacant(room, targets) if room_vacant else targets
+        if room_vacant:
+            return self._cap_vacant(room, targets)
+        now = time.time()
+        return at_home_price_shift(now, room, settings, self._price_manager.signal)(targets)
 
     def _resolve_schedule_targets(
         self,

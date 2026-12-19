@@ -202,6 +202,8 @@ class MPCOptimizer:
     approach_rate: float = 1.0  # fraction of remaining gap closed per block; 1.0 = legacy deadbeat
     # A heat-capable AC heats the room too, so the learned heating rate is not the screed's
     fast_heater_shares_model: bool = False
+    # Only heat-capable ACs heat the room (no TRV): heating without demand runs gently (#601)
+    ac_heats_alone: bool = False
     start_penalty: float = 0.0  # comfort-weighted cost of starting a heating/cooling run (#429)
     # Longest pre-heat lead the deadline may plan (blocks); None = up to the horizon.
     preheat_max_blocks: int | None = None
@@ -496,26 +498,30 @@ class MPCOptimizer:
                 # deviation is smaller than the energy bias, or the room needs this
                 # direction only later (look-ahead). Its fraction is then 0.0 or belongs to
                 # the other direction, so it is not used. Heating runs at full power, which
-                # pre-heating slow systems relies on. Cooling aims at the strictest target
-                # ahead (pre-cooling), else runs at the minimum, because full power would
-                # drive an AC to its lowest setpoint.
-                if best_action == MODE_HEATING:
+                # pre-heating slow systems relies on. Cooling, and heating by ACs alone, aim
+                # at the strictest target ahead, else run at the minimum, because full power
+                # would drive an AC to its extreme setpoint (#450, #601).
+                if best_action == MODE_HEATING and not self.ac_heats_alone:
                     pf = 1.0
                 else:
-                    _, ahead_cool = visible_heat_cool(
-                        [], cool_target_series[i : i + self._lookahead_blocks], leads, i, slow_heat=True
-                    )
+                    horizon = slice(i, i + self._lookahead_blocks)
+                    if best_action == MODE_HEATING:
+                        ahead_heat, _ = visible_heat_cool(heat_target_series[horizon], [], leads, i, slow_heat=False)
+                        ahead_target = max(ahead_heat)
+                    else:
+                        _, ahead_cool = visible_heat_cool([], cool_target_series[horizon], leads, i, slow_heat=True)
+                        ahead_target = min(ahead_cool)
                     pf, pf_mode = self.compute_optimal_power(
                         current_temp,
                         T_out,
-                        min(ahead_cool),
+                        ahead_target,
                         dt_minutes,
                         q_solar=qs,
                         q_residual=qr,
                         q_occupancy=qo,
                         rebound_charge=charge,
                     )
-                    pf = max(pf, MIN_POWER_FRACTION) if pf_mode == MODE_COOLING else MIN_POWER_FRACTION
+                    pf = max(pf, MIN_POWER_FRACTION) if pf_mode == best_action else MIN_POWER_FRACTION
 
             # Apply action with proportional Q for accurate forward prediction
             if best_action == MODE_HEATING:
@@ -1016,6 +1022,7 @@ class MPCOptimizer:
         w_comfort = self.w_comfort
         n_solar, n_occupancy, n_residual = len(solar), len(occupancy), len(residual)
         n_heat, n_cool = len(future_heat_targets), len(future_cool_targets)
+        # Near zero on purpose (a /1000 from watts): weighting it in below cw 70 saved 3 % heat for far more starts (#623)
         energy = self.w_energy * abs(Q) / 1000.0 if action != MODE_IDLE else 0.0
         heat_cap = (
             future_heat_targets[min(LOOKAHEAD_BASE_BLOCKS, n_heat) - 1] if radiator and future_heat_targets else None

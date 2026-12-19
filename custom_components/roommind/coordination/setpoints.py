@@ -12,10 +12,14 @@ from ..const import (
     AC_HEATING_BOOST_TARGET,
     CLIMATE_MODE_COOL_ONLY,
     CLIMATE_MODE_HEAT_ONLY,
+    DOMAIN,
     HEATING_BOOST_TARGET,
     MODE_COOLING,
     MODE_HEATING,
     OVERRIDE_CUSTOM,
+    OVERRIDE_OFF,
+    is_override_active,
+    is_override_off,
 )
 from ..managers.ac_dry_manager import AcDryManager
 from ..managers.device_setpoint_tracker import DeviceSetpointTracker
@@ -29,7 +33,9 @@ from ..utils.schedule_utils import (
     override_until_for_room,
     set_band_sides,
 )
-from ..utils.temp_utils import ha_temp_to_celsius, ha_temp_unit_str
+from ..utils.temp_utils import celsius_to_ha_temp, ha_temp_to_celsius, ha_temp_unit_str
+from .overrides import _OVERRIDE_CLEARED
+from .shared import _changed_age
 
 _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 
@@ -89,12 +95,14 @@ class DeviceSetpointsMixin:
     hass: HomeAssistant
 
     async def _async_adopt_device_setpoints(self, room: dict, settings: dict) -> dict:
-        """Take a setpoint changed on a device over as the room target until the schedule changes next (#259).
+        """Take a change made on a device over until the schedule changes next (#259, #637).
 
-        The value set on the device becomes the target, as with the room climate
-        entity; a direct setpoint offset comes off again. Every device is observed,
-        so its last setpoint is current when the room opts in. Returns the room
-        with the override applied.
+        The setpoint set on the device becomes the target, as with the room climate
+        entity; a direct setpoint offset comes off again. An AC switched off on the
+        device holds the room off once nothing else in it runs (a radiator that still
+        heats keeps the room on); a device switched on again ends that. Every device
+        is observed, so its last state is current when the room opts in. Returns the
+        room with the override applied.
         """
         area_id = room.get("area_id", "unknown")
         climate_mode = room.get("climate_mode", "auto")
@@ -103,12 +111,21 @@ class DeviceSetpointsMixin:
         # side -> (size of the change, new target °C); the biggest change wins
         chosen: dict[str, tuple[float, float]] = {}
         changed_on: list[str] = []
+        switched_off: list[str] = []
+        switched_on: list[str] = []
+        running = False
         for device in devices:
             eid = device.get("entity_id", "")
             state = self.hass.states.get(eid)
             if state is None or state.state in ("unavailable", "unknown"):
                 self.device_setpoints.forget_readings(eid)
                 continue
+            switch = self.device_setpoints.observe_mode(eid, state.state, _changed_age(state))
+            if switch == "off" and device.get("type") == "ac":
+                switched_off.append(eid)
+            elif switch == "on":
+                switched_on.append(eid)
+            running = running or state.state != "off"
             changes = self.device_setpoints.observe(
                 eid,
                 state.state,
@@ -126,11 +143,37 @@ class DeviceSetpointsMixin:
                     continue
                 size = abs(after - before)
                 if size > chosen.get(side, (0.0, 0.0))[0]:
-                    chosen[side] = (size, ha_temp_to_celsius(self.hass, after) - offset)
+                    taken = self._offset_taken(room, state, side, before, offset, self._setpoint_tolerances(state)[0])
+                    chosen[side] = (size, ha_temp_to_celsius(self.hass, after) - taken)
                 changed_on.append(eid)
-        if not changed_on or not room.get("follow_device_setpoint", False):
+        if not (changed_on or switched_off or switched_on) or not room.get("follow_device_setpoint", False):
             return room
         if not (settings.get("climate_control_active", True) and room.get("climate_control_enabled", True)):
+            return room
+        store = self.hass.data[DOMAIN]["store"]
+        held_off = is_override_active(room) and is_override_off(room)
+        if switched_off and not running and not held_off:
+            # Off wins over a setpoint the device reports with it
+            override = {
+                "override_heat": None,
+                "override_cool": None,
+                "override_until": override_until_for_room(self.hass, room),
+                "override_type": OVERRIDE_OFF,
+            }
+            _LOGGER.info(
+                "Room '%s': switched off on %s, holding the room off for the room's override duration",
+                area_id,
+                ", ".join(sorted(switched_off)),
+            )
+            await store.async_update_room(area_id, override)
+            self.clear_override_seed(area_id)
+            return {**room, **override}
+        if held_off and switched_on and not changed_on:
+            _LOGGER.info("Room '%s': switched on on %s, the room follows its schedule again", area_id, switched_on[0])
+            await store.async_update_room(area_id, dict(_OVERRIDE_CLEARED))
+            self.clear_override_seed(area_id)
+            return {**room, **_OVERRIDE_CLEARED}
+        if not changed_on:
             return room
         live = ((self.data or {}).get("rooms") or {}).get(area_id) or {}
         heat, cool = (chosen[side][1] if side in chosen else None for side in ("heat", "cool"))
@@ -153,6 +196,33 @@ class DeviceSetpointsMixin:
         await get_store(self.hass).async_update_room(area_id, override)
         self.clear_override_seed(area_id)
         return {**room, **override}
+
+    def _offset_taken(self, room: dict, state: Any, side: str, before: float, offset: float, tolerance: float) -> float:
+        """The offset (°C) that was in effect on the setpoint *before* the turn (#543).
+
+        A send the device clamped at its max_temp (min_temp for a negative offset) carried
+        less of the offset than configured; the turn counts from what the device showed.
+        """
+        if not offset:
+            return offset
+        live = ((self.data or {}).get("rooms") or {}).get(room.get("area_id", "unknown")) or {}
+        band = band_in_force(room, live)
+        target = band[0] if side == "heat" else band[1]
+        limit = state.attributes.get("max_temp" if offset > 0 else "min_temp")
+        try:
+            limit = float(limit) if limit is not None else None
+        except (TypeError, ValueError):
+            limit = None
+        if target is None or limit is None:
+            return offset
+        wanted = celsius_to_ha_temp(self.hass, target + offset)
+        sign = 1 if offset > 0 else -1
+        # One step of margin, as the boost cap sits a step below max_temp; a wanted value beyond the shown one
+        # separates a clamp from a send that simply was this value
+        if sign * (limit - before) > 2 * tolerance + 0.01 or sign * (wanted - before) <= tolerance:
+            return offset
+        shown = ha_temp_to_celsius(self.hass, before) - target
+        return max(0.0, min(offset, shown)) if offset > 0 else min(0.0, max(offset, shown))
 
     def _setpoint_tolerances(self, state: Any) -> tuple[float, float]:
         """Smallest setpoint change that counts, and how far a device may round a sent value.
@@ -182,12 +252,14 @@ class DeviceSetpointsMixin:
         direct_target: float | None = None,
         head_offsets: dict[str, float] | None = None,
         boost_caps: tuple[float | None, float | None] = (None, None),
+        ac_boosts: dict[str, float] | None = None,
     ) -> float | None:
         """Compute device setpoint from the orchestrated heat source plan.
 
         ``head_offsets`` are the learned heating offsets of proportional ACs; an AC's value
         is shown in its own frame, as async_apply() sends it. ``boost_caps`` (TRV, AC) are
-        the highest heating setpoints the devices get (``boost_cap_ha``, °C).
+        the highest heating setpoints the devices get (``boost_cap_ha``, °C). ``ac_boosts``
+        is how far past the target each proportional AC may be set (slider, ``max_boost``).
         """
         if current_temp is None or target_temp is None:
             return None
@@ -212,6 +284,8 @@ class DeviceSetpointsMixin:
         sp = round(current_temp + cmd.power_fraction * (boost - current_temp), 1)
         sp = max(target_temp, sp)
         sp = min(boost, sp)
+        if cmd.device_type == "ac" and ac_boosts and cmd.entity_id in ac_boosts:
+            sp = min(sp, target_temp + ac_boosts[cmd.entity_id])
         shift = 0.0
         if cmd.device_type == "ac" and head_offsets:
             shift = head_offsets.get(cmd.entity_id, 0.0)
@@ -235,12 +309,14 @@ class DeviceSetpointsMixin:
         direct_target: float | None = None,
         head_offset: float = 0.0,
         boost_caps: tuple[float | None, float | None] = (None, None),
+        ac_boost: float | None = None,
     ) -> float | None:
         """Compute the device setpoint for UI display (Full Control only).
 
         ``head_offset`` is the learned AC sensor offset; it moves an AC-only room's value
         into the device's frame, as async_apply() sends it. ``boost_caps`` (TRV, AC) are the
-        highest heating setpoints the devices get (``boost_cap_ha``, °C).
+        highest heating setpoints the devices get (``boost_cap_ha``, °C). ``ac_boost`` is how
+        far past the target the room's proportional ACs may be set (slider, ``max_boost``).
         """
         if not has_external_sensor or current_temp is None or target_temp is None:
             return None
@@ -264,6 +340,8 @@ class DeviceSetpointsMixin:
             sp = min(boost, sp)
             if has_thermostats:
                 return _within_boost_cap(sp, boost_caps[0], target_temp, boost)
+            if ac_boost is not None:
+                sp = min(sp, target_temp + ac_boost)
             sp = min(boost, round(sp + head_offset, 1))
             return _within_boost_cap(sp, boost_caps[1], target_temp + head_offset, boost)
 
@@ -272,6 +350,8 @@ class DeviceSetpointsMixin:
             sp = round(current_temp - power_fraction * (current_temp - boost), 1)
             sp = max(boost, sp)
             sp = min(target_temp, sp)
+            if ac_boost is not None:
+                sp = max(sp, target_temp - ac_boost)
             return max(boost, round(sp + head_offset, 1))
 
         return None

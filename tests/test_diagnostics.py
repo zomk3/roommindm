@@ -60,6 +60,7 @@ def _make_coordinator(
     compressor_states=None,
     valve_cycling=None,
     valve_last_actuation=None,
+    battery=None,
 ):
     """Build a mock coordinator with all manager attributes."""
     coordinator = MagicMock()
@@ -94,6 +95,8 @@ def _make_coordinator(
     coordinator.valve_manager = ValveManager(MagicMock())
     coordinator.valve_manager._cycling = valve_cycling or {}
     coordinator.valve_manager._last_actuation = valve_last_actuation or {}
+
+    coordinator._batteries.describe.return_value = battery or []
 
     # Coil dry manager
     coordinator.coil_dry_manager.get_state.return_value = {}
@@ -504,6 +507,25 @@ async def test_diagnostics_heat_source_routing(hass, mock_config_entry):
 
 
 @pytest.mark.asyncio
+async def test_diagnostics_battery_state(hass, mock_config_entry):
+    """The battery judgement per device is included, only for rooms with a battery device."""
+    store = MagicMock()
+    store.get_settings.return_value = {}
+    store.get_rooms.return_value = {
+        "room_a": {"devices": [{"entity_id": "climate.trv", "type": "trv"}]},
+        "room_b": {},
+    }
+    entry = {"entity_id": "climate.trv", "level": 20.0, "judged_low": True}
+    coordinator = _make_coordinator(battery=[entry])
+    coordinator._batteries.describe.side_effect = lambda eids: [entry] if eids == ["climate.trv"] else []
+    hass.data[DOMAIN] = {"store": store}
+    mock_config_entry.runtime_data = coordinator
+
+    result = await async_get_config_entry_diagnostics(hass, mock_config_entry)
+    assert result["rooms"]["room_a"]["battery"] == [entry]
+    assert "battery" not in result["rooms"]["room_b"]
+
+
 async def test_diagnostics_compressor_groups(hass, mock_config_entry):
     """Compressor group state is included."""
     store = MagicMock()

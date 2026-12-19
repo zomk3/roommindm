@@ -15,9 +15,10 @@ if TYPE_CHECKING:
     from .coordinator import RoomMindCoordinator
 
 from .const import DEFAULT_CONTROL_MODE, DOMAIN, HEATING_SYSTEM_RADIATOR, VERSION
-from .control.mpc_controller import command_diagnostics, setback_limits
+from .control.mpc_controller import boost_limits, command_diagnostics, setback_limits
 from .control.residual_heat import residual_tau
 from .store import find_store
+from .utils.device_utils import get_all_entity_ids
 from .utils.history_store import DETAIL_FIELDS
 
 _LOGGER = logging.getLogger(__name__)
@@ -63,6 +64,8 @@ def _build_device_states(hass: HomeAssistant, devices: list[dict]) -> list[dict[
             "setpoint_mode": dev.get("setpoint_mode", "proportional"),
             "setpoint_offset": dev.get("setpoint_offset", 0.0),
             "energy_sensor": dev.get("energy_sensor", ""),
+            "max_boost": dev.get("max_boost"),
+            "setback_offset": dev.get("setback_offset"),
             "coil_dry": dev.get("coil_dry", "inherit"),
             "coil_dry_minutes": dev.get("coil_dry_minutes", 0),
             "coil_dry_mode": dev.get("coil_dry_mode", ""),
@@ -310,6 +313,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
             if cover:
                 room_diag["cover"] = cover
 
+        if coordinator:
+            battery = coordinator._batteries.describe(get_all_entity_ids(devices))
+            if battery:
+                room_diag["battery"] = battery
+
         # Heat source orchestration state
         if coordinator and area_id in coordinator.heat_source_states:
             room_diag["heat_source_routing"] = coordinator.heat_source_states[area_id]
@@ -394,6 +402,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
         "ac_head_offsets": (coordinator.head_offsets.get_state() if coordinator is not None else {}),
         # Setback values devices take {entity: {"heat"|"cool": value, "unit": HA unit}} (#619)
         "setback_limits": setback_limits.get_state(),
+        # Proportional AC setpoints refused/taken since the start {entity: {"heat"|"cool": [refused, taken]}} (#624)
+        "boost_limits": boost_limits.get_state(),
         "presence": {
             "enabled": settings.get("presence_enabled", False),
             "persons": [aliases[pid] for pid in settings.get("presence_persons") or []],

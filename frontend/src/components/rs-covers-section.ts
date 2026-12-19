@@ -4,6 +4,7 @@ import { customElement } from "../utils/define";
 import type { HomeAssistant, HassArea, CoverScheduleEntry, RoomConfig } from "../types";
 import { localize, type TranslationKey } from "../utils/localize";
 import { formatClock, getEntitiesForArea } from "../utils/room-state";
+import { timeLocale } from "../utils/time-format";
 import { getSelectValue, openEntityInfo } from "../utils/events";
 import { formatPercent } from "../utils/format";
 import { inputStyles } from "../styles/input-styles";
@@ -181,7 +182,7 @@ export class RsCoverSection extends LitElement {
               icon="mdi:hand-back-right"
               .heading=${
                 this.overrideUntil
-                  ? `${localize("covers.auto_paused_until", l)} ${formatClock(this.overrideUntil, l)}`
+                  ? `${localize("covers.auto_paused_until", l)} ${formatClock(this.overrideUntil, timeLocale(this.hass))}`
                   : localize("covers.auto_paused", l)
               }
             >

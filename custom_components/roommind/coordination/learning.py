@@ -42,6 +42,7 @@ from ..utils.device_utils import (
     get_valve_entities,
 )
 from ..utils.temp_utils import ha_temp_to_celsius
+from .shared import _heating_max
 
 _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 
@@ -194,6 +195,12 @@ class LearningMixin:
             ekf_mode = observed_mode  # may be None → skip training
             ekf_pf = observed_pf
 
+        # HA drops calls to unavailable entities and a TRV with an empty battery keeps its
+        # valve where it was: with every device unavailable the heat input is unknown (#229)
+        if ekf_mode is not None and self._devices_unavailable(room):
+            ekf_mode = None
+            ekf_pf = 0.0
+
         # --- Observation-based corrections on the training mode (#150, #241) ---
         # Ghost-heating guard: in Full Control the controller's commanded mode
         # can diverge from what the device actually does.  Near target with
@@ -285,7 +292,9 @@ class LearningMixin:
             and current_temp_raw is not None
             and self.outdoor_temp_effective is not None
         ):
-            can_heat, can_cool = get_can_heat_cool(room, acs_can_heat=check_acs_can_heat(self.hass, room))
+            can_heat, can_cool = get_can_heat_cool(
+                room, acs_can_heat=check_acs_can_heat(self.hass, room, outdoor_heating_max=_heating_max(settings))
+            )
             self._ekf_training.process(
                 area_id=area_id,
                 current_temp=current_temp_raw,
@@ -478,7 +487,7 @@ class LearningMixin:
         else:
             driven = dict.fromkeys(get_all_entity_ids(room.get("devices", [])), commanded_pf)
             parked = []
-            if mode == MODE_HEATING and ac_heating_excluded(room):
+            if mode == MODE_HEATING and ac_heating_excluded(room, outdoor_heating_max=self._outdoor_heating_max()):
                 # The ACs sit heat only out (#476); a fan_only unit would read as delivering nothing
                 parked = get_ac_eids(room.get("devices", []))
                 for eid in parked:
@@ -508,6 +517,13 @@ class LearningMixin:
             if state is not None and state.attributes.get("hvac_action") in running_actions:
                 labels.append(1.0)
         return sum(labels) / len(labels) if labels else commanded_pf
+
+    def _devices_unavailable(self, room: dict) -> bool:
+        """Return True when the room has devices and every one of them reports unavailable."""
+        eids = get_all_entity_ids(room.get("devices", []))
+        return bool(eids) and all(
+            (state := self.hass.states.get(eid)) is not None and state.state == "unavailable" for eid in eids
+        )
 
     def _devices_lack_hvac_action(self, room: dict) -> bool:
         """Return True if at least one active device lacks hvac_action.

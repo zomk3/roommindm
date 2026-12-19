@@ -23,6 +23,7 @@ from ..const import (
     MODE_IDLE,
     PRESENCE_OVERRIDE_PAUSE,
     is_override_active,
+    is_override_off,
     presence_override_mode,
 )
 from ..control.mpc_controller import (
@@ -33,7 +34,7 @@ from ..control.mpc_controller import (
 )
 from ..control.residual_heat import afterglow_rise_k, get_min_run_blocks, residual_tau
 from ..control.solar import compute_q_solar_norm
-from ..control.thermal_model import ThermalEKF
+from ..control.thermal_model import OCCUPANCY_STATE, SOLAR_STATE, p_gain_observed
 from ..store import get_store
 from ..utils.history_store import MODEL_INPUT_FIELDS
 from ..utils.price_utils import PriceSignal
@@ -83,23 +84,9 @@ def _afterglow_figures(room_config: dict, est: Any, q_heat: float, acs_can_heat:
     }
 
 
-# EKF states of the solar and occupancy gains (thermal_model.ThermalEKF)
-_SOLAR_STATE = 4
-_OCCUPANCY_STATE = 5
-# A gain counts as learned once its variance fell below this share of its start value
-LEARNED_VARIANCE_SHARE = 0.25
-
-
 def _observed(est: Any, state: int) -> bool:
-    """Whether the estimator has seen this gain in its data, not just its start value.
-
-    With gain gating a state that was never excited (no sun, no occupancy) gets no Kalman gain
-    and no drift noise, so its variance stays exactly at the start value until it is observed.
-    """
-    P = est._P
-    if len(P) <= state:
-        return False
-    return bool(P[state][state] < LEARNED_VARIANCE_SHARE * ThermalEKF._p_init_diag()[state])
+    """Whether the estimator has seen this gain in its data, not just its start value."""
+    return p_gain_observed(est._P, state)
 
 
 def _safe_float(value: str) -> float | None:
@@ -159,6 +146,7 @@ def _csv_to_points(rows: list[dict]) -> list[dict]:
                 **{f: _safe_float(row.get(f, "")) for f in MODEL_INPUT_FIELDS},
                 "dehumidifier_on": row.get("dehumidifier_on", "") in ("True", "true", "1"),
                 "ventilation": row.get("ventilation", "") in ("True", "true", "1"),
+                "flow_temp": _safe_float(row.get("flow_temp", "")),
             }
         )
     return result
@@ -182,6 +170,7 @@ async def _compute_target_forecast(
     """
     from ..utils.presence_utils import is_presence_away
     from ..utils.schedule_utils import (
+        at_home_price_shift,
         cap_cool_only_heat,
         get_active_schedule_entity,
         make_preheat_lead_resolver,
@@ -241,6 +230,8 @@ async def _compute_target_forecast(
             room_vacant=room_vacant,
             away_heat=room.get("away_heat"),
             away_cool=room.get("away_cool"),
+            override_off=is_override_off(room),
+            shift_at_home=at_home_price_shift(ts, room, settings, price_signal),
         )
         targets, (shift_heat, shift_cool) = price_shifted(
             targets, ts, room, settings, price_signal, presence_away=presence_away, room_vacant=room_vacant
@@ -376,7 +367,11 @@ async def build_analytics_data(
             pred_std_heat = est.prediction_std(rc.Q_heat, 20.0, 10.0, 5.0)
             has_ext_sensor = bool(room_config.get("temperature_sensor"))
             if has_ext_sensor:
-                acs_heat = check_acs_can_heat(hass, room_config)
+                acs_heat = check_acs_can_heat(
+                    hass,
+                    room_config,
+                    outdoor_heating_max=settings.get("outdoor_heating_max", DEFAULT_OUTDOOR_HEATING_MAX),
+                )
                 can_heat, can_cool = get_can_heat_cool(
                     room_config,
                     coordinator.outdoor_temp_effective,
@@ -438,15 +433,24 @@ async def build_analytics_data(
                 "prediction_std_idle": round(pred_std_idle, 4),
                 "prediction_std_heating": round(pred_std_heat, 4),
                 "has_occupancy_sensors": has_occupancy_sensors,
-                "solar_learned": _observed(est, _SOLAR_STATE),
-                "occupancy_learned": _observed(est, _OCCUPANCY_STATE),
+                "solar_learned": _observed(est, SOLAR_STATE),
+                "occupancy_learned": _observed(est, OCCUPANCY_STATE),
                 # Q_solar is the gain at full sun (1000 W/m²); these are what it means now and today
                 "solar_gain_now": round(_solar_gain_now(coordinator, area_id, rc.Q_solar), 3),
                 "solar_gain_today_max": round(
                     rc.Q_solar * clear_sky_peak_today(hass.config.latitude, hass.config.longitude, time.time()),
                     3,
                 ),
-                **_afterglow_figures(room_config, est, rc.Q_heat, check_acs_can_heat(hass, room_config)),
+                **_afterglow_figures(
+                    room_config,
+                    est,
+                    rc.Q_heat,
+                    check_acs_can_heat(
+                        hass,
+                        room_config,
+                        outdoor_heating_max=settings.get("outdoor_heating_max", DEFAULT_OUTDOOR_HEATING_MAX),
+                    ),
+                ),
                 "backtest": backtest_figures,
             }
 
@@ -569,7 +573,11 @@ async def build_analytics_data(
                         else settings,
                         all_points=all_points,
                         solar_series=solar_series,
-                        acs_can_heat=check_acs_can_heat(hass, room_config),
+                        acs_can_heat=check_acs_can_heat(
+                            hass,
+                            room_config,
+                            outdoor_heating_max=settings.get("outdoor_heating_max", DEFAULT_OUTDOOR_HEATING_MAX),
+                        ),
                         q_residual=sim_q_residual,
                         heating_system_type=system_type,
                         heating_duration_minutes=sim_heat_dur,

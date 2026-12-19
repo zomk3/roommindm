@@ -20,10 +20,13 @@ from ..const import (
     MODE_HEATING,
     MODE_IDLE,
     async_device_call,
+    is_override_active,
+    is_override_off,
     make_roommind_context,
 )
 from ..control.mpc_controller import (
     ac_heating_excluded,
+    command_backoff,
 )
 from ..managers.ac_dry_manager import AcDryManager
 from ..managers.compressor_group_manager import (
@@ -43,6 +46,7 @@ from ..utils.device_utils import (
     room_contributes_to_group,
 )
 from ..utils.temp_utils import celsius_to_ha_temp, ha_temp_to_celsius, ha_temp_unit_str
+from .shared import _heating_max
 
 _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 
@@ -138,7 +142,7 @@ class MasterDevicesMixin:
             # Heating only: skip this room when its active heat sources don't
             # include this group's device types.
             if commanded == MODE_HEATING and not room_contributes_to_group(
-                room.get("devices", []), member_set, self._heating_sources(room, rs)
+                room.get("devices", []), member_set, self._heating_sources(room, rs, _heating_max(settings))
             ):
                 continue
 
@@ -149,14 +153,18 @@ class MasterDevicesMixin:
         return modes
 
     @staticmethod
-    def _delivering_eids(room: dict, mode: str, heat_source_plan: HeatSourcePlan | None) -> list[str]:
+    def _delivering_eids(
+        room: dict, mode: str, heat_source_plan: HeatSourcePlan | None, outdoor_heating_max: float
+    ) -> list[str]:
         """Devices that bring the room its heating or cooling this cycle."""
         devices = room.get("devices", [])
         if mode == MODE_COOLING:
             return get_ac_eids(devices)
         if heat_source_plan is not None and heat_source_plan.commands:
             return [c.entity_id for c in heat_source_plan.commands if c.active]
-        return get_trv_eids(devices) if ac_heating_excluded(room) else get_all_entity_ids(devices)
+        if ac_heating_excluded(room, outdoor_heating_max=outdoor_heating_max):
+            return get_trv_eids(devices)
+        return get_all_entity_ids(devices)
 
     @staticmethod
     def _member_room_count(members: list[str], rooms_config: dict[str, dict]) -> int:
@@ -273,12 +281,16 @@ class MasterDevicesMixin:
             return False
         return True
 
+    def _outdoor_heating_max(self) -> float:
+        """The global outdoor heating limit as stored, for helpers outside the room cycle."""
+        return _heating_max(get_store(self.hass).get_settings())
+
     @staticmethod
-    def _heating_sources(room: dict, room_state: dict) -> str | None:
+    def _heating_sources(room: dict, room_state: dict, outdoor_heating_max: float) -> str | None:
         """Which of a heating room's devices run, as `room_contributes_to_group` reads it."""
         if room_state.get("ac_cheap_heating_allowed"):
             return room_state.get("active_heat_sources")
-        if ac_heating_excluded(room):
+        if ac_heating_excluded(room, outdoor_heating_max=outdoor_heating_max):
             return "primary"
         if room.get("heat_source_orchestration", False):
             return room_state.get("active_heat_sources")
@@ -353,10 +365,11 @@ class MasterDevicesMixin:
         member_set = set(group.members)
         wake_eid: str | None = None
         # ACs of heat only rooms with thermostats never run there (#476)
+        heating_max = self._outdoor_heating_max()
         sitting_out = {
             eid
             for area_id, room in rooms_config.items()
-            if ac_heating_excluded(room)
+            if ac_heating_excluded(room, outdoor_heating_max=heating_max)
             and room_states.get(area_id, {}).get("active_heat_sources") not in ("secondary", "both")
             for eid in get_ac_eids(room.get("devices", []))
         }
@@ -373,7 +386,7 @@ class MasterDevicesMixin:
             if commanded == MODE_IDLE:
                 continue
             devices = room.get("devices", [])
-            sources = self._heating_sources(room, rs) if commanded == MODE_HEATING else None
+            sources = self._heating_sources(room, rs, heating_max) if commanded == MODE_HEATING else None
             for dev in devices:
                 eid = dev.get("entity_id", "")
                 if eid not in member_set or not room_contributes_to_group(devices, {eid}, sources):
@@ -401,8 +414,15 @@ class MasterDevicesMixin:
                 for eid in get_all_entity_ids(room.get("devices", []))
             }
             unruled = known - controlled
+            # Switched off by hand: the user's off stays (#637)
+            held_off = {
+                eid
+                for room in rooms_config.values()
+                if is_override_active(room) and is_override_off(room)
+                for eid in get_all_entity_ids(room.get("devices", []))
+            }
             for eid in group.members:
-                if eid in sitting_out or eid in unruled:
+                if eid in sitting_out or eid in unruled or eid in held_off:
                     continue
                 zone_state = self.hass.states.get(eid)
                 if zone_state and "fan_only" in (zone_state.attributes.get("hvac_modes") or []):
@@ -417,12 +437,10 @@ class MasterDevicesMixin:
             return
 
         try:
-            await async_device_call(
-                self.hass,
-                "climate",
-                "set_hvac_mode",
-                {"entity_id": wake_eid, "hvac_mode": "fan_only"},
-            )
+            if not await self._async_backed_off_call(
+                "climate", "set_hvac_mode", {"entity_id": wake_eid, "hvac_mode": "fan_only"}
+            ):
+                return
             # Only a room's own cycle reports the zone stopped again; a zone of no room
             # would stay a running member for good and cancel the group's min run
             if any(wake_eid in get_all_entity_ids(r.get("devices", [])) for r in rooms_config.values()):
@@ -457,12 +475,10 @@ class MasterDevicesMixin:
         if state is None or state.state != "fan_only":
             return
         try:
-            await async_device_call(
-                self.hass,
-                "climate",
-                "set_hvac_mode",
-                {"entity_id": eid, "hvac_mode": "off"},
-            )
+            if not await self._async_backed_off_call(
+                "climate", "set_hvac_mode", {"entity_id": eid, "hvac_mode": "off"}
+            ):
+                self._woken_zones.setdefault(gid, eid)
         except Exception:  # a device's integration may raise anything from its service
             self._woken_zones.setdefault(gid, eid)
             _LOGGER.warning("Group '%s': failed to switch woken zone '%s' off", gid, eid, exc_info=True)
@@ -651,8 +667,8 @@ class MasterDevicesMixin:
         """Off mode "temperature": idle keeps the heat mode at the off temperature.
 
         Only for a thermostat that takes a setpoint, and only after it last heated, or, before
-        RoomMind sent it heat or cool (startup), when it cannot cool at all: a heat pump that
-        cooled is switched off.
+        RoomMind sent it heat or cool (startup), when it sits in heat or cannot cool at all: a
+        heat pump that cooled is switched off.
         """
         if group.off_mode != MASTER_OFF_MODE_TEMPERATURE or off_temperature is None:
             return False
@@ -666,6 +682,8 @@ class MasterDevicesMixin:
         last = group_state.master_last_active if group_state is not None else None
         if last is not None:
             return last == "heat"
+        if state.state == "heat":
+            return True
         return not any(m in modes for m in ("cool", "heat_cool", "auto"))
 
     def _master_cooled(self, group: CompressorGroupConfig) -> bool:
@@ -745,17 +763,32 @@ class MasterDevicesMixin:
         _LOGGER.debug("Master '%s' (group '%s'): %s at %s", entity_id, group.name, mode, setpoint)
         return True
 
+    async def _async_backed_off_call(self, domain: str, service: str, data: dict) -> bool:
+        """Device call that waits after a failed one, same wait as the rooms' commands (#626).
+
+        False when it waits; raises when the call fails.
+        """
+        entity_id = data["entity_id"]
+        if command_backoff.waiting(entity_id, service, data, time.monotonic()):
+            return False
+        try:
+            await async_device_call(self.hass, domain, service, data)
+        except Exception:
+            command_backoff.failed(entity_id, service, data, time.monotonic())
+            raise
+        command_backoff.succeeded(entity_id, service)
+        return True
+
     async def _async_master_call(
         self, group: CompressorGroupConfig, domain: str, service: str, data: dict, *, quiet: bool = False
     ) -> bool:
-        """Call one service on the master; *quiet* warns about a failure only once per group."""
+        """Call one service on the master; *quiet* warns about a failure only once per group.
+
+        False for a failed call and for one that waits after an earlier failure (#626).
+        """
         try:
-            await async_device_call(
-                self.hass,
-                domain,
-                service,
-                {"entity_id": group.master_entity, **data},
-            )
+            if not await self._async_backed_off_call(domain, service, {"entity_id": group.master_entity, **data}):
+                return False
         except Exception:  # a device's integration may raise anything from its service
             if not quiet or group.id not in self._master_setpoint_warned:
                 _LOGGER.warning(

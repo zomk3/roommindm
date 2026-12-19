@@ -56,6 +56,8 @@ from ..utils.history_store import HistoryStore
 if TYPE_CHECKING:
     from ..coordinator import RoomMindCoordinator
 
+from ..control.mpc_controller import command_backoff
+
 _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 
 
@@ -248,6 +250,8 @@ class RoomLifecycleMixin:
 
     async def _async_switch_devices_off(self, area_id: str, devices: list[dict], targets: TargetTemps) -> None:
         for entity_id in get_all_entity_ids(devices):
+            # Sent once, no later cycle sends it again: it does not wait for an earlier failure (#626)
+            command_backoff.forget(entity_id)
             try:
                 await async_idle_device(self.hass, entity_id, devices, area_id=area_id, targets=targets, force_off=True)
             except Exception:  # a device's integration may raise anything from its service
@@ -256,8 +260,10 @@ class RoomLifecycleMixin:
             # Control stays off, so no later cycle reports this member to its compressor group
             self.compressor_manager.update_member(entity_id, False)
 
-    async def _async_release_valves(self, area_id: str, devices: list[dict], *, hand_back: bool = True) -> None:
-        """Hand every valve RoomMind pins in this room back to its TRV (#413)."""
+    async def _async_release_valves(
+        self, area_id: str, devices: list[dict], *, hand_back: bool = True, once: bool = False
+    ) -> None:
+        """Hand every valve RoomMind pins in this room back to its TRV (#413); ``once``: sent only this time (#626)."""
         for entity_id, valve in get_valve_entities(devices).items():
             try:
                 await async_release_valve(
@@ -268,12 +274,14 @@ class RoomLifecycleMixin:
                     area_id=area_id,
                     hand_back=hand_back,
                     idle_opening=valve.idle_opening,
+                    once=once,
                 )
             except Exception:  # a device's integration may raise anything from its service
                 _LOGGER.warning("Room '%s': releasing the valve of '%s' failed", area_id, entity_id, exc_info=True)
 
     async def async_room_removed(self, area_id: str) -> None:
         """Remove a deleted room's entities, run state, model and history, then refresh."""
+        await self._mold_manager.async_dismiss_room(area_id)
         await self._dehumidifier_manager.remove_room(area_id)
         self._forget_room(area_id)
         self.model_manager.remove_room(area_id)
@@ -332,7 +340,7 @@ class RoomLifecycleMixin:
             live = (self.rooms or {}).get(area_id, {})
             targets = TargetTemps(heat=live.get("heat_target"), cool=live.get("cool_target"))
             await self._async_switch_devices_off(area_id, devices, targets)
-            await self._async_release_valves(area_id, devices, hand_back=False)
+            await self._async_release_valves(area_id, devices, hand_back=False, once=True)
             await self._async_mark_rest_switched_off(area_id, True)
 
     def note_room_deleted(self, area_id: str, room: dict) -> bool:
@@ -369,7 +377,7 @@ class RoomLifecycleMixin:
                 continue
             own = [d for d in devices if d.get("entity_id") not in driven]
             await self._async_switch_devices_off(area_id, own, targets)
-            await self._async_release_valves(area_id, own, hand_back=False)
+            await self._async_release_valves(area_id, own, hand_back=False, once=True)
 
     async def _async_mark_rest_switched_off(self, area_id: str, value: bool) -> None:
         try:
@@ -421,6 +429,7 @@ class RoomLifecycleMixin:
         self._idle_since.pop(area_id, None)
         self._last_run_pf.pop(area_id, None)
         self._mode_seeded.discard(area_id)
+        self._outdoor_pause_shown.pop(area_id, None)
         self.switch_entity_areas.discard(area_id)
         self.climate_control_switch_areas.discard(area_id)
         self.binary_sensor_entity_areas.discard(area_id)
