@@ -21,6 +21,7 @@ from ..control.mpc_controller import (
 )
 from ..control.thermal_model import RoomModelManager
 from ..managers.ac_coil_dry_manager import CoilDryRoomResult
+from ..managers.battery_manager import BatteryManager
 from ..managers.cover_orchestrator import CoverOrchestrator, CoverResult
 from ..managers.dehumidifier_manager import DehumidifierManager
 from ..managers.head_offset_tracker import HeadOffsetTracker
@@ -50,6 +51,7 @@ class RoomStateMixin:
     _cover_orchestrator: CoverOrchestrator
     _dehumidifier_manager: DehumidifierManager
     _get_active_schedule_index: Any
+    _batteries: BatteryManager
     _price_manager: PriceManager
     hass: HomeAssistant
     head_offsets: HeadOffsetTracker

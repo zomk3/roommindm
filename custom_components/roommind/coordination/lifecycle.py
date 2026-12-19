@@ -118,6 +118,7 @@ class RoomLifecycleMixin:
     _idle_since: dict[str, float]
     _last_run_pf: dict[str, float]
     _mode_seeded: set[str]
+    _outdoor_pause_shown: dict[str, str]
     _model_inputs: dict[str, dict[str, float]]
     _mold_manager: MoldManager
     _override_seeded_at: dict[str, float]

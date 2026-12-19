@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -66,6 +66,7 @@ class LearningMixin:
     """Learning: what the devices did, the power they delivered and the thermal model's training. Part of RoomMindCoordinator."""
 
     _ekf_training: EkfTrainingManager
+    _outdoor_heating_max: Callable[[], float]
     _idle_since: dict[str, float]
     _last_run_pf: dict[str, float]
     _model_inputs: dict[str, dict[str, float]]

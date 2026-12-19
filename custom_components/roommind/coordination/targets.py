@@ -26,6 +26,7 @@ from ..const import (
     has_override,
     is_override_suppressed,
 )
+from ..managers.price_manager import PriceManager
 from ..store import get_store
 from ..utils.schedule_utils import (
     away_capped,
@@ -41,6 +42,7 @@ class TargetsMixin:
     """Target temperatures of a room: schedule, presence, vacancy, override and the reason shown. Part of RoomMindCoordinator."""
 
     _block_temp_warned: set[tuple[str, str, str]]
+    _price_manager: PriceManager
     hass: HomeAssistant
 
     def _is_presence_away(self, room: dict, settings: dict) -> bool:
