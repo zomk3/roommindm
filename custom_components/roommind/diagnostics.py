@@ -74,6 +74,9 @@ def _build_device_states(hass: HomeAssistant, devices: list[dict]) -> list[dict[
             "valve_closing_entity": dev.get("valve_closing_entity", ""),
             "valve_closing_mode": dev.get("valve_closing_mode", "closing_degree"),
             "valve_thermostat_off": dev.get("valve_thermostat_off", False),
+            "damper_entities": dev.get("damper_entities", []),
+            "damper_min_open": dev.get("damper_min_open"),
+            "circulate": dev.get("circulate", False),
         }
         if state:
             attrs = state.attributes
@@ -251,7 +254,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
                 coordinator.residual_tracker.get_q_residual(
                     area_id,
                     config.get("heating_system_type", ""),
-                    coordinator.previous_modes.get(area_id, "idle"),
+                    coordinator.previous_delivered_mode(area_id),
                     scale,
                     tau,
                 ),
@@ -400,6 +403,9 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
         "coil_dry_state": (coordinator.coil_dry_manager.get_state() if coordinator is not None else {}),
         # Live AC sensor offsets {entity: {"heat"|"cool"|"idle": [offset K, readings]}}; settings hold the last save
         "ac_head_offsets": (coordinator.head_offsets.get_state() if coordinator is not None else {}),
+        # Devices serving several rooms (#276): decision and votes of the last cycle
+        "shared_devices": (coordinator.shared_devices_live() if coordinator is not None else []),
+        "dampers": coordinator.dampers_diagnostics() if coordinator is not None else {},
         # Setback values devices take {entity: {"heat"|"cool": value, "unit": HA unit}} (#619)
         "setback_limits": setback_limits.get_state(),
         # Proportional AC setpoints refused/taken since the start {entity: {"heat"|"cool": [refused, taken]}} (#624)

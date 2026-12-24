@@ -75,3 +75,7 @@ def _changed_age(state: Any) -> float | None:
     if not isinstance(changed, datetime):
         return None
     return max(0.0, time.time() - changed.timestamp())
+
+
+# Marks a room without a shared device in _observe_and_train(): it gets what it commands
+_OWN_MODE = object()

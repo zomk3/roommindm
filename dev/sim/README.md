@@ -114,6 +114,22 @@ at another time, e.g. to show a counter did not move), `dev('<entity_id>')`,
 of a solar sensor), `state('<entity_id>')` (HA state of helpers, fans and the sim appliances),
 `true_temp('<area>')`, `rh('<area>')` (true RH) and `outdoor`.
 
+Ducted units (`heat_pump` model, profiles `ecobee`, `ecobee_homekit`) can heat and cool more
+rooms than their own: `serves_rooms: [living, bedroom]` splits the output equally, `serves_rooms:
+{living: 0.4, bedroom: 0.3}` gives each listed room its share and the home room the rest. The
+thermostat reads its home room. The model truth (`model.*`, `beta_h`/`beta_c`) of every served
+room counts its share. Underfloor heating takes `serves_rooms` too (one manifold, one thermostat);
+every served room then has its own screed. For a device in several rooms' configs
+`device.worst_room_p95_k` is the 95th percentile of the furthest room's distance from its target
+and `device.rooms_off_target_kh` the kelvin hours outside +-0.5 K, summed over the rooms.
+`dampers: {kitchen: cover.kitchen_vent}` puts a damper (a cover of the room, `windows: []`, profile
+`duct_damper` or `flair_vent`, or a switch) into a served room's duct: the output goes to the open
+rooms, a closed damper still leaks `damper_leak` (0.05). `device.duct_open_min` is the smallest open
+share of the ducts while the unit ran. `mix_w_per_k` (default 0, ~400 for a furnace)
+lets the blower mix the air of the served rooms, while the unit runs and with the fan alone (`fan_only` or
+fan mode `on`); `fan_w` is what the blower draws. `sim.param` with `path: cover.kitchen_vent.stuck_at`
+jams a damper at that opening (0-100) whatever it is told, `value: null` frees it.
+
 Metric groups for `metric:` expectations: `room.*` / `comfort.*` (with `room:`), `device.*`,
 `cover.*`, `appliance.*`, `sensor.*` (with `entity_id:`) and `model.*`. Rooms also carry
 `rh_max`, `rh_mean` and `rh_over_60_h` / `_70_h` / `_80_h` (hours at or above).
@@ -191,6 +207,7 @@ clean signal (with a comment why).
 | Default | Where | Switch |
 |---|---|---|
 | Weather-compensated supply: straight heating curve from `supply_foot_c` (25 °C, underfloor 24) at +20 °C to `supply_temp_c` at `design_outdoor_c` | `generic_trv`, `generic_boiler`, `ufh_zone` params | `heating_curve: false` = fixed `supply_temp_c` |
+| Boiler behind a room thermostat (`supply_control: thermostat`): reads the air of its room, calls below its setpoint (`hysteresis_k`), supply from `supply_min_c` to `supply_temp_c` by the gap to its setpoint (`modulation_band_k`, 0 = on/off); condensing gain `efficiency_per_k` | profile `boiler_thermostat` | |
 | Radiator output ∝ excess temperature^1.3 (EN 442), rated output unchanged at the design point | `generic_trv` | `radiator_exponent` |
 | Forecasts drift from the weather with lead time (temperature ~1.4 K RMS on day 1, ~1.8 K on day 2; cloud cover ±15-20 %), the next hour is almost exact | `weather:` spec | `forecast_error: false` (perfect), or a dict with `temp_c`, `temp_c_per_day`, `cloud_pct`, `cloud_pct_per_day`, `ramp_h` |
 | Air-source units frost up while heating in humid air between -20 and +6 °C and defrost for `defrost_s` (300 s, no heat) after at least `defrost_interval_s` (2700 s); `hvac_action` meanwhile is `defrost_action` (`heating`) | `generic_split_ac`, `ecobee` | `defrost_interval_s: 0` |

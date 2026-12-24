@@ -22,14 +22,14 @@ from ..control.direct_valve import (
     held_opening,
 )
 from ..control.mpc_controller import (
-    ac_heating_excluded,
+    acs_not_heating,
     check_acs_can_heat,
     get_can_heat_cool,
     is_hold_throttled,
 )
 from ..control.thermal_model import RoomModelManager
 from ..managers.ekf_training_manager import EkfTrainingManager
-from ..managers.head_offset_tracker import HeadOffsetTracker
+from ..managers.head_offset_tracker import HeadOffsetTracker, shared_offset_key
 from ..managers.heat_source_observer import HeatSourceObserver
 from ..managers.heat_source_orchestrator import HeatSourcePlan
 from ..managers.residual_heat_tracker import (
@@ -42,7 +42,7 @@ from ..utils.device_utils import (
     get_valve_entities,
 )
 from ..utils.temp_utils import ha_temp_to_celsius
-from .shared import _heating_max
+from .shared import _OWN_MODE, _heating_max
 
 _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 
@@ -134,8 +134,13 @@ class LearningMixin:
         supply_withheld: bool = False,
         ac_drying: bool = False,
         compressor_held: set[str] | None = None,
+        delivered_mode: Any = _OWN_MODE,
+        shared_power: float | None = None,
     ) -> tuple[str, float]:
         """Observe device state, train EKF, compute display mode.
+
+        ``delivered_mode``: what a room with a shared device really gets (#276), None when unknown;
+        ``shared_power``: the power that device was told, not the one this room wished for.
 
         Returns (display_mode, display_pf).
         """
@@ -187,6 +192,9 @@ class LearningMixin:
                 # heating).
                 if heat_source_plan is not None and heat_source_plan.commands:
                     ekf_pf = _orchestrated_training_power(heat_source_plan)
+                if delivered_mode is not _OWN_MODE and shared_power is not None:
+                    ekf_mode = delivered_mode
+                    ekf_pf = 0.0 if delivered_mode in (None, MODE_IDLE) else shared_power
             else:
                 # Managed Mode: device self-regulates, use observed/inferred
                 # state to avoid training "always heating" (#69).
@@ -387,11 +395,14 @@ class LearningMixin:
 
         return display_mode, display_pf
 
-    def _observe_head_offsets(self, room: dict, room_temp: float | None) -> None:
+    def _observe_head_offsets(
+        self, room: dict, room_temp: float | None, shared_eids: frozenset[str] = frozenset()
+    ) -> None:
         """Feed each AC's own reading against a fresh room reading into the offset tracker."""
         now = time.time()
-        for eid in get_ac_eids(room.get("devices", [])):
-            state = self.hass.states.get(eid)
+        for device_eid in get_ac_eids(room.get("devices", [])):
+            state = self.hass.states.get(device_eid)
+            eid = shared_offset_key(device_eid, room["area_id"]) if device_eid in shared_eids else device_eid
             if state is None or state.state in ("unavailable", "unknown"):
                 self.head_offsets.observe(eid, None, None, None, now)
                 continue
@@ -488,9 +499,9 @@ class LearningMixin:
         else:
             driven = dict.fromkeys(get_all_entity_ids(room.get("devices", [])), commanded_pf)
             parked = []
-            if mode == MODE_HEATING and ac_heating_excluded(room, outdoor_heating_max=self._outdoor_heating_max()):
-                # The ACs sit heat only out (#476); a fan_only unit would read as delivering nothing
-                parked = get_ac_eids(room.get("devices", []))
+            if mode == MODE_HEATING:
+                # ACs that sit heating out (#476); a fan_only unit would read as delivering nothing
+                parked = sorted(acs_not_heating(room, outdoor_heating_max=self._outdoor_heating_max()))
                 for eid in parked:
                     driven.pop(eid, None)
         valve_eids = get_valve_entities(room.get("devices", []))

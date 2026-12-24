@@ -17,7 +17,7 @@ from ..const import (
     is_override_suppressed,
 )
 from ..control.mpc_controller import (
-    ac_heating_excluded,
+    acs_not_heating,
 )
 from ..control.thermal_model import RoomModelManager
 from ..managers.ac_coil_dry_manager import CoilDryRoomResult
@@ -121,8 +121,9 @@ class RoomStateMixin:
         _mode_relevant_eids: set[str] = (
             set(get_ac_eids(_room_devices)) if mode == MODE_COOLING else set(get_all_entity_ids(_room_devices))
         )
-        if mode == MODE_HEATING and ac_heating_excluded(room, outdoor_heating_max=_heating_max(settings)):
-            _mode_relevant_eids -= set(get_ac_eids(_room_devices))
+        if mode == MODE_HEATING:
+            _mode_relevant_eids -= acs_not_heating(room, outdoor_heating_max=_heating_max(settings))
+        _shown_acs = [eid for eid in get_ac_eids(_room_devices) if eid in _mode_relevant_eids]
         _all_direct = bool(_mode_relevant_eids) and _mode_relevant_eids <= _direct_eids
         _direct_offsets = get_setpoint_offsets(_room_devices) if has_external_sensor else {}
         # One shown value only when every driven device agrees on the offset
@@ -132,9 +133,7 @@ class RoomStateMixin:
         _head_shift = 0.0
         if has_external_sensor and mode in (MODE_HEATING, MODE_COOLING):
             _intent = "heat" if mode == MODE_HEATING else "cool"
-            _shifts = {
-                self.head_offsets.offset(eid, _intent) for eid in get_ac_eids(_room_devices) if eid not in _direct_eids
-            }
+            _shifts = {self.head_offsets.offset(eid, _intent) for eid in _shown_acs if eid not in _direct_eids}
             _head_shift = _shifts.pop() if len(_shifts) == 1 else 0.0
         _ac_heat_shifts = (
             {
@@ -147,7 +146,7 @@ class RoomStateMixin:
         )
         _ac_boosts = _ac_boost_limits(_room_devices, _direct_eids, settings)
         # One shown limit only when the room's proportional ACs agree, like the head offset
-        _shown_boosts = set(_ac_boosts.values())
+        _shown_boosts = {boost for eid, boost in _ac_boosts.items() if eid in _shown_acs}
 
         return {
             "area_id": area_id,
@@ -185,7 +184,7 @@ class RoomStateMixin:
                 ac_device_max_temp=ac_device_max_temp,
                 device_min_temp=device_min_temp,
                 has_thermostats=bool(get_trv_eids(_room_devices)),
-                has_acs=bool(get_ac_eids(_room_devices)),
+                has_acs=bool(_shown_acs),
                 all_direct=_all_direct,
                 direct_offset=_display_offset,
                 direct_target=direct_target,

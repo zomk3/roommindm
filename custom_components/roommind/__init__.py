@@ -175,6 +175,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: RoomMindConfigEntry) ->
         await _async_release_all_valves(hass)
         if (coordinator := getattr(entry, "runtime_data", None)) is not None:
             coordinator.cancel_master_delay_timers()
+            await coordinator.async_release_shared()
         # Single config entry: nothing is left to show in the sidebar or on dashboards
         _async_unregister_frontend(hass)
     return unload_ok

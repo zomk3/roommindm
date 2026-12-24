@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing, svg } from "lit";
 import { property, state } from "lit/decorators.js";
 import { customElement } from "../../utils/define";
-import type { HomeAssistant, HassArea, RoomConfig, RoomLiveData } from "../../types";
+import type { HomeAssistant, HassArea, RoomConfig, RoomLiveData, SharedDevice } from "../../types";
 import {
   hintText,
   isRoomControlled,
@@ -47,6 +47,7 @@ export class RsRoomCard extends LitElement {
   @property({ type: Number }) public tempSensorCount = 0;
   @property({ type: String }) public controlMode: "mpc" | "bangbang" = "mpc";
   @property({ type: Boolean }) public climateControlActive = true;
+  @property({ attribute: false }) public sharedDevices: SharedDevice[] = [];
   /** Static look-alike for edit mode: not focusable, no actions. */
   @property({ type: Boolean, reflect: true }) public preview = false;
 
@@ -565,6 +566,7 @@ export class RsRoomCard extends LitElement {
       displayDelta: (d) => toDisplayDelta(d, this.hass),
       formatTemp: (c) => formatTempLocale(c, this.hass, 0, 1),
       unit: tempUnit(this.hass),
+      sharedDevices: this.sharedDevices,
     });
     // The bottom row already says the room is not controlled.
     return hints.filter((h) => h.id !== "not_controlled");

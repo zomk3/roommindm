@@ -48,6 +48,9 @@ _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 class HumidityAirMixin:
     """Humidity, air quality, ventilation, room fans and AC drying of the rooms. Part of RoomMindCoordinator."""
 
+    _fed_masters: dict[str, str]
+    _members_run_against: Any
+    _shared_eids: Any
     _ac_dry: AcDryManager
     _air_quality: AirQualityTracker
     _dehumidifier_manager: DehumidifierManager
@@ -125,6 +128,7 @@ class HumidityAirMixin:
                 and self._ventilation.is_running(room.get("ventilation_entity") or "")
             )
             or bool(self._ac_dry.running_eids(area_id))
+            or any(self._ac_dry.is_running(eid) for eid in self._shared_eids(area_id, room))
         ):
             assume = HUMIDITY_HIGH
         level = self._humidity.evaluate(area_id, current_humidity, low, high, time.time(), assume=assume)
@@ -159,6 +163,7 @@ class HumidityAirMixin:
         current_temp: float | None,
         compressor_forced_on: set[str],
         blocked_eids: set[str],
+        stop_temp: float | None = None,
     ) -> AcDryRoomResult:
         """Run the room's ACs in dry while it is too humid and needs neither heating nor cooling (#440).
 
@@ -187,7 +192,7 @@ class HumidityAirMixin:
         own_eids = set(get_all_entity_ids(room.get("devices", [])))
         group_conflicts = (
             {
-                eid: self.compressor_manager.conflicting_modes(eid, resting=False)
+                eid: self.compressor_manager.conflicting_modes(eid, resting=False, group_id=self._fed_masters.get(eid))
                 for eid in get_ac_eids(room.get("devices", []))
             }
             if climate_active
@@ -205,13 +210,16 @@ class HumidityAirMixin:
             dehumidifier_reads=dehumidifier_reads,
             waiting=waiting_for_data,
             room_temp=current_temp,
-            stop_temp=dry_stop_temp(heat, targets.cool, room.get("climate_mode", "auto")),
+            stop_temp=stop_temp
+            if stop_temp is not None
+            else dry_stop_temp(heat, targets.cool, room.get("climate_mode", "auto")),
             compressor_forced_on=compressor_forced_on,
             blocked_eids=blocked_eids,
             group_conflicts=group_conflicts,
             can_start=lambda eid: (
                 self.compressor_manager.check_can_activate(eid)
                 and not self._held_by_uniform_group(eid, "cool", own_eids)
+                and not self._members_run_against(eid, "cool")
             ),
             # Coil dry runs after dry (it wetted the coil) and ends in the idle action
             coil_dry_follows=lambda eid: get_coil_dry_config(room.get("devices", []), eid, settings).enabled,

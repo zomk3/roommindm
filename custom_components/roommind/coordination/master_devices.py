@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Sequence
+from dataclasses import replace
 from typing import Any
 
 from homeassistant.components.climate import ClimateEntityFeature
@@ -16,16 +17,19 @@ from ..const import (
     MASTER_OFF_MODE_TEMPERATURE,
     MASTER_TEMPERATURE_TOLERANCE,
     MAX_SENSOR_STALENESS,
+    MIN_POWER_FRACTION,
     MODE_COOLING,
     MODE_HEATING,
     MODE_IDLE,
+    SHARED_CHANGEOVER_S,
+    SHARED_MIN_OFF_S,
     async_device_call,
     is_override_active,
     is_override_off,
     make_roommind_context,
 )
 from ..control.mpc_controller import (
-    ac_heating_excluded,
+    acs_not_heating,
     command_backoff,
 )
 from ..managers.ac_dry_manager import AcDryManager
@@ -36,13 +40,18 @@ from ..managers.compressor_group_manager import (
     CompressorGroupState,
     resolve_master_action,
 )
+from ..managers.head_offset_tracker import HeadOffsetTracker, shared_offset_key
 from ..managers.heat_source_orchestrator import HeatSourcePlan
+from ..managers.master_setpoint import MasterSetpoints
+from ..managers.shared_device_arbiter import ABSTAIN_PENDING, REASON_SELF_REGULATED, RoomVote
+from ..managers.shared_device_controller import RoomShare, SharedDeviceController
+from ..managers.valve_manager import ValveManager
 from ..managers.window_manager import WindowManager
 from ..store import get_store
 from ..utils.device_utils import (
     get_ac_eids,
     get_all_entity_ids,
-    get_trv_eids,
+    get_cool_only_eids,
     room_contributes_to_group,
 )
 from ..utils.temp_utils import celsius_to_ha_temp, ha_temp_to_celsius, ha_temp_unit_str
@@ -64,6 +73,7 @@ def _uniform_mode(state: Any) -> str | None:
 
 
 # Modes of a master that runs (or just ran) the cooling side
+_MODE_OF_ACTION = {"heat": MODE_HEATING, "cool": MODE_COOLING}
 _MASTER_COOLING_MODES = ("cool", "dry", "fan_only")
 
 
@@ -78,6 +88,13 @@ def _takes_setpoint(state: Any) -> bool:
 class MasterDevicesMixin:
     """Master device and compressor group control of RoomMindCoordinator (split out of coordinator.py)."""
 
+    _drivers: dict[str, list[str]]
+    _fed_masters: dict[str, str]
+    _master_setpoints: MasterSetpoints
+    _shared: SharedDeviceController
+    _uniform_turns: dict[str, tuple[str, float]]
+    head_offsets: HeadOffsetTracker
+    valve_manager: ValveManager
     hass: HomeAssistant
     compressor_manager: CompressorGroupManager
     window_manager: WindowManager
@@ -102,7 +119,22 @@ class MasterDevicesMixin:
         rooms_config: dict[str, dict],
         settings: dict,
     ) -> list[str]:
-        """Collect room modes for rooms containing group member devices.
+        """Collect room modes for rooms containing group member devices."""
+        wishes = self._member_room_wishes(members, room_states, rooms_config, settings)
+        modes = [mode for _, mode, _ in wishes]
+        # A unit in dry needs the outdoor unit cooling, but never against a room that heats (#440)
+        if any(drying for _, _, drying in wishes) and MODE_HEATING not in modes:
+            modes.append(MODE_COOLING)
+        return modes
+
+    def _member_room_wishes(
+        self,
+        members: list[str],
+        room_states: dict[str, dict],
+        rooms_config: dict[str, dict],
+        settings: dict,
+    ) -> list[tuple[str, str, bool]]:
+        """(room, what it wants from the group, one of its units dries) per room with member devices.
 
         When heat-source orchestration is active for a room, the room is
         only counted if the orchestration decision includes this group's
@@ -113,8 +145,7 @@ class MasterDevicesMixin:
         if not settings.get("climate_control_active", True):
             return []
         member_set = set(members)
-        modes: list[str] = []
-        drying = False
+        wishes: list[tuple[str, str, bool]] = []
         for area_id, room in rooms_config.items():
             if not room.get("climate_control_enabled", True):
                 continue
@@ -127,8 +158,10 @@ class MasterDevicesMixin:
             if not rs:
                 continue
             commanded = rs.get("group_wanted_mode") or rs.get("commanded_mode", rs.get("mode", MODE_IDLE))
-            if commanded == MODE_IDLE and member_set & set(rs.get("ac_dry_entities") or ()):
-                drying = True
+            if not rs.get("group_wanted_mode") and device_eids & member_set <= set(rs.get("shared_idle_devices") or ()):
+                # Its other rooms keep the shared device from running for this one (#276)
+                commanded = MODE_IDLE
+            drying = commanded == MODE_IDLE and bool(member_set & set(rs.get("ac_dry_entities") or ()))
             if rs.get("managed_follows_group"):
                 # Its heating is a placeholder: it counts with what its units do or read against its band
                 doing = {
@@ -141,16 +174,25 @@ class MasterDevicesMixin:
 
             # Heating only: skip this room when its active heat sources don't
             # include this group's device types.
-            if commanded == MODE_HEATING and not room_contributes_to_group(
-                room.get("devices", []), member_set, self._heating_sources(room, rs, _heating_max(settings))
-            ):
-                continue
+            if commanded == MODE_HEATING and not self._heats_with_member(room, rs, member_set, _heating_max(settings)):
+                if not self._cools_meanwhile(room, rs, member_set):
+                    continue
+                commanded = MODE_COOLING
 
-            modes.append(commanded)
-        # A unit in dry needs the outdoor unit cooling, but never against a room that heats (#440)
-        if drying and MODE_HEATING not in modes:
-            modes.append(MODE_COOLING)
-        return modes
+            wishes.append((area_id, commanded, drying))
+        return wishes
+
+    def _cools_meanwhile(self, room: dict, room_state: dict, members: set[str]) -> bool:
+        """Whether a cool-only unit of a Managed room in auto cools while its thermostats heat."""
+        if room.get("temperature_sensor") or room.get("climate_mode", "auto") != "auto":
+            return False
+        states = (self.hass.states.get(eid) for eid in get_cool_only_eids(room.get("devices", [])) & members)
+        return any(
+            state is not None
+            and state.state == "cool"
+            and self._managed_vote(state, None, room_state.get("cool_target")) == MODE_COOLING
+            for state in states
+        )
 
     @staticmethod
     def _delivering_eids(
@@ -162,9 +204,8 @@ class MasterDevicesMixin:
             return get_ac_eids(devices)
         if heat_source_plan is not None and heat_source_plan.commands:
             return [c.entity_id for c in heat_source_plan.commands if c.active]
-        if ac_heating_excluded(room, outdoor_heating_max=outdoor_heating_max):
-            return get_trv_eids(devices)
-        return get_all_entity_ids(devices)
+        not_heating = acs_not_heating(room, outdoor_heating_max=outdoor_heating_max)
+        return [eid for eid in get_all_entity_ids(devices) if eid not in not_heating]
 
     @staticmethod
     def _member_room_count(members: list[str], rooms_config: dict[str, dict]) -> int:
@@ -210,7 +251,7 @@ class MasterDevicesMixin:
             # A master kept in heat at its off temperature tells nothing about the way the group ran
             master_reads = group.master_entity and not (
                 group.off_mode == MASTER_OFF_MODE_TEMPERATURE
-                and group.on_temperature is not None
+                and group.sends_setpoint
                 and group.off_temperature is not None
             )
             units = ([group.master_entity] if master_reads else []) + list(group.members)
@@ -251,6 +292,18 @@ class MasterDevicesMixin:
             self._uniform_claims[gid] = action
         return held
 
+    def _members_run_against(self, eid: str, action: str) -> bool:
+        """Whether units of the uniform group behind this main device still run the other way (#533)."""
+        gid = self._fed_masters.get(eid)
+        group = self.compressor_manager.get_groups().get(gid) if gid is not None else None
+        state = self.compressor_manager.get_state(gid) if gid is not None else None
+        if group is None or state is None or not group.enforce_uniform_mode:
+            return False
+        # Only a look: _uniform_switch_pending would start the wait for a switch nobody asked the group for
+        return any(
+            _uniform_mode(self.hass.states.get(m)) in UNIFORM_MODE_CONFLICTS[action] for m in state.active_members
+        )
+
     def _uniform_switch_pending(
         self, gid: str, group: CompressorGroupConfig, action: str, skip: set[str], *, clear: bool = True
     ) -> bool:
@@ -267,7 +320,12 @@ class MasterDevicesMixin:
             if m in ignored and ignored[m] != mode:
                 del ignored[m]  # changed its mode: counts again, with a fresh wait
                 self.compressor_manager.clear_switch_wait(gid)
-        busy = [m for m, mode in modes.items() if mode in conflicting and m not in ignored]
+        # Waited for once does not count for a unit that has started a new run since
+        busy = [
+            m
+            for m, mode in modes.items()
+            if mode in conflicting and (m not in ignored or self.compressor_manager.check_must_stay_active(m))
+        ]
         if not busy:
             if clear:
                 self.compressor_manager.clear_switch_wait(gid)
@@ -286,15 +344,23 @@ class MasterDevicesMixin:
         return _heating_max(get_store(self.hass).get_settings())
 
     @staticmethod
-    def _heating_sources(room: dict, room_state: dict, outdoor_heating_max: float) -> str | None:
-        """Which of a heating room's devices run, as `room_contributes_to_group` reads it."""
-        if room_state.get("ac_cheap_heating_allowed"):
-            return room_state.get("active_heat_sources")
-        if ac_heating_excluded(room, outdoor_heating_max=outdoor_heating_max):
-            return "primary"
-        if room.get("heat_source_orchestration", False):
-            return room_state.get("active_heat_sources")
-        return None
+    def _not_heating(room: dict, room_state: dict, outdoor_heating_max: float) -> frozenset[str]:
+        """The room's ACs that do not heat this cycle; cheap-rate Heat Only heating lets them heat."""
+        if room_state.get("ac_cheap_heating_allowed") or room_state.get("active_heat_sources") in ("secondary", "both"):
+            return get_cool_only_eids(room.get("devices", []))
+        return acs_not_heating(room, outdoor_heating_max=outdoor_heating_max)
+
+    @staticmethod
+    def _heats_with_member(room: dict, room_state: dict, members: set[str], outdoor_heating_max: float) -> bool:
+        """Whether a heating room runs one of *members*, a group's units."""
+        not_heating = MasterDevicesMixin._not_heating(room, room_state, outdoor_heating_max)
+        heating = [d for d in room.get("devices", []) if d.get("entity_id", "") not in not_heating]
+        if not_heating and not members.intersection(d.get("entity_id", "") for d in heating):
+            return False
+        orchestrated = room.get("heat_source_orchestration", False) or room_state.get("ac_cheap_heating_allowed")
+        return room_contributes_to_group(
+            heating, members, room_state.get("active_heat_sources") if orchestrated else None
+        )
 
     def _waiting_for_first_reading(self, area_id: str) -> bool:
         """True while a room has had no valid reading since startup, within the grace period."""
@@ -369,9 +435,7 @@ class MasterDevicesMixin:
         sitting_out = {
             eid
             for area_id, room in rooms_config.items()
-            if ac_heating_excluded(room, outdoor_heating_max=heating_max)
-            and room_states.get(area_id, {}).get("active_heat_sources") not in ("secondary", "both")
-            for eid in get_ac_eids(room.get("devices", []))
+            for eid in self._not_heating(room, room_states.get(area_id, {}), heating_max)
         }
 
         for area_id, room in rooms_config.items():
@@ -386,10 +450,13 @@ class MasterDevicesMixin:
             if commanded == MODE_IDLE:
                 continue
             devices = room.get("devices", [])
-            sources = self._heating_sources(room, rs, heating_max) if commanded == MODE_HEATING else None
             for dev in devices:
                 eid = dev.get("entity_id", "")
-                if eid not in member_set or not room_contributes_to_group(devices, {eid}, sources):
+                if (
+                    eid not in member_set
+                    or eid in (rs.get("shared_idle_devices") or ())
+                    or (commanded == MODE_HEATING and not self._heats_with_member(room, rs, {eid}, heating_max))
+                ):
                     continue
                 zone_state = self.hass.states.get(eid)
                 if zone_state and "fan_only" in (zone_state.attributes.get("hvac_modes") or []):
@@ -499,6 +566,9 @@ class MasterDevicesMixin:
                 self.compressor_manager.set_desired_action(gid, None)
                 self.compressor_manager.clear_delay(gid)
             return
+        self._master_setpoints.prune(
+            g.master_entity for g in self.compressor_manager.get_groups().values() if g.setpoint_from_rooms
+        )
         for gid, group in self.compressor_manager.get_groups().items():
             if not group.master_entity and not group.action_script and not group.enforce_uniform_mode:
                 continue
@@ -521,25 +591,16 @@ class MasterDevicesMixin:
                         self.compressor_manager.note_master_readable(gid, False)
                         continue
                     self.compressor_manager.note_master_readable(gid, True)
+                if group.master_entity in self._fed_masters:
+                    await self._async_follow_fed_master(gid, group, master_state, rooms_config)
+                    continue
+                self.compressor_manager.set_held_back(gid, False)
 
-                # 2. Collect member room modes
-                modes = self._collect_member_room_modes(
-                    group.members,
-                    room_states,
-                    rooms_config,
-                    settings,
-                )
+                if group.setpoint_from_rooms:
+                    self._observe_master_offsets(group, room_states, rooms_config)
 
-                # 3. Resolve desired action
-                new_action = resolve_master_action(
-                    modes,
-                    group.conflict_resolution,
-                    self.outdoor_temp_effective,
-                    settings.get("outdoor_heating_max", DEFAULT_OUTDOOR_HEATING_MAX),
-                    min(group.min_rooms, self._member_room_count(group.members, rooms_config)),
-                )
-
-                self.compressor_manager.set_desired_action(gid, new_action)
+                # 2./3. What the member rooms want
+                new_action = self._wanted_master_action(gid, group, room_states, rooms_config, settings)
 
                 # Startup guard: don't idle the master while a member room is
                 # still waiting for its first temperature reading.
@@ -576,7 +637,12 @@ class MasterDevicesMixin:
                     if not self.compressor_manager.check_master_can_switch(gid, new_action):
                         continue
 
-                    target = self._master_target(group, new_action)
+                    votes = (
+                        self._member_votes(group, _MODE_OF_ACTION[new_action], room_states, rooms_config, settings)
+                        if group.setpoint_from_rooms and new_action in _MODE_OF_ACTION
+                        else []
+                    )
+                    target = self._master_target(group, new_action, votes)
                     if target is None:
                         if new_action != "idle":
                             _LOGGER.warning(
@@ -637,23 +703,308 @@ class MasterDevicesMixin:
                     exc_info=True,
                 )
 
-    def _master_target(self, group: CompressorGroupConfig, action: str) -> tuple[str, float | None] | None:
+    def _wanted_master_action(
+        self,
+        gid: str,
+        group: CompressorGroupConfig,
+        room_states: dict[str, dict],
+        rooms_config: dict[str, dict],
+        settings: dict,
+    ) -> str:
+        action = resolve_master_action(
+            self._collect_member_room_modes(group.members, room_states, rooms_config, settings),
+            group.conflict_resolution,
+            self.outdoor_temp_effective,
+            settings.get("outdoor_heating_max", DEFAULT_OUTDOOR_HEATING_MAX),
+            min(group.min_rooms, self._member_room_count(group.members, rooms_config)),
+        )
+        self.compressor_manager.set_desired_action(gid, action)
+        return action
+
+    def _member_votes(
+        self,
+        group: CompressorGroupConfig,
+        mode: str,
+        room_states: dict[str, dict],
+        rooms_config: dict[str, dict],
+        settings: dict,
+    ) -> list[RoomVote]:
+        """The member rooms that want *mode* from their own devices, for the master they hang on."""
+        votes = []
+        for area_id, wish, _ in self._member_room_wishes(group.members, room_states, rooms_config, settings):
+            if wish != mode:
+                continue
+            rs = room_states[area_id]
+            targets = {MODE_HEATING: rs.get("heat_target"), MODE_COOLING: rs.get("cool_target")}
+            ahead = rs.get("preheat")
+            if ahead and ahead["mode"] == mode:
+                targets[mode] = ahead["target"]
+            power = rs.get("heating_power") or 0
+            votes.append(
+                RoomVote(
+                    area_id=area_id,
+                    mode=mode,
+                    temp=rs.get("current_temp"),
+                    heat_target=targets[MODE_HEATING],
+                    cool_target=targets[MODE_COOLING],
+                    power_fraction=max(MIN_POWER_FRACTION, power / 100),
+                    fed=True,
+                )
+            )
+        return votes
+
+    def _uniform_master_action(
+        self,
+        group: CompressorGroupConfig,
+        action: str,
+        shares: list[RoomShare],
+        room_states: dict[str, dict],
+        rooms_config: dict[str, dict],
+        settings: dict,
+    ) -> str:
+        """The common mode of a uniform group whose master also has rooms of its own (#533).
+
+        The group's conflict rule decides between them, but not for a mode another room is already
+        further past than the winner needs it: the master would rest and nobody got anything.
+        """
+        votes = [v for s in shares if (v := s.votes[group.master_entity]).abstain is None]
+        own = {v.mode for v in votes} - {MODE_IDLE}
+        needed = min(group.min_rooms, self._member_room_count(group.members, rooms_config))
+        for mode in (MODE_HEATING, MODE_COOLING):
+            asking = self._member_votes(group, mode, room_states, rooms_config, settings)
+            votes += asking if len(asking) >= needed else []
+        modes = [v.mode for v in votes if v.mode != MODE_IDLE]
+        if not modes:
+            return action
+        if not own:
+            return self._held_uniform_direction(group, action, set(modes)) if action != "idle" else action
+        viable = self._shared.arbiter.viable(group.master_entity, votes)
+        action = resolve_master_action(
+            viable if len(viable) == 1 else modes,
+            group.conflict_resolution,
+            self.outdoor_temp_effective,
+            _heating_max(settings),
+        )
+        return self._held_uniform_direction(group, action, set(modes))
+
+    def _held_uniform_direction(self, group: CompressorGroupConfig, action: str, modes: set[str]) -> str:
+        """Keep the direction for a run and for the pause before it: near a tie noise would turn it all day."""
+        now = time.time()
+        held, since = self._uniform_turns.get(group.id, (None, 0.0))
+        running = self._shared.arbiter.mode(group.master_entity)
+        started = self._shared.arbiter.since(group.master_entity)
+        if started is not None and now - started < max(group.min_run_seconds, SHARED_CHANGEOVER_S):
+            action = "heat" if running == MODE_HEATING else "cool"
+        elif (
+            started is None
+            and held is not None
+            and _MODE_OF_ACTION[held] in modes
+            and now - since < SHARED_CHANGEOVER_S + SHARED_MIN_OFF_S
+        ):
+            action = held
+        if action != held:
+            self._uniform_turns[group.id] = (action, now)
+        return action
+
+    def _fed_votes(
+        self,
+        group: CompressorGroupConfig,
+        shares: list[RoomShare],
+        room_states: dict[str, dict],
+        rooms_config: dict[str, dict],
+        settings: dict,
+    ) -> list[RoomVote]:
+        """What the group's rooms want from a master that is also a device of a room, after the group's own rules."""
+        self._observe_master_offsets(group, room_states, rooms_config)
+        wanted = self._wanted_master_action(group.id, group, room_states, rooms_config, settings)
+        if wanted == "idle" and self._any_member_room_waiting(group.members, rooms_config):
+            return [RoomVote(area_id="", mode=MODE_IDLE, abstain=ABSTAIN_PENDING, fed=True)]
+        if group.enforce_uniform_mode:
+            common = self._uniform_master_action(group, wanted, shares, room_states, rooms_config, settings)
+            # The members hear of a direction only the own rooms want before one of them starts the other way
+            self.compressor_manager.set_desired_action(group.id, common)
+            wanted = common if wanted in _MODE_OF_ACTION else wanted
+        action, wait = self.compressor_manager.delayed_action(group.id, wanted)
+        if wait > 0:
+            self._schedule_master_delay_refresh(group.id, wait)
+        if group.enforce_uniform_mode and wanted in _MODE_OF_ACTION and action not in (wanted, "idle"):
+            return []
+        if action not in _MODE_OF_ACTION or not self._master_can(group.master_entity, action):
+            return []
+        if (
+            group.enforce_uniform_mode
+            and action != (self.compressor_manager.get_state(group.id) or CompressorGroupState()).master_action
+            and self._uniform_switch_pending(group.id, group, action, set())
+        ):
+            return []
+        mode = _MODE_OF_ACTION[action]
+        votes = self._member_votes(group, mode, room_states, rooms_config, settings)
+        if not votes and wanted == action and mode == MODE_COOLING:
+            # A unit that dries needs the outdoor unit cooling (#440)
+            votes = [
+                RoomVote(
+                    area_id=area_id,
+                    mode=mode,
+                    temp=room_states[area_id].get("current_temp"),
+                    cool_target=room_states[area_id].get("cool_target") or room_states[area_id].get("current_temp"),
+                    power_fraction=MIN_POWER_FRACTION,
+                    fed=True,
+                )
+                for area_id, _, drying in self._member_room_wishes(group.members, room_states, rooms_config, settings)
+                if drying
+            ]
+        if not votes and wanted != action and self._shared.arbiter.mode(group.master_entity) == mode:
+            # Run-on: nobody wants it any more, the master runs on as long as its own room allows
+            votes = [RoomVote(area_id="", mode=mode, power_fraction=MIN_POWER_FRACTION, fed=True)]
+        return votes
+
+    def _master_can(self, eid: str, action: str) -> bool:
+        """False only for a master that says it knows neither the mode nor one that includes it."""
+        state = self.hass.states.get(eid)
+        modes = state.attributes.get("hvac_modes") if state is not None else None
+        return not modes or modes == ["off"] or not {action, "heat_cool", "auto"}.isdisjoint(modes)
+
+    def _bind_to_uniform_group(self, group: CompressorGroupConfig, shares: list[RoomShare]) -> dict[str, str]:
+        """All in one mode: the master's own rooms wait while the group wants, or still runs, the other one (#533).
+
+        Returns what the waiting rooms want.
+        """
+        waiting: dict[str, str] = {}
+        if not group.enforce_uniform_mode:
+            return waiting
+        state = self.compressor_manager.get_state(group.id) or CompressorGroupState()
+        for share in shares:
+            vote = share.votes[group.master_entity]
+            action = {MODE_HEATING: "heat", MODE_COOLING: "cool"}.get(vote.mode)
+            if action is None:
+                continue
+            against = state.desired_action in _MODE_OF_ACTION and state.desired_action != action
+            if against or (
+                action != state.master_action
+                and self._uniform_switch_pending(group.id, group, action, set(), clear=False)
+            ):
+                share.votes[group.master_entity] = replace(vote, mode=MODE_IDLE)
+                waiting[share.area_id] = action
+        return waiting
+
+    def _show_uniform_wait(
+        self, group: CompressorGroupConfig, waiting: dict[str, str], room_states: dict[str, dict]
+    ) -> None:
+        state = self.compressor_manager.get_state(group.id) or CompressorGroupState()
+        turning_to = state.desired_action if state.desired_action in _MODE_OF_ACTION else state.master_action
+        for area_id, wanted in waiting.items():
+            rs = room_states[area_id]
+            if rs["compressor_protection_active"] or rs["mode"] != MODE_IDLE:
+                continue
+            rs["compressor_protection_active"] = True
+            rs["compressor_protection_reason"], rs["compressor_protection_until"] = "uniform_mode", None
+            rs["uniform_group_mode"] = turning_to if turning_to in _MODE_OF_ACTION and turning_to != wanted else None
+
+    def _group_rests_master(self, group: CompressorGroupConfig) -> bool:
+        """Whether the group's off temperature (not the own room's idle action) is how the master stops."""
+        if not group.rests_on_setpoint:
+            return False
+        state = self.hass.states.get(group.master_entity)
+        modes = (state.attributes.get("hvac_modes") if state is not None else None) or ["off"]
+        return "off" in modes or self._master_keeps_heat(group, group.off_temperature)
+
+    async def _async_wake_for_fed_master(
+        self, group: CompressorGroupConfig, room_states: dict[str, dict], rooms_config: dict[str, dict], mode: str
+    ) -> None:
+        """A ducted system needs an open zone before its master starts (#135)."""
+        state = self.compressor_manager.get_state(group.id)
+        action = "heat" if mode == MODE_HEATING else "cool"
+        if state is not None and state.master_action not in (None, "idle"):
+            return
+        if group.enforce_uniform_mode and "fan_only" in UNIFORM_MODE_CONFLICTS.get(action, ()):
+            return
+        await self._async_wake_member_zone(group, room_states, rooms_config)
+
+    async def _async_follow_fed_master(
+        self,
+        gid: str,
+        group: CompressorGroupConfig,
+        master_state: Any,
+        rooms_config: dict[str, dict],
+    ) -> None:
+        """What is left to do for a master the shared device step has commanded: rest, zone, script, state."""
+        outcome = self._shared.outcomes.get(group.master_entity)
+        if outcome is None or not outcome.decision.send:
+            return
+        state = self.compressor_manager.get_state(gid)
+        previous = state.master_action if state else None
+        action = {MODE_HEATING: "heat", MODE_COOLING: "cool"}.get(outcome.running, "idle")
+        # Only its own room without a sensor uses it: the thermostat regulates that room itself
+        self_regulated = outcome.decision.reason == REASON_SELF_REGULATED
+        if self_regulated:
+            action = "idle"
+        wanted = state.desired_action if state else None
+        # A unit that cools on its own while the master only heats is not kept from anything
+        needed = wanted in _MODE_OF_ACTION and self._master_can(group.master_entity, str(wanted))
+        self.compressor_manager.set_held_back(gid, action == "idle" and needed)
+        if action == "idle":
+            busy = self_regulated or outcome.coil_dry.active or outcome.ac_dry.active or outcome.circulating
+            target = self._master_target(group, action) if group.rests_on_setpoint and not busy else None
+            if target is not None and not self.valve_manager.is_entity_cycling(group.master_entity):
+                if not self._master_matches(master_state, target):
+                    await self._async_command_master(group, master_state, target)
+            await self._async_release_woken_zone(gid, rooms_config)
+        if action != previous and group.action_script:
+            await self._call_action_script(group, state, action)
+        self.compressor_manager.set_master_action(gid, action)
+
+    def _observe_master_offsets(
+        self, group: CompressorGroupConfig, room_states: dict[str, dict], rooms_config: dict[str, dict]
+    ) -> None:
+        """Learn how much warmer the master thermostat reads than each room it heats for."""
+        members = set(group.members)
+        own = set(self._drivers.get(group.master_entity, ()))
+        reading, action, _ = self._shared.device_state(group.master_entity, MODE_HEATING)
+        for area_id, rs in room_states.items():
+            devices = rooms_config.get(area_id, {}).get("devices", [])
+            if area_id not in own and members & set(get_all_entity_ids(devices)):
+                self.head_offsets.observe(
+                    shared_offset_key(group.master_entity, area_id),
+                    action,
+                    reading,
+                    rs.get("current_temp_raw"),
+                    time.time(),
+                )
+
+    def _master_room_setpoint(self, group: CompressorGroupConfig, mode: str, votes: list[RoomVote]) -> float | None:
+        eid = group.master_entity
+        reading, action, setpoint = self._shared.device_state(eid, mode)
+        running = SharedDeviceController.thermostat_runs(mode, reading, action, setpoint)
+        value = self._master_setpoints.setpoint(eid, mode, votes, reading=reading, running=running, now=time.time())
+        return value if value is not None else group.on_temperature if mode == MODE_HEATING else None
+
+    def _master_target(
+        self, group: CompressorGroupConfig, action: str, votes: Sequence[RoomVote] = ()
+    ) -> tuple[str, float | None] | None:
         """State the master entity should be in for *action*: (mode or on/off, setpoint or None).
 
         A switch or input_boolean is on for heat and cool. A climate master gets the
-        mode, heating with its on temperature; off sets its off temperature first, or,
+        mode, heating with its on temperature or, with ``setpoint_source`` rooms, heating and
+        cooling with a setpoint from what its rooms need; off sets its off temperature first, or,
         with off mode "temperature", keeps the heat mode at the off temperature (not after
         cooling). The off temperature counts only together with an on temperature.
         None when the climate master supports no fitting mode.
         """
         if group.master_domain != "climate":
             return ("off" if action == "idle" else "on", None)
+        if group.setpoint_from_rooms:
+            if action == "idle":
+                self._master_setpoints.rest(group.master_entity, time.time())
+            else:
+                hvac_mode = self._resolve_master_hvac_mode(group.master_entity, action)
+                room_mode = _MODE_OF_ACTION[action]
+                return (hvac_mode, self._master_room_setpoint(group, room_mode, list(votes))) if hvac_mode else None
         if action == "heat":
             mode = self._resolve_master_hvac_mode(group.master_entity, "heat")
             return (mode, group.on_temperature) if mode else None
         if action == "idle":
             # Without an on temperature the off one would stay on the thermostat when heating starts
-            off_temperature = group.off_temperature if group.on_temperature is not None else None
+            off_temperature = group.off_temperature if group.sends_setpoint else None
             keep_heat = self._master_keeps_heat(group, off_temperature)
             mode = self._resolve_master_hvac_mode(group.master_entity, "heat" if keep_heat else "idle")
             # The off temperature is a heating setpoint: a unit that cooled is only switched off
@@ -664,16 +1015,16 @@ class MasterDevicesMixin:
         return (mode, None) if mode else None
 
     def _master_keeps_heat(self, group: CompressorGroupConfig, off_temperature: float | None) -> bool:
-        """Off mode "temperature": idle keeps the heat mode at the off temperature.
+        """Off mode "temperature", or a thermostat without "off": idle keeps the heat mode at the off temperature.
 
         Only for a thermostat that takes a setpoint, and only after it last heated, or, before
         RoomMind sent it heat or cool (startup), when it sits in heat or cannot cool at all: a
         heat pump that cooled is switched off.
         """
-        if group.off_mode != MASTER_OFF_MODE_TEMPERATURE or off_temperature is None:
-            return False
         state = self.hass.states.get(group.master_entity)
         modes = state.attributes.get("hvac_modes", []) if state is not None else []
+        if off_temperature is None or (group.off_mode != MASTER_OFF_MODE_TEMPERATURE and "off" in modes):
+            return False
         if state is None or not _takes_setpoint(state) or "heat" not in modes:
             return False
         if _uniform_mode(state) in _MASTER_COOLING_MODES:

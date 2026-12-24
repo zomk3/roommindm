@@ -104,6 +104,7 @@ def _match_room_entity(parts: str, rooms: dict) -> tuple[str, str] | None:
 class RoomLifecycleMixin:
     """Rooms coming and going: adding their entities, switching off, resting, deleting and cleaning up. Part of RoomMindCoordinator."""
 
+    _delivered_modes: dict[str, str]
     _ac_dry: AcDryManager
     _afterglow_reading: AfterglowReading
     _air_quality: AirQualityTracker
@@ -156,8 +157,13 @@ class RoomLifecycleMixin:
     switch_entity_areas: set[str]
     window_manager: WindowManager
 
-    async def async_room_added(self, room: dict) -> None:
-        """Create entity platform entities for a newly added/updated room and refresh data."""
+    async def async_room_added(self, *rooms: dict) -> None:
+        """Create entity platform entities for newly added/updated rooms and refresh data."""
+        for room in rooms:
+            self._add_room_entities(room)
+        await self.async_request_refresh()
+
+    def _add_room_entities(self, room: dict) -> None:
         coordinator = cast("RoomMindCoordinator", self)  # the entities take the whole coordinator
         area_id = room["area_id"]
         has_covers = bool(room.get("covers"))
@@ -226,7 +232,6 @@ class RoomLifecycleMixin:
 
         # A changed display name renames the room's device and with it every entity's name
         async_update_room_device_name(self.hass, area_id)
-        await self.async_request_refresh()
 
     async def async_turn_room_off(self, area_id: str) -> None:
         """Stop controlling the room and have the next cycle switch its devices off (room climate entity off).
@@ -409,6 +414,7 @@ class RoomLifecycleMixin:
         # Clean up in-memory state
         self.window_manager.remove_room(area_id)
         self.previous_modes.pop(area_id, None)
+        self._delivered_modes.pop(area_id, None)
         self._override_seeded_at.pop(area_id, None)
         self._rooms_to_switch_off.discard(area_id)
         self._rooms_switched_off.discard(area_id)
