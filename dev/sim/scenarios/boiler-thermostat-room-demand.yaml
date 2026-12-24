@@ -55,8 +55,11 @@ roommind:
         min_off_minutes: 5
         setpoint_source: rooms
         off_temperature: 10
+  # The fork caps the pre-heat lead at 60 min by default; the rooms lift the cap so the run matches
+  # upstream (with the cap: in_band_pct 81.6/80.0/90.5, and buero 72.4 in boiler-thermostat-own-room).
   rooms:
     wohnzimmer:
+      preheat_max_minutes: 720
       devices: [{entity_id: climate.wz_trv, type: trv, heating_system_type: radiator}]
       temperature_sensor: sensor.wz_temp
       climate_mode: heat_only
@@ -64,6 +67,7 @@ roommind:
       comfort_temp: 21.0
       eco_temp: 17.0
     buero:
+      preheat_max_minutes: 720
       devices: [{entity_id: climate.bu_trv, type: trv, heating_system_type: radiator}]
       temperature_sensor: sensor.bu_temp
       climate_mode: heat_only
@@ -71,6 +75,7 @@ roommind:
       comfort_temp: 21.0
       eco_temp: 17.0
     schlafzimmer:
+      preheat_max_minutes: 720
       devices: [{entity_id: climate.sz_trv, type: trv, heating_system_type: radiator}]
       temperature_sensor: sensor.sz_temp
       climate_mode: heat_only
