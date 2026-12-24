@@ -64,6 +64,7 @@ roommind:
       schedules: [{entity_id: schedule.plan_wohnen}]
       comfort_temp: 21.0
       eco_temp: 18.0
+      preheat_max_minutes: 720
     schlafzimmer:
       devices:
         - {entity_id: climate.schlafzimmer_trv, type: trv, heating_system_type: radiator, idle_action: setback, setback_offset: 1.0}
@@ -73,6 +74,7 @@ roommind:
       schedules: [{entity_id: schedule.plan_schlafen}]
       comfort_temp: 19.0
       eco_temp: 17.0
+      preheat_max_minutes: 720
 expect:
   # 2026-12-09, seeds 1/2, against both TRVs on "off": living room (direct, 0 K) undershoot
   # 55.3/56.5 -> 55.2/56.5 Kh, heat overshoot 15.2 -> 11.0 Kh (seed 1), 0.50/0.42 -> 0.25/0.23
@@ -80,6 +82,8 @@ expect:
   # commands/h; heat +-1 %. v2.1.0 (setback 2 K, no window rule) heats into all three airings.
   # A proportional heating run reaches 7 commands in an hour on "off" too; a setback resent every
   # cycle would be ~120.
+  # The fork caps the pre-heat lead at 60 min by default; both rooms lift the cap so the run
+  # matches upstream and tests the setback alone (with the cap: 103.7 Kh, 1.22 commands/h).
   - {invariant: no_rejected_commands}
   - {invariant: window_open_pauses}
   - {invariant: no_device_heat_over_open_window}
