@@ -7,6 +7,10 @@ mkdir -p "$VENVS"
 # Requirements of the integrations the sim loads that HA would otherwise pip-install at
 # startup (or fail on, like analytics importing hassio).
 EXTRA=(aiohasupervisor pytest ruff)
+# Python 3.14 patch release for the venvs. On macOS 3.14.9 and 3.14.10 segfault in
+# _Py_Finalize at the end of every run (exit -11, "run sanity" fails); 3.14.2 does not.
+# SIM_PYTHON overrides it.
+PY314="${SIM_PYTHON:-3.14.2}"
 
 case "${1:-}" in
   add)
@@ -14,6 +18,7 @@ case "${1:-}" in
     command -v uv >/dev/null || { echo "uv is required (https://docs.astral.sh/uv/)" >&2; exit 1; }
     pyreq="$(curl -fsSL "https://pypi.org/pypi/homeassistant/$version/json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["requires_python"])')"
     pyver="$(python3 -c "import re,sys; m=re.search(r'(\d+\.\d+)', sys.argv[1]); print(m.group(1))" "$pyreq")"
+    [[ "$pyver" == "3.14" ]] && pyver="$PY314"
     echo "HA $version needs Python $pyreq -> using $pyver"
     uv python install "$pyver"
     uv venv --python "$pyver" "$VENVS/ha-$version"

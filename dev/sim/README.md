@@ -31,7 +31,10 @@ dev/sim/bin/sim shot main --path /roommind/room/wohnzimmer --viewport mobile
 dev/sim/bin/sim down main
 ```
 
-The first call creates a Home Assistant venv with `uv`. Runtime data (venvs, instances,
+The first call creates a Home Assistant venv with `uv`. A venv for Python 3.14 uses 3.14.2:
+on macOS 3.14.9 and 3.14.10 crash at interpreter shutdown after every run (exit -11), so
+"run sanity" fails although the metrics are valid. `SIM_PYTHON=3.14.x` picks another
+release. Runtime data (venvs, instances,
 runs, imports, browsers) lives in `$ROOMMIND_SIM_HOME` (default `~/.roommind-sim`),
 never in the repository.
 
