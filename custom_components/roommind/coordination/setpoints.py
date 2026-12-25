@@ -28,7 +28,7 @@ from ..const import (
     is_override_active,
     is_override_off,
 )
-from ..control.mpc_controller import MPCController
+from ..control.mpc_controller import MPCController, device_max_ha
 from ..control.thermal_model import RoomModelManager
 from ..managers.ac_coil_dry_manager import AcCoilDryManager, CoilDryRoomResult
 from ..managers.ac_dry_manager import AcDryManager, AcDryRoomResult, dry_stop_temp
@@ -245,6 +245,7 @@ class DeviceSetpointsMixin:
         forced_on: set[str],
         conflicts: frozenset[str],
         exclude: set[str],
+        group_rests: bool,
     ) -> CoilDryRoomResult:
         """Coil drying once for the device, not once per room: an idle room would end the others' run."""
         held_off = {
@@ -266,6 +267,8 @@ class DeviceSetpointsMixin:
             can_activate=self.compressor_manager.check_can_activate,
             group_conflicts={eid: conflicts} if conflicts else {},
             drying_eids={eid} if self._ac_dry.is_running(eid) else set(),
+            # The group stops its main device its own way
+            stays_off_eids={eid} if group_rests else set(),
         )
 
     async def _async_dry_shared_air(
@@ -538,7 +541,8 @@ class DeviceSetpointsMixin:
                 changes = self.device_setpoints.observe(
                     eid,
                     state.state,
-                    state.attributes,
+                    # A boost shows the model's own maximum, below a max_temp that is only HA's default (#687)
+                    {**state.attributes, "max_temp": device_max_ha(self.hass, state)},
                     *self._setpoint_tolerances(state),
                     narrower_range=device.get("type") == "ac",
                 )
@@ -639,7 +643,7 @@ class DeviceSetpointsMixin:
         live = ((self.data or {}).get("rooms") or {}).get(room.get("area_id", "unknown")) or {}
         band = band_in_force(room, live)
         target = band[0] if side == "heat" else band[1]
-        limit = state.attributes.get("max_temp" if offset > 0 else "min_temp")
+        limit = device_max_ha(self.hass, state) if offset > 0 else state.attributes.get("min_temp")
         try:
             limit = float(limit) if limit is not None else None
         except (TypeError, ValueError):

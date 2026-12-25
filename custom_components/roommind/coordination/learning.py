@@ -39,8 +39,10 @@ from ..managers.solar_sensor_manager import RoomSolar
 from ..utils.device_utils import (
     get_ac_eids,
     get_all_entity_ids,
+    get_setback_auto_off,
     get_valve_entities,
 )
+from ..utils.sensor_utils import runs_by_itself
 from ..utils.temp_utils import ha_temp_to_celsius
 from .shared import _OWN_MODE, _heating_max
 
@@ -68,6 +70,7 @@ class LearningMixin:
     _ekf_training: EkfTrainingManager
     _outdoor_heating_max: Callable[[], float]
     _idle_since: dict[str, float]
+    _reports_idle: set[str]
     _last_run_pf: dict[str, float]
     _model_inputs: dict[str, dict[str, float]]
     _source_observer: HeatSourceObserver
@@ -134,6 +137,7 @@ class LearningMixin:
         supply_withheld: bool = False,
         ac_drying: bool = False,
         compressor_held: set[str] | None = None,
+        setback_eids: Iterable[str] = (),
         delivered_mode: Any = _OWN_MODE,
         shared_power: float | None = None,
     ) -> tuple[str, float]:
@@ -348,7 +352,13 @@ class LearningMixin:
             self.mode_on_since[area_id] = time.time()
         elif mode == MODE_IDLE:
             self.mode_on_since.pop(area_id, None)
-        if mode == MODE_IDLE:
+        if mode == MODE_IDLE and any(
+            get_setback_auto_off(room["devices"], eid) and runs_by_itself(self.hass, eid, self._reports_idle)
+            for eid in {*setback_eids, *(compressor_held or ())}
+        ):
+            # The unit still runs by itself or for its group: no pause yet that setback_auto_off could end (#692)
+            self._idle_since[area_id] = time.time()
+        elif mode == MODE_IDLE:
             self._idle_since.setdefault(area_id, time.time())
         else:
             self._idle_since.pop(area_id, None)

@@ -36,7 +36,7 @@ from ..const import (
     TargetTemps,
 )
 from ..control.direct_valve import held_off_opening
-from ..control.mpc_controller import PLAN_DT_MINUTES, MPCController, infer_running_mode
+from ..control.mpc_controller import PLAN_DT_MINUTES, MPCController, device_max_ha, infer_running_mode
 from ..control.residual_heat import ac_heat_min_run_blocks, get_min_run_blocks
 from ..utils.device_utils import (
     DEVICE_TYPE_AC,
@@ -48,6 +48,7 @@ from ..utils.device_utils import (
     is_ac_type,
     is_trv_type,
 )
+from ..utils.sensor_utils import runs_by_itself
 from ..utils.temp_utils import ha_temp_to_celsius
 from .ac_coil_dry_manager import CoilDryRoomResult
 from .ac_dry_manager import AcDryRoomResult
@@ -219,6 +220,7 @@ class SharedDeviceController:
         compressor: CompressorGroupManager,
         head_offsets: HeadOffsetTracker,
         held_by_group: Callable[[str, str, set[str]], bool],
+        group_keeps_last_mode: Callable[[str], bool],
         make_controller: Callable[..., MPCController],
         dry_coil: Callable[..., Awaitable[CoilDryRoomResult]],
         dry_air: Callable[..., Awaitable[AcDryRoomResult]],
@@ -232,6 +234,7 @@ class SharedDeviceController:
         self._compressor = compressor
         self._head_offsets = head_offsets
         self._held_by_group = held_by_group
+        self._group_keeps_last_mode = group_keeps_last_mode
         self._make_controller = make_controller
         self._dry_coil = dry_coil
         self._dry_air = dry_air
@@ -239,6 +242,7 @@ class SharedDeviceController:
         self._circulation = circulation
         self._master_setpoints = master_setpoints
         self._idle_since: dict[str, float] = {}
+        self._reports_idle: set[str] = set()
         self._missing_since: dict[str, float] = {}
         self._dried_at: dict[str, float] = {}
         # The room a drying run began for
@@ -319,7 +323,9 @@ class SharedDeviceController:
             min_run_s=max(group.min_run_seconds if group else 0.0, self._min_run_s(eid, device, settings)),
             min_off_s=max(group.min_off_seconds if group else 0.0, SHARED_MIN_OFF_S),
         )
-        conflicts = self._compressor.conflicting_modes(eid, group_id=group.id if group else None)
+        conflicts = self._compressor.conflicting_modes(
+            eid, resting=self._group_keeps_last_mode(eid), group_id=group.id if group else None
+        )
         before = self.outcomes.get(eid)
         outcome = SharedOutcome(decision, votes, running=self.arbiter.mode(eid))
         self.outcomes[eid] = outcome
@@ -363,7 +369,9 @@ class SharedDeviceController:
         forced_on = self._protect(eid, outcome, now)
         decision = outcome.decision
         mode = decision.mode
-        if mode == MODE_IDLE:
+        if mode == MODE_IDLE and runs_by_itself(self.hass, eid, self._reports_idle):
+            self._idle_since[eid] = now
+        elif mode == MODE_IDLE:
             self._idle_since.setdefault(eid, now)
         else:
             self._idle_since.pop(eid, None)
@@ -372,7 +380,14 @@ class SharedDeviceController:
         excluded: set[str] = {eid} if exclude else set()
         if is_ac_type(device):
             outcome.coil_dry = await self._dry_coil(
-                eid, device_room, settings, decision, forced_on=forced_on, conflicts=conflicts, exclude=excluded
+                eid,
+                device_room,
+                settings,
+                decision,
+                forced_on=forced_on,
+                conflicts=conflicts,
+                exclude=excluded,
+                group_rests=group_rests,
             )
             outcome.ac_dry = await self._dry_air(
                 eid,
@@ -381,7 +396,10 @@ class SharedDeviceController:
                 settings,
                 decision,
                 forced_on=forced_on,
-                blocked=excluded | outcome.coil_dry.controlled_eids | (set() if passable else {eid}),
+                blocked=excluded
+                | outcome.coil_dry.controlled_eids
+                | outcome.coil_dry.resumed.keys()
+                | (set() if passable else {eid}),
             )
             excluded |= outcome.coil_dry.controlled_eids | outcome.ac_dry.excluded_eids
 
@@ -458,6 +476,7 @@ class SharedDeviceController:
                 compressor_group_modes=self._group_modes(eid, voting, has_sensor),
                 force_off=decision.force_off,
                 window_open=decision.window_open,
+                resumed=outcome.coil_dry.resumed,
             )
         except Exception:  # noqa: BLE001
             _LOGGER.warning("Shared device '%s': climate service call failed", eid, exc_info=True)
@@ -610,7 +629,7 @@ class SharedDeviceController:
 
     def _limits(self, eid: str) -> tuple[float | None, float | None]:
         state = self.hass.states.get(eid)
-        low, high = (state.attributes.get(k) if state else None for k in ("min_temp", "max_temp"))
+        low, high = state.attributes.get("min_temp") if state else None, device_max_ha(self.hass, state)
         return (
             ha_temp_to_celsius(self.hass, low) if low is not None else None,
             ha_temp_to_celsius(self.hass, high) if high is not None else None,

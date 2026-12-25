@@ -58,6 +58,7 @@ from .control.mpc_controller import (
     boost_cap_ha,
     boost_limits,
     check_acs_can_heat,
+    device_max_ha,
     get_can_heat_cool,
     infer_running_mode,
     is_mpc_active,
@@ -259,6 +260,7 @@ class RoomMindCoordinator(
             compressor=self.compressor_manager,
             head_offsets=self.head_offsets,
             held_by_group=self._held_by_uniform_group,
+            group_keeps_last_mode=self._group_keeps_last_mode,
             make_controller=self._make_shared_controller,
             dry_coil=self._async_dry_shared_coil,
             dry_air=self._async_dry_shared_air,
@@ -283,6 +285,8 @@ class RoomMindCoordinator(
         self.mode_on_since: dict[str, float] = {}
         # When the room last went idle; a setback device stays on for a while after it (#255)
         self._idle_since: dict[str, float] = {}
+        # Devices whose hvac_action is real, not the mode repeated (runs_by_itself, #692)
+        self._reports_idle: set[str] = set()
         # Power of each room's last heating/cooling tick; a compressor hold keeps that run's setpoint (#452)
         self._last_run_pf: dict[str, float] = {}
         # Rooms whose previous mode no longer needs seeding from the devices (see infer_running_mode)
@@ -1339,8 +1343,8 @@ class RoomMindCoordinator(
         trv_caps: list[float] = []
         for eid in get_trv_eids(room.get("devices", [])):
             st = self.hass.states.get(eid)
-            if st and st.attributes.get("max_temp") is not None:
-                trv_max_temps.append(ha_temp_to_celsius(self.hass, st.attributes["max_temp"]))
+            if (max_ha := device_max_ha(self.hass, st)) is not None:
+                trv_max_temps.append(ha_temp_to_celsius(self.hass, max_ha))
             if (cap := boost_cap_ha(self.hass, st)) is not None:
                 trv_caps.append(ha_temp_to_celsius(self.hass, cap))
         device_max_temp = min(trv_max_temps) if trv_max_temps else None
@@ -1685,7 +1689,7 @@ class RoomMindCoordinator(
         compressor_conflicting_modes: dict[str, frozenset[str]] = {}
         if climate_active:
             for eid in all_device_eids:
-                conflicting = self.compressor_manager.conflicting_modes(eid)
+                conflicting = self.compressor_manager.conflicting_modes(eid, resting=self._group_keeps_last_mode(eid))
                 if conflicting:
                     compressor_conflicting_modes[eid] = conflicting
 
@@ -1916,7 +1920,7 @@ class RoomMindCoordinator(
             force_off=force_off,
             current_temp=current_temp,
             compressor_forced_on=compressor_forced_on,
-            blocked_eids=cycling_eids | coil_dry.controlled_eids,
+            blocked_eids=cycling_eids | coil_dry.controlled_eids | coil_dry.resumed.keys(),
         )
         humidity_control["ac_dry_active"] = ac_dry.active
         if compressor_protection_reason == "min_run" and compressor_forced_on <= ac_dry.drying_eids:
@@ -1975,6 +1979,7 @@ class RoomMindCoordinator(
                     force_off=force_off or tariff.heating_paused,
                     window_open=window_open,
                     shared_eids=shared_eids,
+                    resumed=coil_dry.resumed,
                 )
             except Exception:  # a device's integration may raise anything from its service
                 _LOGGER.warning(
@@ -2120,6 +2125,7 @@ class RoomMindCoordinator(
             or (ac_dry.settling and mode == MODE_IDLE)
             or self._shared_air_drying(shared_eids, delivered_mode),
             compressor_held=compressor_forced_on,
+            setback_eids=controller.setback_eids,
             delivered_mode=(delivered_mode if own_room["devices"] or shared_mode is not None else None)
             if shared_eids
             else _OWN_MODE,

@@ -261,6 +261,25 @@ class MasterDevicesMixin:
                     self.compressor_manager.seed_last_mode(gid, action)
                     break
 
+    def _group_keeps_last_mode(self, eid: str) -> bool:
+        """Whether an idle uniform-mode group still counts as running the way it last did (#681).
+
+        While that is recent, and as long as another unit rests in that mode and may start again.
+        """
+        gid = self.compressor_manager.get_group_for_entity(eid) or self._fed_masters.get(eid)
+        group = self.compressor_manager.get_groups().get(gid) if gid is not None else None
+        state = self.compressor_manager.get_state(gid) if gid is not None else None
+        if gid is None or group is None or state is None or state.last_mode_action is None:
+            return False
+        if self.compressor_manager.last_mode_recent(gid):
+            return True
+        resting = {"cool", "dry"} if state.last_mode_action == "cool" else {state.last_mode_action}
+        units = set(group.members)
+        if group.master_entity in self._fed_masters:
+            # A main device with rooms of its own rests like a member; any other only follows the group
+            units.add(group.master_entity)
+        return any(_uniform_mode(self.hass.states.get(m)) in resting for m in units - {eid})
+
     def _held_by_uniform_group(self, eid: str, action: str, own_eids: set[str]) -> bool:
         """Whether a uniform-mode group keeps ``eid`` from running ``action`` (#533).
 
