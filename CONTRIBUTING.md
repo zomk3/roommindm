@@ -7,7 +7,7 @@ Thanks for your interest in contributing! Here's how to get started.
 ### Prerequisites
 
 - Python 3.14.2+ (what Home Assistant requires)
-- Node.js 20+
+- Node.js 26 (same as CI)
 - A Home Assistant instance for testing
 
 ### Backend
