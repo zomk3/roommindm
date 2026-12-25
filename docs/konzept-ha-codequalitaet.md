@@ -284,7 +284,7 @@ Schritte 1 bis 5 sind eine Beta-Version wert. Schritte 6 bis 8 sind reine Umbaut
     - `test_set_override.py`: `roommind.set_override` über `hass.services.async_call`, mit gültigem und ungültigem Aufruf.
   - Die 11 Tests allein decken 38 % des Codes ab. Gesamt: 4933 Tests, Abdeckung 98,5 %.
   - Snapshots aktualisieren: `pytest tests/ha --snapshot-update`.
-  - Lokal läuft die Suite in `.venv-ci` (Python 3.14, `requirements-dev.txt`, wie die CI). Die alte `.venv` hat Home Assistant 2025.1 ohne `pytest_homeassistant` und kann `tests/ha/` nicht laden.
+  - Lokal läuft die Suite in `.venv` (Python 3.14, `requirements-dev.txt`, wie die CI).
 - **Schritt 3 (Q-M2):**
   - Zieltemperatur: `SensorDeviceClass.TEMPERATURE`. Zuerst kam auch `SensorStateClass.MEASUREMENT` dazu. Die Klasse ist wieder entfernt, siehe Q-E3.
   - Modus: `SensorDeviceClass.ENUM` mit den Optionen `idle`, `heating` und `cooling`. Die Zustände sind in allen fünf Sprachen übersetzt. Ein Wert außerhalb der Optionen zeigt `idle`, sonst schlüge das Schreiben des Zustands fehl.
