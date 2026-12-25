@@ -43,8 +43,11 @@ roommind:
     outdoor_temp_sensor: sensor.aussen_temp
     weather_entity: weather.simhome
     control_mode: mpc
+  # The fork caps the pre-heat lead at 60 min (preheat_max_minutes); lifted here so the room heats up as
+  # upstream tuned it (with the cap: in_band_pct 61.9 instead of 73.6).
   rooms:
     wohnzimmer:
+      preheat_max_minutes: 720
       devices: [{entity_id: climate.wohnzimmer_ventil, type: trv, heating_system_type: radiator, idle_action: "off"}]
       temperature_sensor: sensor.wohnzimmer_temp
       climate_mode: heat_only
