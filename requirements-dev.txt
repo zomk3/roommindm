@@ -12,6 +12,7 @@ pytest-freezer
 pytest-sugar
 pytest-xdist
 
-# Linting & type checking
-ruff
-mypy
+# Linting & type checking: keep in step with the revs in .pre-commit-config.yaml.
+# The CI lint job installs these pins from here.
+ruff==0.17.8
+mypy==2.5.0
