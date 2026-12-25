@@ -111,7 +111,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install Python tools
-        run: pip install ruff mypy
+        run: grep -E '^(ruff|mypy)==' requirements-dev.txt | xargs pip install
 
       - name: Ruff check
         run: ruff check custom_components/ tests/
