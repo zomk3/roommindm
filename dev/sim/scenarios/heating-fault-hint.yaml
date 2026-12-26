@@ -1,0 +1,57 @@
+name: heating-fault-hint
+description: >
+  Two radiator rooms in winter. After three days of learning the living room radiator gets almost no
+  water (stuck valve pin, air): the TRV still opens and reports heating, the room cools down. RoomMind
+  shows the hint in that room only, keeps it across a restart although the model keeps learning from the
+  dead radiator, and drops it once the water flows again.
+tags: [hints, ekf]
+start: 2026-01-12T00:00
+duration: 5d
+location: {latitude: 52.5, longitude: 13.4, time_zone: Europe/Berlin}
+weather: {profile: winter-cold}
+house:
+  building: bestand_teilsaniert
+  outdoor:
+    sensors: {temperature: sensor.aussen_temp}
+  rooms:
+    wohnzimmer:
+      floor_area_m2: 25
+      initial: {temperature: 20.5}
+      devices: [{entity_id: climate.wohnzimmer_trv, profile: generic_trv}]
+      sensors:
+        temperature: {entity_id: sensor.wohnzimmer_temp}
+    schlafzimmer:
+      floor_area_m2: 14
+      initial: {temperature: 19.0}
+      devices: [{entity_id: climate.schlafzimmer_trv, profile: generic_trv}]
+      sensors:
+        temperature: {entity_id: sensor.schlafzimmer_temp}
+roommind:
+  settings:
+    outdoor_temp_sensor: sensor.aussen_temp
+  rooms:
+    wohnzimmer:
+      devices: [{entity_id: climate.wohnzimmer_trv, type: trv, heating_system_type: radiator}]
+      temperature_sensor: sensor.wohnzimmer_temp
+      climate_mode: heat_only
+      comfort_temp: 21.0
+      eco_temp: 17.0
+    schlafzimmer:
+      devices: [{entity_id: climate.schlafzimmer_trv, type: trv, heating_system_type: radiator}]
+      temperature_sensor: sensor.schlafzimmer_temp
+      climate_mode: heat_only
+      comfort_temp: 19.0
+      eco_temp: 17.0
+timeline:
+  - {at: "+3d08h", do: sim.param, path: device.climate.wohnzimmer_trv.flow_w_k, value: 0.5}
+  - {at: "+4d00h", do: ha.restart}
+  # the restart puts the device parameters back to the profile
+  - {at: "+4d00h01m", do: sim.param, path: device.climate.wohnzimmer_trv.flow_w_k, value: 0.5}
+  - {at: "+4d08h", do: sim.param, path: device.climate.wohnzimmer_trv.flow_w_k, value: 60}
+expect:
+  - {check: "room.wohnzimmer.heating_fault_since is None", at: "+3d08h", label: no hint while the heating works}
+  - {check: "room.wohnzimmer.heating_fault_since is not None", at: "+3d14h", label: hint within hours}
+  - {check: "room.wohnzimmer.heating_fault_since is not None", at: "+4d07h", label: hint survives the restart and the model's drift}
+  - {check: "room.wohnzimmer.heating_fault_since is None", at: "+4d20h", label: hint gone once the radiator heats}
+  - {check: "room.schlafzimmer.heating_fault_since is None", at: "+3d14h", label: the healthy room has no hint}
+  - {check: "room.schlafzimmer.heating_fault_since is None", at: "+4d20h", label: nor later}

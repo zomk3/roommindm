@@ -32,6 +32,7 @@ from ..managers.ekf_training_manager import EkfTrainingManager
 from ..managers.head_offset_tracker import HeadOffsetTracker, shared_offset_key
 from ..managers.heat_source_observer import HeatSourceObserver
 from ..managers.heat_source_orchestrator import HeatSourcePlan
+from ..managers.heating_fault_manager import HeatingFaultManager
 from ..managers.residual_heat_tracker import (
     AcReboundTracker,
 )
@@ -68,6 +69,7 @@ class LearningMixin:
     """Learning: what the devices did, the power they delivered and the thermal model's training. Part of RoomMindCoordinator."""
 
     _ekf_training: EkfTrainingManager
+    _heating_faults: HeatingFaultManager
     _outdoor_heating_max: Callable[[], float]
     _idle_since: dict[str, float]
     _reports_idle: set[str]
@@ -132,6 +134,7 @@ class LearningMixin:
         heat_source_plan: Any | None,
         room_solar: RoomSolar | None = None,
         q_rebound: float | None = None,
+        heat_target: float | None = None,
         climate_active: bool,
         coil_dry_skip_training: bool = False,
         supply_withheld: bool = False,
@@ -295,6 +298,40 @@ class LearningMixin:
             if current_temp_raw is not None:
                 self.model_manager.sync_temperature(area_id, current_temp_raw)
             ekf_mode = None
+        now = time.time()
+        self._heating_faults.expire(area_id, now)
+        if (
+            climate_active
+            and has_external_sensor
+            and heating_source is not None
+            and dehumidifier_kw is not None
+            and not coil_dry_skip_training
+            and not ac_drying
+            and hold_running is None
+            and not window_open
+            and not raw_open
+            and current_temp_raw is not None
+            and self.outdoor_temp_effective is not None
+        ):
+            self._heating_faults.observe(
+                area_id,
+                now,
+                self.model_manager,
+                mode=ekf_mode,
+                power=ekf_pf,
+                temp=current_temp_raw,
+                target=heat_target,
+                outdoor=self.outdoor_temp_effective,
+                source=heating_source,
+                slow=room.get("heating_system_type") == "underfloor",
+                q_solar=self.current_q_solar * (shading_factor if shading_factor is not None else 0.0)
+                if room_solar is None
+                else room_solar.q_effective,
+                q_residual=q_residual_training,
+                q_occupancy=q_occupancy,
+            )
+        else:
+            self._heating_faults.interrupt(area_id)
         if (
             learning_active
             and heating_source is not None

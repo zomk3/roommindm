@@ -212,7 +212,8 @@ export type RoomHintId =
   | "learning_paused"
   | "mpc_learning"
   | "room_fan"
-  | "battery";
+  | "battery"
+  | "heating_fault";
 
 export interface RoomHint {
   id: RoomHintId;
@@ -255,9 +256,9 @@ export function formatClock(unixS: number, locale: TimeLocale, now = Date.now())
 
 /**
  * Everything worth a hint for a room, most important first: mold risk, air quality, humidity,
- * device battery, window open, not controlled, override (with end), outdoor limit, shared device
+ * device battery, heating without effect, window open, not controlled, override (with end), outdoor limit, shared device
  * working for another room, compressor protection, away / room empty, mold prevention, price shift, setback, pre-heat, learning, room fan on.
- * Rooms without control only get the measured ones (mold risk, air quality, humidity, battery).
+ * Rooms without control only get the measured ones (mold risk, air quality, humidity, battery, heating without effect).
  */
 export function roomHints(
   config: RoomConfig | null,
@@ -294,6 +295,14 @@ export function roomHints(
   );
   const battery = batteryHint(live, ctx.language);
   if (battery) hints.push(battery);
+  if (live.heating_fault_since != null) {
+    hints.push({
+      id: "heating_fault",
+      icon: "mdi:radiator-off",
+      severity: "warn",
+      key: "card.hint.heating_fault",
+    });
+  }
   if (kind !== "controlled") return hints;
 
   if (live.window_open) {

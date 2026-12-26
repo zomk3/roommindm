@@ -355,6 +355,23 @@ describe("roomHints battery (#229)", () => {
   });
 });
 
+describe("roomHints heating without effect", () => {
+  test("warns while a fault is known", () => {
+    const hint = roomHints(room({ heating_fault_since: 1 }), "controlled", ctx).find(
+      (h) => h.id === "heating_fault",
+    )!;
+    expect(hint.severity).toBe("warn");
+    expect(hintText(hint, "de")).toBe("Heizt, wird aber nicht warm");
+  });
+
+  test("no hint without a fault", () => {
+    for (const live of [{}, { heating_fault_since: null }]) {
+      const ids = roomHints(room(live), "controlled", ctx).map((h) => h.id);
+      expect(ids).not.toContain("heating_fault");
+    }
+  });
+});
+
 describe("roomHints off held after a device was switched off (#637)", () => {
   test("shows the off as an override with its end", () => {
     const hints = roomHints(

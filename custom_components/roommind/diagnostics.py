@@ -320,6 +320,9 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, config_entry: 
             battery = coordinator._batteries.describe(get_all_entity_ids(devices))
             if battery:
                 room_diag["battery"] = battery
+            fault = coordinator._heating_faults.get_state().get(area_id)
+            if fault:
+                room_diag["heating_fault"] = fault
 
         # Heat source orchestration state
         if coordinator and area_id in coordinator.heat_source_states:

@@ -371,6 +371,8 @@ async def websocket_list_rooms(
             "room_fan_active": live.get("room_fan_active", False),
             # Devices with a low or empty battery (#229), worst first
             "battery": live.get("battery", []),
+            # Heats but does not get warm: Unix time of the detection, None without a fault
+            "heating_fault_since": live.get("heating_fault_since"),
             "humidity_high": live.get("humidity_high", False),
             "humidity_low": live.get("humidity_low", False),
             "humidity_ventilate": live.get("humidity_ventilate", False),

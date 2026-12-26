@@ -103,6 +103,7 @@ from .managers.ekf_training_manager import EkfTrainingManager
 from .managers.head_offset_tracker import HeadOffsetTracker, shared_offset_key
 from .managers.heat_source_observer import HeatSourceObserver
 from .managers.heat_source_orchestrator import DeviceCommand, HeatSourcePlan, evaluate_heat_sources
+from .managers.heating_fault_manager import HeatingFaultManager
 from .managers.heating_tariff import HeatingTariffManager, cheap_period
 from .managers.humidity_manager import (
     HumidityTracker,
@@ -201,6 +202,7 @@ class RoomMindCoordinator(
         # Mold risk tracking
         self._mold_manager = MoldManager(hass)
         self._batteries = BatteryManager(hass)
+        self._heating_faults = HeatingFaultManager()
         self._price_manager = PriceManager(hass)
         self._dehumidifier_manager = DehumidifierManager(hass)
         # Residual heat tracking (heating → idle transition)
@@ -460,6 +462,7 @@ class RoomMindCoordinator(
             self._mold_manager.load_state(settings.get("mold_notify_state", {}))
             self._batteries.load_state(settings.get("battery_notify_state", {}))
             self._batteries.load_low_state(settings.get("battery_low"))
+            self._heating_faults.load_state(settings.get("heating_fault_state"))
             self._model_loaded = True
 
         # Initialize history store (once)
@@ -742,6 +745,10 @@ class RoomMindCoordinator(
                 {"battery_notify_state": self._batteries.get_state(), "battery_low": self._batteries.get_low_state()}
             )
             self._batteries.dirty = False
+        self._heating_faults.prune(set(stored_rooms))
+        if self._heating_faults.dirty:
+            await store.async_save_settings({"heating_fault_state": self._heating_faults.get_state()})
+            self._heating_faults.dirty = False
         self.device_setpoints.prune(set(build_rooms_devices_map(stored_rooms)))
         setback_limits.prune(set(build_rooms_devices_map(stored_rooms)))
         if setback_limits.dirty:
@@ -2113,6 +2120,7 @@ class RoomMindCoordinator(
             room_solar=room_solar,
             q_occupancy=q_occupancy,
             q_rebound=q_rebound,
+            heat_target=targets.heat,
             has_external_sensor=has_external_sensor,
             heat_source_plan=heat_source_plan,
             climate_active=climate_active,
@@ -2221,6 +2229,7 @@ class RoomMindCoordinator(
             else None
         )
         room_state["outdoor_pause"] = pause
+        room_state["heating_fault_since"] = self._heating_faults.since(area_id)
         if pause is None:
             self._outdoor_pause_shown.pop(area_id, None)
         else:
@@ -2271,6 +2280,7 @@ class RoomMindCoordinator(
         self.residual_tracker.clear_room(area_id)
         self._residual_learner.remove_room(area_id)
         self._afterglow_reading.remove_room(area_id)
+        self._heating_faults.remove_room(area_id)
 
     def reset_thermal_all(self) -> list[str]:
         """Reset all thermal models. Returns list of affected room IDs."""
@@ -2281,6 +2291,7 @@ class RoomMindCoordinator(
         self._ekf_training.last_temps.clear()
         self.residual_tracker.clear_all()
         self._residual_learner.clear_all()
+        self._heating_faults.prune(set())
         self._afterglow_reading = AfterglowReading()
         return room_ids
 

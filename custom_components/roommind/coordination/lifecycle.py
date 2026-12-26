@@ -31,6 +31,7 @@ from ..managers.cooling_interlock import CoolingInterlock
 from ..managers.cover_orchestrator import CoverOrchestrator
 from ..managers.dehumidifier_manager import DehumidifierManager
 from ..managers.ekf_training_manager import EkfTrainingManager
+from ..managers.heating_fault_manager import HeatingFaultManager
 from ..managers.humidity_manager import (
     HumidityTracker,
 )
@@ -115,6 +116,7 @@ class RoomLifecycleMixin:
     _deleted_rooms_to_switch_off: dict[str, tuple[list[dict], TargetTemps]]
     _ekf_training: EkfTrainingManager
     _had_valid_temp: set[str]
+    _heating_faults: HeatingFaultManager
     _humidity: HumidityTracker
     _idle_since: dict[str, float]
     _last_run_pf: dict[str, float]
@@ -429,6 +431,7 @@ class RoomLifecycleMixin:
         self.residual_tracker.remove_room(area_id)
         self._afterglow_reading.remove_room(area_id)
         self._residual_learner.remove_room(area_id)
+        self._heating_faults.remove_room(area_id)
         self.rebound_tracker.remove_room(area_id)
         self._cover_orchestrator.remove_room(area_id)
         self.sensor_entity_areas.discard(area_id)

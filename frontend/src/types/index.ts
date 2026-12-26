@@ -110,6 +110,8 @@ export interface RoomLiveData {
   room_fan_active?: boolean;
   /** Devices with a low or empty battery, worst first (#229). */
   battery?: BatteryIssue[];
+  /** Heats but does not get warm: Unix time of the detection, null without a fault. */
+  heating_fault_since?: number | null;
   mold_risk_level: "ok" | "warning" | "critical";
   mold_surface_rh: number | null;
   mold_surface_temp: number | null;

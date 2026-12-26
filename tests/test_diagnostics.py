@@ -61,6 +61,7 @@ def _make_coordinator(
     valve_cycling=None,
     valve_last_actuation=None,
     battery=None,
+    heating_faults=None,
 ):
     """Build a mock coordinator with all manager attributes."""
     coordinator = MagicMock()
@@ -97,6 +98,7 @@ def _make_coordinator(
     coordinator.valve_manager._last_actuation = valve_last_actuation or {}
 
     coordinator._batteries.describe.return_value = battery or []
+    coordinator._heating_faults.get_state.return_value = heating_faults or {}
 
     # Coil dry manager
     coordinator.coil_dry_manager.get_state.return_value = {}
@@ -504,6 +506,20 @@ async def test_diagnostics_heat_source_routing(hass, mock_config_entry):
 
     result = await async_get_config_entry_diagnostics(hass, mock_config_entry)
     assert result["rooms"]["room_a"]["heat_source_routing"] == "ac_only"
+
+
+@pytest.mark.asyncio
+async def test_diagnostics_heating_fault(hass, mock_config_entry):
+    """What the judgement rests on is included, only for rooms with a fault."""
+    store = MagicMock()
+    store.get_settings.return_value = {}
+    store.get_rooms.return_value = {"room_a": {}, "room_b": {}}
+    hass.data[DOMAIN] = {"store": store}
+    mock_config_entry.runtime_data = _make_coordinator(heating_faults={"room_a": {"since": 1.0}})
+
+    rooms = (await async_get_config_entry_diagnostics(hass, mock_config_entry))["rooms"]
+    assert rooms["room_a"]["heating_fault"] == {"since": 1.0}
+    assert "heating_fault" not in rooms["room_b"]
 
 
 @pytest.mark.asyncio

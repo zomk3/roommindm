@@ -64,6 +64,7 @@ NORMAL_ROOM_KEYS = {
     "preheat",
     "setback",
     "outdoor_pause",
+    "heating_fault_since",
     "presence_away",
     "occupancy_vacant",
     "force_off",

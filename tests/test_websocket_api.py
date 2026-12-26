@@ -4313,13 +4313,13 @@ def test_dehumidifier_delay_setting_schema():
 
 @pytest.mark.asyncio
 async def test_list_rooms_forwards_battery_problems(ws_hass, store, connection):
-    """Hint in card and hero: devices with a low or empty battery (#229); none known = []."""
+    """Hints in card and hero: low or empty batteries (#229; none known = []) and heating without effect."""
     await store.async_load()
     await _save_room(ws_hass, connection, {"id": 2, "type": "roommind/rooms/save", "area_id": "office"})
     await _save_room(ws_hass, connection, {"id": 3, "type": "roommind/rooms/save", "area_id": "bad"})
     issue = {"entity_id": "climate.office_trv", "name": "TRV", "state": "low", "level": 12}
     mock_coordinator = MagicMock()
-    mock_coordinator.rooms = {"office": {"battery": [issue]}}
+    mock_coordinator.rooms = {"office": {"battery": [issue], "heating_fault_since": 5.0}}
     mock_coordinator.async_request_refresh = AsyncMock()
     wire_coordinator(ws_hass, mock_coordinator)
 
@@ -4328,6 +4328,8 @@ async def test_list_rooms_forwards_battery_problems(ws_hass, store, connection):
     rooms = connection.send_result.call_args[0][1]["rooms"]
     assert rooms["office"]["live"]["battery"] == [issue]
     assert rooms["bad"]["live"]["battery"] == []
+    assert rooms["office"]["live"]["heating_fault_since"] == 5.0
+    assert rooms["bad"]["live"]["heating_fault_since"] is None
 
 
 @pytest.mark.asyncio
