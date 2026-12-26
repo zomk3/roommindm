@@ -219,6 +219,10 @@ const ROOM_FIELDS: [string, RoomFieldSync][] = [
   ["window_sensors", asSet("_selectedWindowSensors", (c) => c?.window_sensors ?? [])],
   ["window_open_delay", plain("_windowOpenDelay", (c) => c?.window_open_delay ?? 0)],
   ["window_close_delay", plain("_windowCloseDelay", (c) => c?.window_close_delay ?? 0)],
+  [
+    "window_detection_enabled",
+    plain("_windowDetectionEnabled", (c) => c?.window_detection_enabled ?? false),
+  ],
   ["climate_mode", plain("_climateMode", (c) => c?.climate_mode ?? "auto")],
   ["schedules", plain("_schedules", (c) => c?.schedules ?? [])],
   [
@@ -395,6 +399,7 @@ export class RsRoomDetail extends LitElement {
   @state() private _selectedWindowSensors: Set<string> = new Set();
   @state() private _windowOpenDelay = 0;
   @state() private _windowCloseDelay = 0;
+  @state() private _windowDetectionEnabled = false;
   @state() private _climateMode: ClimateMode = "auto";
   @state() private _schedules: ScheduleEntry[] = [];
   @state() private _scheduleSelectorEntity = "";
@@ -1034,6 +1039,7 @@ export class RsRoomDetail extends LitElement {
         .windowSensors=${this._selectedWindowSensors}
         .windowOpenDelay=${this._windowOpenDelay}
         .windowCloseDelay=${this._windowCloseDelay}
+        .windowDetectionEnabled=${this._windowDetectionEnabled}
         .heatingSystemType=${resolveHeatingSystemType(this._devices)}
         .language=${l}
       ></rs-sensor-section>
@@ -1318,6 +1324,7 @@ export class RsRoomDetail extends LitElement {
             .windowSensors=${this._selectedWindowSensors}
             .windowOpenDelay=${this._windowOpenDelay}
             .windowCloseDelay=${this._windowCloseDelay}
+            .windowDetectionEnabled=${this._windowDetectionEnabled}
             .heatingSystemType=${resolveHeatingSystemType(this._devices)}
             .language=${this.hass.language}
             @sensor-changed=${this._onSensorChanged}
@@ -1757,6 +1764,8 @@ export class RsRoomDetail extends LitElement {
       this._windowOpenDelay = value as number;
     } else if (key === "window_close_delay") {
       this._windowCloseDelay = value as number;
+    } else if (key === "window_detection_enabled") {
+      this._windowDetectionEnabled = value as boolean;
     } else if (key === "mold_enabled") {
       this._moldEnabled = value as boolean;
     } else if (key === "mold_prevention_intensity") {

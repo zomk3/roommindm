@@ -110,6 +110,8 @@ export interface RoomLiveData {
   room_fan_active?: boolean;
   /** Devices with a low or empty battery, worst first (#229). */
   battery?: BatteryIssue[];
+  /** Open window assumed from the temperature: latest end of the pause (Unix time), else null. */
+  window_detected_until?: number | null;
   /** Heats but does not get warm: Unix time of the detection, null without a fault. */
   heating_fault_since?: number | null;
   mold_risk_level: "ok" | "warning" | "critical";
@@ -331,6 +333,8 @@ export interface RoomConfig {
   window_sensors: string[];
   window_open_delay: number;
   window_close_delay: number;
+  /** Assume an open window when the temperature falls fast (no sensor needed). */
+  window_detection_enabled?: boolean;
   climate_mode: ClimateMode;
   cooling_interlock_entities?: string[];
   cooling_interlock_delay?: number;

@@ -91,6 +91,7 @@ export class RsSensorSection extends LitElement {
   @property({ attribute: false }) public windowSensors: Set<string> = new Set();
   @property({ type: Number }) public windowOpenDelay = 0;
   @property({ type: Number }) public windowCloseDelay = 0;
+  @property({ type: Boolean }) public windowDetectionEnabled = false;
   @property({ type: String }) public co2Sensor = "";
   @property({ type: Number }) public co2Threshold = DEFAULT_CO2_THRESHOLD;
   @property({ type: String }) public vocSensor = "";
@@ -252,6 +253,18 @@ export class RsSensorSection extends LitElement {
           open ? "var(--rs-warn)" : "",
         );
       })}
+      ${
+        this.windowDetectionEnabled && this._canDetectWindow
+          ? html`<rs-list-row
+              clickable
+              chevron
+              icon="mdi:window-open-variant"
+              .heading=${localize("sensors.window_detection", l)}
+              .secondary=${localize("sensors.window_detection_on", l)}
+              @row-click=${this._fireEdit}
+            ></rs-list-row>`
+          : nothing
+      }
       ${[...this.occupancySensors].map((id) => {
         const on = this.hass.states[id]?.state === "on";
         return this._row(
@@ -890,6 +903,29 @@ export class RsSensorSection extends LitElement {
   }
 
   private _renderWindowSettings(l: string) {
+    return html`${this._renderWindowDetection(l)}${this._renderWindowDelays(l)}`;
+  }
+
+  /** Assume an open window from the temperature; a thermostat's own reading is no use for it. */
+  private _renderWindowDetection(l: string) {
+    if (!this._canDetectWindow) return nothing;
+    return html`<rs-list-row
+      switch
+      wrap
+      .heading=${localize("sensors.window_detection", l)}
+      .checked=${this.windowDetectionEnabled}
+      @toggle-changed=${(e: CustomEvent<boolean>) =>
+        this._fireSensorChanged("window_detection_enabled", e.detail)}
+    >
+      <rs-info-icon slot="end" .text=${localize("sensors.window_detection_info", l)}></rs-info-icon>
+    </rs-list-row>`;
+  }
+
+  private get _canDetectWindow(): boolean {
+    return !!this.temperatureSensor && !this.temperatureSensor.startsWith("climate.");
+  }
+
+  private _renderWindowDelays(l: string) {
     if (this.windowSensors.size === 0) return nothing;
     return html`
       <div class="pair">

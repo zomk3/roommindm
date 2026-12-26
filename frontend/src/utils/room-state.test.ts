@@ -355,6 +355,22 @@ describe("roomHints battery (#229)", () => {
   });
 });
 
+describe("roomHints open window", () => {
+  const windowHint = (live: Parameters<typeof room>[0]) =>
+    roomHints(room(live), "controlled", ctx).find((h) => h.id === "window_open");
+
+  test("an assumed window names the latest end of the pause", () => {
+    const hint = windowHint({ window_open: true, window_detected_until: 1_700_000_000 })!;
+    expect(hint.key).toBe("card.hint.window_detected");
+    expect(hintText(hint, "de")).toMatch(/^Fenster offen\? Pausiert bis höchstens .*\d{1,2}:\d{2}/);
+  });
+
+  test("a window sensor needs no guess", () => {
+    const hint = windowHint({ window_open: true, window_detected_until: null })!;
+    expect(hint.key).toBe("hero.window_open");
+  });
+});
+
 describe("roomHints heating without effect", () => {
   test("warns while a fault is known", () => {
     const hint = roomHints(room({ heating_fault_since: 1 }), "controlled", ctx).find(

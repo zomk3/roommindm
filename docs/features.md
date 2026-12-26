@@ -116,6 +116,14 @@ Pauses climate control when windows or doors are open, with configurable open/cl
 
 After a restart, RoomMind waits until the window sensors report a state (at most 5 minutes; a sensor that is still unavailable then counts as closed). A sensor that no longer exists at all (deleted or renamed) counts as closed right away once Home Assistant has finished starting, with a warning in the log. A sensor that drops out briefly keeps its last state.
 
+#### Without a window sensor
+
+Per room, optional: **Detect open windows without a sensor** in the room's sensor settings. When the temperature falls by at least 0.8 °C within ten minutes and it is at least 5 °C colder outside, RoomMind assumes an open window and pauses the room. The fall counts from the room's usual level of the last hour, so the warm spell after a shower does not count. With a humidity sensor in the room the water in the air must fall too (by 7 % in g/m³), because outdoor air in winter is dry; this also tells an open window from a dehumidifier that stops. Without a humidity sensor only a fall of 1.5 °C counts.
+
+The pause ends once the room is 0.3 °C warmer than its coldest reading, after 30 minutes at the latest. If the window is still open then, RoomMind heats again; it only pauses for another sudden fall. The room page shows "Window open? Paused until ..." meanwhile, and `window_open` of the room climate entity is on.
+
+It needs a room temperature sensor (not the thermostat's own reading) and an outdoor temperature. It does not work while an air conditioner of the room runs and for an hour after, because the air then cools down just as fast by itself; the same goes for the first hour after the room's exhaust fan starts, which draws in outdoor air. Without a humidity sensor, leave it off in rooms with a warm air heater that is not set up as an air conditioner, or with an air conditioner that RoomMind does not know: their switching looks like an open window. Short or gentle airing goes unnoticed. A window sensor is more reliable; both can be used together.
+
 ### Covers and blinds
 
 Smart cover deployment based on predicted solar overheating. Includes night close, manual override detection, cover schedules, and an optional per-room hold that keeps covers up while a window is open (checked every 30 s, a cover already moving is not stopped).

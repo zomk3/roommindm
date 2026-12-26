@@ -54,6 +54,7 @@ def _make_coordinator(
     window_paused=None,
     window_open_since=None,
     window_closed_since=None,
+    window_detected_until=None,
     cover_states=None,
     heat_source_states=None,
     compressor_groups=None,
@@ -81,6 +82,8 @@ def _make_coordinator(
     coordinator.window_manager._paused = window_paused or {}
     coordinator.window_manager._open_since = window_open_since or {}
     coordinator.window_manager._closed_since = window_closed_since or {}
+
+    coordinator.window_detector.until = (window_detected_until or {}).get
 
     coordinator.cover_manager = CoverManager()
     coordinator.cover_manager._states = cover_states or {}
@@ -506,6 +509,19 @@ async def test_diagnostics_heat_source_routing(hass, mock_config_entry):
 
     result = await async_get_config_entry_diagnostics(hass, mock_config_entry)
     assert result["rooms"]["room_a"]["heat_source_routing"] == "ac_only"
+
+
+@pytest.mark.asyncio
+async def test_diagnostics_detected_window(hass, mock_config_entry):
+    """The end of the pause for an assumed open window is exported while it runs."""
+    store = MagicMock()
+    store.get_settings.return_value = {}
+    store.get_rooms.return_value = {"room_a": {}, "room_b": {}}
+    hass.data = {"roommind": {"store": store}}
+    mock_config_entry.runtime_data = _make_coordinator(window_detected_until={"room_a": 100.4})
+    rooms = (await async_get_config_entry_diagnostics(hass, mock_config_entry))["rooms"]
+    assert rooms["room_a"]["window"]["detected_until"] == 100
+    assert "detected_until" not in rooms["room_b"]["window"]
 
 
 @pytest.mark.asyncio

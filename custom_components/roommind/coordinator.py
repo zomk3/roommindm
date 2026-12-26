@@ -125,6 +125,7 @@ from .managers.shared_device_controller import RoomShare, SharedDeviceController
 from .managers.solar_sensor_manager import RoomSolar, SolarSensorManager
 from .managers.valve_manager import ValveManager
 from .managers.weather_manager import WeatherManager
+from .managers.window_detector import WindowDetector
 from .managers.window_manager import WindowManager
 from .store import get_store
 from .utils.area_utils import rooms_with_area
@@ -186,6 +187,8 @@ class RoomMindCoordinator(
         self._outdoor_unavailable_cycles: int = 0
         self._outdoor_warning_sent: bool = False
         self.window_manager = WindowManager()
+        self.window_detector = WindowDetector()
+        self._ac_last_run: dict[str, float] = {}
         self.previous_modes: dict[str, str] = {}
         self.model_manager: RoomModelManager = RoomModelManager()
         self._model_loaded = False
@@ -1308,6 +1311,11 @@ class RoomMindCoordinator(
                 room.get("window_open_delay", 0),
                 room.get("window_close_delay", 0),
             )
+        window_detected = self._detect_open_window(
+            area_id, room, current_temp_raw, current_humidity, sensor_open=raw_open or window_open
+        )
+        if window_detected:
+            raw_open = window_open = True
         if window_open or window_pending:
             mode = MODE_IDLE
             power_fraction = 0.0
@@ -2113,7 +2121,8 @@ class RoomMindCoordinator(
             current_temp_raw=current_temp_raw,
             mode=mode,
             power_fraction=power_fraction,
-            window_open=window_open,
+            # An assumed window is only tracked: how fast a room cools through one is learned from real sensors
+            window_open=window_open and not window_detected,
             raw_open=raw_open,
             q_residual=q_residual,
             shading_factor=shading_factor,
@@ -2229,6 +2238,7 @@ class RoomMindCoordinator(
             else None
         )
         room_state["outdoor_pause"] = pause
+        room_state["window_detected_until"] = self.window_detector.until(area_id)
         room_state["heating_fault_since"] = self._heating_faults.since(area_id)
         if pause is None:
             self._outdoor_pause_shown.pop(area_id, None)

@@ -4319,7 +4319,7 @@ async def test_list_rooms_forwards_battery_problems(ws_hass, store, connection):
     await _save_room(ws_hass, connection, {"id": 3, "type": "roommind/rooms/save", "area_id": "bad"})
     issue = {"entity_id": "climate.office_trv", "name": "TRV", "state": "low", "level": 12}
     mock_coordinator = MagicMock()
-    mock_coordinator.rooms = {"office": {"battery": [issue], "heating_fault_since": 5.0}}
+    mock_coordinator.rooms = {"office": {"battery": [issue], "heating_fault_since": 5.0, "window_detected_until": 7.0}}
     mock_coordinator.async_request_refresh = AsyncMock()
     wire_coordinator(ws_hass, mock_coordinator)
 
@@ -4330,6 +4330,18 @@ async def test_list_rooms_forwards_battery_problems(ws_hass, store, connection):
     assert rooms["bad"]["live"]["battery"] == []
     assert rooms["office"]["live"]["heating_fault_since"] == 5.0
     assert rooms["bad"]["live"]["heating_fault_since"] is None
+    assert rooms["office"]["live"]["window_detected_until"] == 7.0
+    assert rooms["bad"]["live"]["window_detected_until"] is None
+
+
+@pytest.mark.asyncio
+async def test_window_detection_is_saved_and_listed(ws_hass, store, connection):
+    await store.async_load()
+    msg = {"id": 2, "type": "roommind/rooms/save", "area_id": "office", "window_detection_enabled": True}
+    await _save_room(ws_hass, connection, msg)
+    await _list_rooms(ws_hass, connection, {"id": 3, "type": "roommind/rooms/list"})
+    rooms = connection.send_result.call_args[0][1]["rooms"]
+    assert rooms["office"]["window_detection_enabled"] is True
 
 
 @pytest.mark.asyncio

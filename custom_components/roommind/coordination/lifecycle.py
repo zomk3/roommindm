@@ -45,6 +45,7 @@ from ..managers.residual_heat_tracker import (
 )
 from ..managers.room_fan_manager import RoomFanTracker
 from ..managers.solar_sensor_manager import RoomSolar
+from ..managers.window_detector import WindowDetector
 from ..managers.window_manager import WindowManager
 from ..store import get_store
 from ..utils.area_utils import REST_SWITCHED_OFF, rooms_with_area
@@ -157,6 +158,7 @@ class RoomLifecycleMixin:
     rooms: dict
     sensor_entity_areas: set[str]
     switch_entity_areas: set[str]
+    window_detector: WindowDetector
     window_manager: WindowManager
 
     async def async_room_added(self, *rooms: dict) -> None:
@@ -415,6 +417,7 @@ class RoomLifecycleMixin:
 
         # Clean up in-memory state
         self.window_manager.remove_room(area_id)
+        self.window_detector.remove_room(area_id)
         self.previous_modes.pop(area_id, None)
         self._delivered_modes.pop(area_id, None)
         self._override_seeded_at.pop(area_id, None)

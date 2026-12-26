@@ -20,6 +20,8 @@ from ..control.mpc_controller import (
     get_can_heat_cool,
 )
 from ..managers.mold_manager import MoldManager
+from ..managers.window_detector import WindowDetector
+from ..utils.device_utils import get_ac_eids
 from ..utils.schedule_utils import (
     resolve_schedule_index,
 )
@@ -29,10 +31,16 @@ from .shared import _get_area_name, _heating_max
 
 _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 
+# After an AC stops, the air mixes with the colder (or warmer) walls: no sign of an open window
+AC_SETTLE_S = 3600
+# An exhaust fan that starts draws in cold air like a window; an hour later the room has its new level
+FAN_SETTLE_S = 3600
+
 
 class RoomSensorsMixin:
     """Room and outdoor readings: temperature and humidity sensors, windows, outdoor fallback, mold risk. Part of RoomMindCoordinator."""
 
+    _ac_last_run: dict[str, float]
     _had_valid_temp: set[str]
     _mold_manager: MoldManager
     _outdoor_unavailable_cycles: int
@@ -42,6 +50,7 @@ class RoomSensorsMixin:
     last_valid_temps: dict[str, tuple[float, float]]
     outdoor_temp: float | None
     outdoor_temp_effective: float | None
+    window_detector: WindowDetector
 
     def _read_room_sensors(
         self,
@@ -221,6 +230,50 @@ class RoomSensorsMixin:
 
         registry = er.async_get(self.hass)
         return frozenset(entity_id for entity_id in stateless if registry.async_get(entity_id) is None)
+
+    def _detect_open_window(
+        self, area_id: str, room: dict, temp: float | None, humidity: float | None, sensor_open: bool
+    ) -> bool:
+        """Whether an open window is assumed from the room's temperature (opt-in per room).
+
+        Needs a room sensor: a thermostat's own reading falls whenever its radiator cools down.
+        """
+        sensor_id = room.get("temperature_sensor") or ""
+        if not room.get("window_detection_enabled", False) or not sensor_id or sensor_id.startswith("climate."):
+            self.window_detector.remove_room(area_id)
+            return False
+        if sensor_open:
+            # The window sensor knows better; the fall it explains must not start a second pause
+            self.window_detector.remove_room(area_id)
+            return False
+        now = time.time()
+        return self.window_detector.observe(
+            area_id,
+            now,
+            temp,
+            self.outdoor_temp_effective,
+            humidity,
+            disturbed=self._ac_ran_recently(room, now) or self._fan_started_recently(room, now),
+        )
+
+    def _ac_ran_recently(self, room: dict, now: float) -> bool:
+        """Whether an AC of the room runs or stopped less than ``AC_SETTLE_S`` ago."""
+        recent = False
+        for eid in get_ac_eids(room.get("devices", [])):
+            state = self.hass.states.get(eid)
+            if (
+                state is not None
+                and state.state not in ("off", "fan_only", "unavailable", "unknown")
+                and state.attributes.get("hvac_action") not in ("idle", "off", "fan")
+            ):
+                self._ac_last_run[eid] = now
+            recent = recent or now - self._ac_last_run.get(eid, 0.0) < AC_SETTLE_S
+        return recent
+
+    def _fan_started_recently(self, room: dict, now: float) -> bool:
+        """Whether the room's exhaust fan runs since less than ``FAN_SETTLE_S``."""
+        state = self.hass.states.get(room.get("ventilation_entity") or "")
+        return state is not None and state.state == "on" and now - state.last_changed.timestamp() < FAN_SETTLE_S
 
     def _get_active_schedule_index(self, room: dict) -> int:
         """Return the index of the active schedule in room['schedules'].

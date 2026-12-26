@@ -454,6 +454,7 @@ class RoomMindStore:
             "window_sensors": config.get("window_sensors", []),
             "window_open_delay": config.get("window_open_delay", 0),
             "window_close_delay": config.get("window_close_delay", 0),
+            "window_detection_enabled": config.get("window_detection_enabled", False),
             "comfort_temp": comfort_heat,
             "eco_temp": eco_heat,
             "comfort_heat": comfort_heat,
