@@ -168,7 +168,6 @@ _ROOM_SAVE_FIELDS = (
     "window_sensors",
     "window_open_delay",
     "window_close_delay",
-    "window_detection_enabled",
     "comfort_temp",
     "eco_temp",
     "comfort_heat",
@@ -354,8 +353,6 @@ async def websocket_list_rooms(
             "heating_power": live.get("heating_power", 0),
             "device_setpoint": live.get("device_setpoint"),
             "window_open": live.get("window_open", False),
-            # Open window assumed from a fall of the temperature: latest end of the pause (Unix time)
-            "window_detected_until": live.get("window_detected_until"),
             **build_override_live(
                 room_config,
                 suppressed=is_override_suppressed(room_config, settings, live.get("presence_away", False)),
@@ -583,7 +580,6 @@ _DEVICE_SCHEMA = vol.Schema(
         vol.Optional("window_sensors"): [str],
         vol.Optional("window_open_delay"): vol.Coerce(int),
         vol.Optional("window_close_delay"): vol.Coerce(int),
-        vol.Optional("window_detection_enabled"): bool,
         vol.Optional("comfort_temp"): _TARGET_TEMP,
         vol.Optional("eco_temp"): _TARGET_TEMP,
         vol.Optional("comfort_heat"): _TARGET_TEMP,

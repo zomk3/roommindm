@@ -310,12 +310,7 @@ export function roomHints(
       id: "window_open",
       icon: "mdi:window-open-variant",
       severity: "info",
-      ...(live.window_detected_until != null
-        ? {
-            key: "card.hint.window_detected",
-            params: { time: formatClock(live.window_detected_until, clock, ctx.now) },
-          }
-        : { key: "hero.window_open" }),
+      key: "hero.window_open",
     });
   }
   if (!isRoomControlled(config, ctx.climateControlActive)) {

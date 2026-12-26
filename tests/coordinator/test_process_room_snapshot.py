@@ -65,7 +65,6 @@ NORMAL_ROOM_KEYS = {
     "setback",
     "outdoor_pause",
     "heating_fault_since",
-    "window_detected_until",
     "presence_away",
     "occupancy_vacant",
     "force_off",

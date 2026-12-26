@@ -146,9 +146,6 @@ def _build_entity_states(hass: HomeAssistant, config: dict) -> dict[str, dict[st
 def _build_window_state(coordinator: Any, area_id: str) -> dict[str, Any]:
     """Build window manager state for a room."""
     state: dict[str, Any] = coordinator.window_manager.diagnostics(area_id)
-    until = coordinator.window_detector.until(area_id)
-    if until is not None:
-        state["detected_until"] = round(until)
     return state
 
 
