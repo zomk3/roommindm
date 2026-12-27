@@ -691,10 +691,12 @@ export class RsRoomHero extends LitElement {
                     ? localize("hero.battery_info", l)
                     : h.id === "heating_fault"
                       ? localize("hero.heating_fault_info", l)
-                      : h.id === "learning_paused" &&
-                          live.learning_paused_reason === "outdoor_unavailable"
-                        ? localize("hero.mpc_learning_paused.outdoor_unavailable", l)
-                        : undefined,
+                      : h.id === "unresponsive"
+                        ? localize("hero.unresponsive_info", l)
+                        : h.id === "learning_paused" &&
+                            live.learning_paused_reason === "outdoor_unavailable"
+                          ? localize("hero.mpc_learning_paused.outdoor_unavailable", l)
+                          : undefined,
       }));
     // Compressor protection without a known end has no card hint; the hero names it anyway.
     if (

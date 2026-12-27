@@ -213,7 +213,8 @@ export type RoomHintId =
   | "mpc_learning"
   | "room_fan"
   | "battery"
-  | "heating_fault";
+  | "heating_fault"
+  | "unresponsive";
 
 export interface RoomHint {
   id: RoomHintId;
@@ -256,9 +257,9 @@ export function formatClock(unixS: number, locale: TimeLocale, now = Date.now())
 
 /**
  * Everything worth a hint for a room, most important first: mold risk, air quality, humidity,
- * device battery, heating without effect, window open, not controlled, override (with end), outdoor limit, shared device
+ * device battery, device not responding, heating without effect, window open, not controlled, override (with end), outdoor limit, shared device
  * working for another room, compressor protection, away / room empty, mold prevention, price shift, setback, pre-heat, learning, room fan on.
- * Rooms without control only get the measured ones (mold risk, air quality, humidity, battery, heating without effect).
+ * Rooms without control only get the measured ones (mold risk, air quality, humidity, battery, device not responding, heating without effect).
  */
 export function roomHints(
   config: RoomConfig | null,
@@ -295,6 +296,23 @@ export function roomHints(
   );
   const battery = batteryHint(live, ctx.language);
   if (battery) hints.push(battery);
+  const [silent, ...others] = live.unresponsive_devices ?? [];
+  if (silent) {
+    hints.push({
+      id: "unresponsive",
+      icon: "mdi:access-point-off",
+      severity: "warn",
+      key: "card.hint.unresponsive",
+      params: {
+        device: others.length
+          ? localize("card.hint.battery_more", ctx.language, {
+              device: silent.name,
+              count: others.length,
+            })
+          : silent.name,
+      },
+    });
+  }
   if (live.heating_fault_since != null) {
     hints.push({
       id: "heating_fault",

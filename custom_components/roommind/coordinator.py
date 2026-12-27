@@ -98,6 +98,7 @@ from .managers.cooling_interlock import CoolingInterlock
 from .managers.cover_orchestrator import CoverOrchestrator
 from .managers.damper_manager import DamperController
 from .managers.dehumidifier_manager import DehumidifierManager
+from .managers.device_response_manager import DeviceResponseManager
 from .managers.device_setpoint_tracker import DeviceSetpointTracker
 from .managers.ekf_training_manager import EkfTrainingManager
 from .managers.head_offset_tracker import HeadOffsetTracker, shared_offset_key
@@ -203,6 +204,7 @@ class RoomMindCoordinator(
         self._mold_manager = MoldManager(hass)
         self._batteries = BatteryManager(hass)
         self._heating_faults = HeatingFaultManager()
+        self._device_response = DeviceResponseManager()
         self._price_manager = PriceManager(hass)
         self._dehumidifier_manager = DehumidifierManager(hass)
         # Residual heat tracking (heating → idle transition)
@@ -1325,6 +1327,8 @@ class RoomMindCoordinator(
         )
 
         climate_active = settings.get("climate_control_active", True) and room.get("climate_control_enabled", True)
+        # Before this cycle's commands: the last ones had a cycle to show
+        unresponsive = self._check_device_response(own_room, climate_active)
         # Startup guard: Full Control room without any temperature reading yet —
         # leave devices in their current state instead of idling them.
         waiting_for_temp = has_external_sensor and self._waiting_for_first_reading(area_id)
@@ -2230,6 +2234,7 @@ class RoomMindCoordinator(
         )
         room_state["outdoor_pause"] = pause
         room_state["heating_fault_since"] = self._heating_faults.since(area_id)
+        room_state["unresponsive_devices"] = unresponsive
         if pause is None:
             self._outdoor_pause_shown.pop(area_id, None)
         else:
@@ -2259,6 +2264,23 @@ class RoomMindCoordinator(
         if waiting_for_data:
             room_state["waiting_for_data"] = True
         yield room_state
+
+    def _check_device_response(self, room: dict, climate_active: bool) -> list[dict[str, str]]:
+        """The room's devices that do not take commands, with their names."""
+        eids = get_all_entity_ids(room.get("devices", []))
+        now = time.monotonic()
+        for eid in eids:
+            # Without control the device is the user's, and valve protection moves it on its own
+            if not climate_active or self.valve_manager.is_entity_cycling(eid):
+                self._device_response.forget(eid)
+            else:
+                self._device_response.check(self.hass, eid, now)
+        result = []
+        for eid in self._device_response.unresponsive(eids):
+            state = self.hass.states.get(eid)
+            name = state.attributes.get("friendly_name") if state else None
+            result.append({"entity_id": eid, "name": name if isinstance(name, str) else eid})
+        return result
 
     def room_solar(self, area_id: str) -> RoomSolar | None:
         """The room's sun sensor input of the last cycle (analytics forecast), None on the weather model."""
