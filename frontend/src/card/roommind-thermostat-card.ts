@@ -1031,6 +1031,12 @@ export class RoomMindThermostatCard extends LitElement {
         color: var(--tone);
       }
 
+      /* the grey of an idle or switched off dial is too faint for text */
+      .tone-idle .state,
+      .tone-off .state {
+        color: var(--secondary-text-color);
+      }
+
       .big {
         display: flex;
         align-items: stretch;
