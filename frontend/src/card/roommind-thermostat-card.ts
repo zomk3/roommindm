@@ -5,7 +5,7 @@
 import { LitElement, html, css, svg, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import type { ClimateMode, HomeAssistant, RoomConfig } from "../types";
-import { localize, uiLanguage, type TranslationKey } from "../utils/localize";
+import { localize, type TranslationKey } from "../utils/localize";
 import { errorText, useBackendErrors } from "../utils/errors";
 import { deviceAbilities, modeFits } from "../utils/device-utils";
 import {
@@ -63,21 +63,25 @@ import {
   dialPoint,
   valueToAngle,
 } from "../utils/dial";
+import { RoomMindThermostatCardEditor } from "./thermostat-editor";
 import { refreshRooms, setFeedHass, subscribeRooms, type RoomsFeed } from "./rooms-feed";
 
 export interface ThermostatCardConfig {
   type: string;
   area?: string;
   name?: string;
-  hide_humidity?: boolean;
-  hide_presets?: boolean;
-  hide_modes?: boolean;
-  hide_hints?: boolean;
-  hide_duration?: boolean;
-  hide_info?: boolean;
-  hide_history?: boolean;
-  hide_temperatures?: boolean;
-  hide_covers?: boolean;
+  /** Dial, readings and +/- only; the show_ switches below have no effect. */
+  compact?: boolean;
+  /** Every section is opt-in; without any the card is the dial with +/-. */
+  show_humidity?: boolean;
+  show_presets?: boolean;
+  show_modes?: boolean;
+  show_hints?: boolean;
+  show_duration?: boolean;
+  show_info?: boolean;
+  show_history?: boolean;
+  show_temperatures?: boolean;
+  show_covers?: boolean;
   /** Vacation and global climate control: off by default, they act on every room. */
   show_global?: boolean;
 }
@@ -116,27 +120,8 @@ export class RoomMindThermostatCard extends LitElement {
   private _timer?: ReturnType<typeof setTimeout>;
   private _edit = 0;
 
-  public static getConfigForm() {
-    return {
-      schema: [
-        { name: "area", required: true, selector: { area: {} } },
-        { name: "name", selector: { text: {} } },
-        { name: "hide_humidity", selector: { boolean: {} } },
-        { name: "hide_presets", selector: { boolean: {} } },
-        ...[
-          "hide_modes",
-          "hide_hints",
-          "hide_duration",
-          "hide_info",
-          "hide_history",
-          "hide_temperatures",
-          "hide_covers",
-          "show_global",
-        ].map((name) => ({ name, selector: { boolean: {} } })),
-      ],
-      computeLabel: (schema: { name: string }) =>
-        localize(`roomcard.editor.${schema.name}` as TranslationKey, uiLanguage()),
-    };
+  public static getConfigElement(): HTMLElement {
+    return document.createElement(EDITOR_TAG);
   }
 
   public static getStubConfig(hass?: HomeAssistant): ThermostatCardConfig {
@@ -146,6 +131,9 @@ export class RoomMindThermostatCard extends LitElement {
     return {
       type: "custom:roommind-thermostat-card",
       area: own?.area_id ?? Object.keys(hass?.areas ?? {})[0] ?? "",
+      show_humidity: true,
+      show_presets: true,
+      show_modes: true,
     };
   }
 
@@ -162,7 +150,7 @@ export class RoomMindThermostatCard extends LitElement {
   }
 
   public getCardSize(): number {
-    return 12;
+    return this._config?.compact ? 6 : 12;
   }
 
   public getGridOptions() {
@@ -306,7 +294,7 @@ export class RoomMindThermostatCard extends LitElement {
                   </div>`
             }
             ${
-              live.current_humidity != null && !this._config.hide_humidity
+              live.current_humidity != null && (this._config.show_humidity || this._config.compact)
                 ? html`<div class="reading humidity">
                     <ha-icon icon="mdi:water-percent" aria-hidden="true"></ha-icon>
                     ${formatPercent(live.current_humidity, { language: l })}
@@ -316,40 +304,46 @@ export class RoomMindThermostatCard extends LitElement {
           </div>
         </div>
         ${on && !monitorOnly ? this._renderButtons(room, band) : nothing}
-        ${
-          on && !monitorOnly && !this._config.hide_duration
-            ? renderDurations(this._duration, l, (d) => (this._duration = d))
-            : nothing
-        }
-        ${monitorOnly ? nothing : this._renderReason(room)}
-        ${monitorOnly || this._config.hide_presets || !on ? nothing : this._renderPresets(room)}
-        ${monitorOnly || this._config.hide_modes ? nothing : this._renderModes(room)}
-        ${this._config.hide_hints ? nothing : renderHints(this._hints(room, kind), l)}
-        ${this._config.hide_info ? nothing : renderInfo(this.hass, room, this._feed)}
-        ${this._config.hide_history ? nothing : renderHistory(this.hass, room)}
-        ${
-          monitorOnly || this._config.hide_temperatures
-            ? nothing
-            : renderTemps(this.hass, room, this._targets(room), (k, v) =>
-                this._editTemps(room, k, v),
-              )
-        }
-        ${
-          this._config.hide_covers
-            ? nothing
-            : renderCovers(
-                this.hass,
-                room,
-                (action) => void this._call(action, "roomcard.error_save"),
-              )
-        }
-        ${
-          this._config.show_global
-            ? renderGlobal(this.hass, (action) => void this._call(action, "roomcard.error_save"))
-            : nothing
-        }
+        ${this._config.compact ? nothing : this._renderSections(room, kind, on, monitorOnly)}
         <div class="error" role="status" aria-live="polite">${this._error}</div>
       </ha-card>
+    `;
+  }
+
+  /** Everything below the dial's buttons; the compact card has none of it. */
+  private _renderSections(room: RoomConfig, kind: RoomKind, on: boolean, monitorOnly: boolean) {
+    const l = this._lang;
+    return html`
+      ${
+        on && !monitorOnly && this._config!.show_duration
+          ? renderDurations(this._duration, l, (d) => (this._duration = d))
+          : nothing
+      }
+      ${monitorOnly ? nothing : this._renderReason(room)}
+      ${monitorOnly || !this._config!.show_presets || !on ? nothing : this._renderPresets(room)}
+      ${monitorOnly || !this._config!.show_modes ? nothing : this._renderModes(room)}
+      ${!this._config!.show_hints ? nothing : renderHints(this._hints(room, kind), l)}
+      ${!this._config!.show_info ? nothing : renderInfo(this.hass, room, this._feed!)}
+      ${!this._config!.show_history ? nothing : renderHistory(this.hass, room)}
+      ${
+        monitorOnly || !this._config!.show_temperatures
+          ? nothing
+          : renderTemps(this.hass, room, this._targets(room), (k, v) => this._editTemps(room, k, v))
+      }
+      ${
+        !this._config!.show_covers
+          ? nothing
+          : renderCovers(
+              this.hass,
+              room,
+              (action) => void this._call(action, "roomcard.error_save"),
+            )
+      }
+      ${
+        this._config!.show_global
+          ? renderGlobal(this.hass, (action) => void this._call(action, "roomcard.error_save"))
+          : nothing
+      }
     `;
   }
 
@@ -553,14 +547,31 @@ export class RoomMindThermostatCard extends LitElement {
   }
 
   private _renderPresets(room: RoomConfig) {
-    const selected = this._draft ? null : quickValueOf(room.live);
+    // A pending target is a custom hold in the making
+    const custom = !!this._draft || room.live?.override_type === "custom";
+    const selected = custom ? null : quickValueOf(room.live);
     return html`<div class="tiles presets">
       ${quickOptions(room, this._lang).map((o) =>
         this._tile(o.value, o.icon, o.label, selected === o.value, () =>
           this._quick(room, o.value),
         ),
       )}
+      ${this._tile(
+        "custom",
+        "mdi:thermometer",
+        localize("override.custom", this._lang),
+        custom,
+        () => this._holdCurrent(room),
+      )}
     </div>`;
+  }
+
+  /** Keeps what the dial shows, for the chosen duration. */
+  private _holdCurrent(room: RoomConfig): void {
+    this._drop();
+    this._draft = this._band(room);
+    this._edit += 1;
+    void this._save();
   }
 
   private _renderModes(room: RoomConfig) {
@@ -1115,7 +1126,8 @@ export class RoomMindThermostatCard extends LitElement {
         --accent: var(--rs-heat);
       }
 
-      .tile.cool_only {
+      .tile.cool_only,
+      .tile.custom {
         --accent: var(--rs-cool);
       }
 
@@ -1145,9 +1157,13 @@ export class RoomMindThermostatCard extends LitElement {
 }
 
 const TAG = "roommind-thermostat-card";
+const EDITOR_TAG = "roommind-thermostat-card-editor";
 
 // Same wait as the room card: HA swaps the element registry while it starts.
 void customElements.whenDefined("home-assistant").then(() => {
+  if (!window.customElements.get(EDITOR_TAG)) {
+    window.customElements.define(EDITOR_TAG, RoomMindThermostatCardEditor);
+  }
   if (!window.customElements.get(TAG)) {
     window.customElements.define(TAG, RoomMindThermostatCard);
   }

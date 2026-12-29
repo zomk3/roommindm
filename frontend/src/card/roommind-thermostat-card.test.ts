@@ -20,6 +20,18 @@ const room = {
   },
 };
 
+const allSections = {
+  show_humidity: true,
+  show_presets: true,
+  show_modes: true,
+  show_hints: true,
+  show_duration: true,
+  show_info: true,
+  show_history: true,
+  show_temperatures: true,
+  show_covers: true,
+};
+
 async function mount(
   states: Record<string, unknown> = {},
   live: Record<string, unknown> = {},
@@ -41,7 +53,12 @@ async function mount(
   await customElements.whenDefined("roommind-thermostat-card");
   const { refreshRooms } = await import("./rooms-feed");
   const card = document.createElement("roommind-thermostat-card") as RoomMindThermostatCard;
-  card.setConfig({ type: "custom:roommind-thermostat-card", area: "office", ...config });
+  card.setConfig({
+    type: "custom:roommind-thermostat-card",
+    area: "office",
+    ...allSections,
+    ...config,
+  });
   card.hass = {
     language: "en",
     states,
@@ -85,6 +102,25 @@ describe("roommind-thermostat-card", () => {
     });
   });
 
+  it("shows only the dial until a section is switched on", async () => {
+    const off = Object.fromEntries(Object.keys(allSections).map((k) => [k, false]));
+    const { root } = await mount({}, {}, off);
+    for (const selector of [".duration", ".tiles", ".hints", ".readings", "details", ".covers"]) {
+      expect(root.querySelector(selector), selector).toBeNull();
+    }
+    expect(root.querySelector(".round.plus")).toBeTruthy();
+  });
+
+  it("compact shows the dial, readings and +/- whatever else is switched on", async () => {
+    const { card, root } = await mount({}, {}, { compact: true, show_humidity: false });
+    for (const selector of [".duration", ".reason", ".tiles", ".hints", "details", ".covers"]) {
+      expect(root.querySelector(selector), selector).toBeNull();
+    }
+    expect(root.querySelector(".reading.humidity")).toBeTruthy();
+    expect(root.querySelector(".round.plus")).toBeTruthy();
+    expect(card.getCardSize()).toBe(6);
+  });
+
   it("lists every room hint and the reason for the target", async () => {
     const { root } = await mount({}, { battery: [{ name: "TRV", state: "low", level: 8 }] });
     const hints = root.querySelector(".hints")!.textContent!;
@@ -102,6 +138,20 @@ describe("roommind-thermostat-card", () => {
       expect(callWS).toHaveBeenCalledWith(
         expect.objectContaining({ override_type: "boost", duration: 2 }),
       ),
+    );
+  });
+
+  it("holds the current target as custom from the quick choice row", async () => {
+    const { root, callWS } = await mount();
+    root.querySelector<HTMLButtonElement>(".presets .tile.custom")!.click();
+    await vi.waitFor(() =>
+      expect(callWS).toHaveBeenCalledWith({
+        type: "roommind/override/set",
+        area_id: "office",
+        override_type: "custom",
+        end: "next_change",
+        heat: 21,
+      }),
     );
   });
 
