@@ -4,12 +4,14 @@
 
 **Room-by-room climate control for Home Assistant that learns how your home heats and cools.**
 
-[![Home Assistant Marketplace](https://img.shields.io/badge/Marketplace-Default-orange.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=snazzybean&repository=roommind&category=integration)
+A fork of [snazzybean/roommind](https://github.com/snazzybean/roommind) with additions such as the thermostat card.
+
+[![Home Assistant Marketplace](https://img.shields.io/badge/Marketplace-Custom%20repository-orange.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zomk3&repository=roommindm&category=integration)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.5%2B-blue.svg)](https://www.home-assistant.io/)
-[![GitHub Release](https://img.shields.io/github/v/release/snazzybean/roommind)](https://github.com/snazzybean/roommind/releases/latest)
-[![Tests](https://github.com/snazzybean/roommind/actions/workflows/ci.yml/badge.svg)](https://github.com/snazzybean/roommind/actions/workflows/ci.yml)
-![Coverage](https://raw.githubusercontent.com/snazzybean/roommind/python-coverage-comment-action-data/badge.svg)
-[![License](https://img.shields.io/github/license/snazzybean/roommind)](https://github.com/snazzybean/roommind/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/zomk3/roommindm)](https://github.com/zomk3/roommindm/releases/latest)
+[![Tests](https://github.com/zomk3/roommindm/actions/workflows/ci.yml/badge.svg)](https://github.com/zomk3/roommindm/actions/workflows/ci.yml)
+![Coverage](https://raw.githubusercontent.com/zomk3/roommindm/python-coverage-comment-action-data/badge.svg)
+[![License](https://img.shields.io/github/license/zomk3/roommindm)](https://github.com/zomk3/roommindm/blob/main/LICENSE)
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20RoomMind-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/Y8Y31VP2VK)
 
 <img src="docs/images/roommind-2.0-preview.gif" alt="RoomMind panel: room overview, room page, schedule editor and analytics" width="900">
@@ -20,7 +22,7 @@ RoomMind turns the thermostats, radiator valves and air conditioners you already
 
 - 🎯 **Warm on time.** Heats ahead of the next schedule block and stops early enough for the radiators' residual heat.
 - 🔌 **Works with your devices.** Any `climate` entity: radiator valves, ACs, heat pumps, underfloor heating, also mixed in one room.
-- 🧭 **Set up in minutes.** Rooms, schedules and settings in one panel, plus a card for any dashboard.
+- 🧭 **Set up in minutes.** Rooms, schedules and settings in one panel, plus two cards for any dashboard.
 - 📊 **Shows its work.** How well each room held its target, how long it heated and what the model has learned.
 
 ## Screenshots
@@ -63,11 +65,11 @@ RoomMind turns the thermostats, radiator valves and air conditioners you already
   </tr>
   <tr>
     <td>🏠 <b>Around the room</b></td>
-    <td>Pause while a window is open · cover shading, night close and cover schedules · mold risk with notifications and prevention · dehumidifier control with airing hints · CO₂/VOC with ventilation control · electricity price shifts the target · valve protection</td>
+    <td>Pause while a window is open · cover shading, night close and cover schedules · mold risk with notifications and prevention · humidity limits with ventilation, dehumidifier, humidifier and AC dry · CO₂/VOC with ventilation control · electricity price shifts the target · valve protection · hints for low batteries, devices that do not respond and rooms that heat but stay cold</td>
   </tr>
   <tr>
     <td>📊 <b>Insight</b></td>
-    <td>Analytics page · <a href="#dashboard-card">dashboard card</a> · <a href="#room-climate-entity">room climate entity</a> for automations, thermostat cards and voice assistants · English, German, French, Italian and Spanish</td>
+    <td>Analytics page · <a href="#dashboard-card">room card and thermostat card</a> · <a href="#room-climate-entity">room climate entity</a> for automations, thermostat cards and voice assistants · English, German, French, Italian, Spanish and Polish</td>
   </tr>
 </table>
 
@@ -75,9 +77,9 @@ Every feature in detail: [docs/features.md](docs/features.md). Device types, set
 
 ## Installation
 
-[![Open your Home Assistant instance and open RoomMind in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=snazzybean&repository=roommind&category=integration)
+[![Open your Home Assistant instance and open RoomMind in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zomk3&repository=roommindm&category=integration)
 
-1. Open the **Marketplace** in Home Assistant (formerly HACS), search for **RoomMind** and install it
+1. Open the **Marketplace** in Home Assistant (formerly HACS), add `https://github.com/zomk3/roommindm` as a custom repository (type **Integration**) and install **RoomMind** from it. The button above does both. The entry the Marketplace lists by default is the original project, without the additions of this fork
 2. Restart Home Assistant
 3. Go to **Settings → Devices & Services → Add Integration → RoomMind**
 
@@ -109,7 +111,13 @@ RoomMind starts controlling right away.
 
 ## Dashboard Card
 
-Put a RoomMind room on any dashboard: Edit dashboard → Add card → **RoomMind room**. The card ships with the integration, no resource needs to be added. After installing or updating RoomMind, reload the browser tab (or restart the companion app) once so the card is found.
+RoomMind ships two cards for any dashboard: Edit dashboard → Add card → **RoomMind room** or **RoomMind thermostat**. They come with the integration, no resource needs to be added. After installing or updating RoomMind, reload the browser tab (or restart the companion app) once so the cards are found.
+
+Both cards work for every user. Devices, sensors, schedules and analytics are set up in the panel, which is for Home Assistant administrators only; administrators tap the room name on a card to open the room there.
+
+<img src="docs/images/thermostat-dashboard.png" alt="A climate dashboard with one RoomMind card per room, thermostat cards and a room card" width="900">
+
+### Room card
 
 It shows the room's temperature, target, humidity and what RoomMind is doing, plus:
 
@@ -135,12 +143,55 @@ hide_temperatures: false
 
 </details>
 
-**Thermostat card.** **RoomMind thermostat** (`custom:roommind-thermostat-card`) shows one room as a round dial: drag the handle or use +/− to change the target. Automatic mode has one handle for heating and one for cooling. Choose how long a change holds: until the next schedule change, 1, 2 or 4 hours, or permanently. Below are the quick choices (schedule, comfort, eco and custom, which holds the current target), climate modes and off, why the room has its target, all status hints, readings, the last 6 hours, the comfort and eco temperatures, the covers (position, automation, resume) and, with `show_global`, vacation mode and global climate control. Devices, sensors, schedules and analytics are configured in the panel; administrators tap the room name to get there. `compact: true` shows only the dial with target, temperature and humidity plus +/−. Otherwise every section below the dial is switched on in the card editor; a card added from the picker starts with humidity, quick choices and modes. Options: `area`, `name`, `compact`, `show_humidity`, `show_presets`, `show_modes`, `show_hints`, `show_duration`, `show_info`, `show_history`, `show_temperatures`, `show_covers`, `show_global`. The look follows the [Better Thermostat UI card](https://github.com/KartoffelToby/better-thermostat-ui-card).
+### Thermostat card
+
+One room as a round dial, in the style of the [Better Thermostat UI card](https://github.com/KartoffelToby/better-thermostat-ui-card). It shows the target, what RoomMind is doing, the room temperature and humidity, and warnings such as an open window.
+
+<p align="center">
+  <img src="docs/images/thermostat-card.png" alt="Thermostat card with target dial, room temperature, humidity, reason for the target and quick choices" width="360">
+</p>
+
+- **Target:** drag the handle or use − / +. Automatic mode has one handle for heating and one for cooling.
+- **Compact:** `compact: true` shows only the dial with − / +.
+
+Every other section is switched on in the card editor under **Content**. A card added from the picker starts with humidity, quick choices and modes.
+
+| Option | Shows |
+|---|---|
+| `show_humidity` | Room humidity inside the dial |
+| `show_presets` | Schedule, Comfort, Eco and Custom (holds the target the dial shows) |
+| `show_modes` | Auto, Heat only, Cool only and Off |
+| `show_duration` | How long a change holds: until the next schedule change, 1, 2 or 4 hours, or permanently |
+| `show_hints` | All status hints for the room |
+| `show_info` | Heating power, device setpoint, model confidence, CO₂, VOC, wall and outdoor temperature |
+| `show_history` | Room temperature and target of the last 6 hours |
+| `show_temperatures` | Change the comfort and eco temperatures |
+| `show_covers` | Cover position and automation, resume after a manual move |
+| `show_global` | Vacation mode and global climate control. These act on **all** rooms |
+
+Outside compact mode the card also says why the room has its target and until when. **Off** switches the room's devices off as long as the room climate entity keeps its ID `climate.roommind_{area_id}`; with a renamed entity it only stops RoomMind controlling the room.
+
+<details>
+<summary>YAML</summary>
 
 ```yaml
 type: custom:roommind-thermostat-card
-area: living_room
+area: living_room           # area ID of the room
+name: Living room           # optional
+compact: false
+show_humidity: true
+show_presets: true
+show_modes: true
+show_duration: false
+show_hints: false
+show_info: false
+show_history: false
+show_temperatures: false
+show_covers: false
+show_global: false
 ```
+
+</details>
 
 ## How It Works
 
@@ -332,10 +383,7 @@ No cloud services, no account: everything runs locally.
 
 ## Feedback & Contributing
 
-- 🐛 **Bug reports**: [Open an issue](https://github.com/snazzybean/roommind/issues/new?template=bug_report.yml)
-- 💡 **Feature requests & ideas**: [Post in Discussions](https://github.com/snazzybean/roommind/discussions/categories/feature-requests) so the community can vote and discuss
-- 🙋 **Questions & usage help**: [Ask in Q&A](https://github.com/snazzybean/roommind/discussions/categories/q-a)
-- 📣 **Announcements**: [Follow Announcements](https://github.com/snazzybean/roommind/discussions/categories/announcements)
+- 🐛 **Bug reports, ideas and questions**: [Open an issue](https://github.com/zomk3/roommindm/issues)
 
 If RoomMind keeps your home comfortable, you can support its development:
 
