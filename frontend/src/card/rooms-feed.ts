@@ -2,13 +2,19 @@
  * One `roommind/rooms/list` poll for every RoomMind card on the page, paused while
  * the page is hidden and stopped when no card is shown.
  */
-import type { HomeAssistant, RoomConfig } from "../types";
+import type { HomeAssistant, PresenceAwayAction, RoomConfig, SharedDevice } from "../types";
 import { noteServerTime } from "../utils/server-clock";
 
 export interface RoomsFeed {
   rooms: Record<string, RoomConfig>;
   climate_control_active: boolean;
   server_time?: number;
+  shared_devices?: SharedDevice[];
+  vacation_active?: boolean;
+  vacation_until?: number | null;
+  control_mode?: "mpc" | "bangbang";
+  outdoor_temp?: number | null;
+  presence_away_action?: PresenceAwayAction;
 }
 
 type Listener = (feed: RoomsFeed | null, error: string) => void;
@@ -51,6 +57,7 @@ export function refreshRooms(fresh = false): Promise<void> {
     .then((result) => {
       noteServerTime(result.server_time);
       last = {
+        ...result,
         rooms: result.rooms ?? {},
         climate_control_active: result.climate_control_active ?? true,
       };

@@ -135,6 +135,13 @@ hide_temperatures: false
 
 </details>
 
+**Thermostat card.** **RoomMind thermostat** (`custom:roommind-thermostat-card`) shows one room as a round dial: drag the handle or use +/− to change the target. Automatic mode has one handle for heating and one for cooling. Choose how long a change holds: until the next schedule change, 1, 2 or 4 hours, or permanently. Below are the quick choices, climate modes and off, why the room has its target, all status hints, readings, the last 6 hours, the comfort and eco temperatures, the covers (position, automation, resume) and, with `show_global`, vacation mode and global climate control. Devices, sensors, schedules and analytics are configured in the panel; administrators tap the room name to get there. Options: `area`, `name`, `hide_humidity`, `hide_presets`, `hide_modes`, `hide_duration`, `hide_hints`, `hide_info`, `hide_history`, `hide_temperatures`, `hide_covers`, `show_global`. The look follows the [Better Thermostat UI card](https://github.com/KartoffelToby/better-thermostat-ui-card).
+
+```yaml
+type: custom:roommind-thermostat-card
+area: living_room
+```
+
 ## How It Works
 
 ### Target Temperature Priority

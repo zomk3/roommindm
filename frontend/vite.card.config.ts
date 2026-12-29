@@ -11,6 +11,13 @@ const CARD_KEY_PREFIXES = [
   "hero.",
   "error.",
   "room.climate_control_toggle",
+  "room.mold_surface_temp",
+  "covers.",
+  "vacation.title",
+  "panel.stat.vacation",
+  "detail.off",
+  "detail.reason.",
+  "detail.hero.",
   "detail.override.label",
   "detail.override.duration",
 ];
