@@ -11,6 +11,7 @@ import { entityTempToDisplay, tempUnit } from "../../utils/temperature";
 import { formatNumber, formatPercent } from "../../utils/format";
 import "../shared/rs-info-icon";
 import "../shared/rs-field";
+import { numberRow } from "../shared/number-row";
 
 @customElement("rs-settings-sensors")
 export class RsSettingsSensors extends RsSettingsBase {
@@ -53,30 +54,28 @@ export class RsSettingsSensors extends RsSettingsBase {
 
     return html`
       <div class="settings-section first">
+        <div class="sensor-field">
+          <ha-entity-picker
+            .hass=${this.hass}
+            .value=${this.heatPumpPowerSensor}
+            .includeDomains=${["sensor"]}
+            .label=${localize("learning.heat_pump_power", l)}
+            allow-custom-entity
+            @value-changed=${(e: CustomEvent) => this._fire("heatPumpPowerSensor", e.detail?.value ?? "")}
+          ></ha-entity-picker>
+          <p class="hint">${localize("learning.heat_pump_hint", l)}</p>
+        </div>
+        ${numberRow({
+          hass: this.hass,
+          label: localize("learning.active_watts", l),
+          unit: "W",
+          min: 10,
+          max: 10000,
+          step: 10,
+          value: this.heatPumpActiveWatts,
+          onChange: (v) => this._fire("heatPumpActiveWatts", v),
+        })}
         <div class="sensor-grid">
-          <div class="sensor-field">
-            <ha-entity-picker
-              .hass=${this.hass}
-              .value=${this.heatPumpPowerSensor}
-              .includeDomains=${["sensor"]}
-              .label=${localize("learning.heat_pump_power", l)}
-              allow-custom-entity
-              @value-changed=${(e: CustomEvent) => this._fire("heatPumpPowerSensor", e.detail?.value ?? "")}
-            ></ha-entity-picker>
-            <p class="hint">${localize("learning.heat_pump_hint", l)}</p>
-            <ha-textfield
-              type="number"
-              min="10"
-              max="10000"
-              .label=${localize("learning.active_watts", l)}
-              .value=${String(this.heatPumpActiveWatts)}
-              @change=${(e: Event) => {
-                const v = Number((e.target as HTMLInputElement).value);
-                if (Number.isFinite(v) && v >= 10 && v <= 10000)
-                  this._fire("heatPumpActiveWatts", v);
-              }}
-            ></ha-textfield>
-          </div>
           <div class="sensor-field">
             <ha-entity-picker
               .hass=${this.hass}

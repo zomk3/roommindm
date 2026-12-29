@@ -1,9 +1,9 @@
-import { html, css } from "lit";
+import { html, css, nothing } from "lit";
 import { property } from "lit/decorators.js";
 import { customElement } from "../../utils/define";
 import type { HomeAssistant, RoomConfig } from "../../types";
 import { localize } from "../../utils/localize";
-import { tempUnit } from "../../utils/temperature";
+import { numberRow } from "../shared/number-row";
 import { RsSettingsBase } from "./rs-settings-base";
 
 @customElement("rs-settings-tariff")
@@ -39,26 +39,13 @@ export class RsSettingsTariff extends RsSettingsBase {
           @toggle-changed=${(e: CustomEvent<boolean>) => this._fire("acTariffEnabled", e.detail)}
         ></rs-list-row>
       </div>
-      <div class="threshold-grid">
-        <label
-          >${this._t("start")}<input
-            type="time"
-            .value=${this.acOffPeakStart}
-            @change=${(e: Event) => {
-              const v = (e.target as HTMLInputElement).value;
-              if (v) this._fire("acOffPeakStart", v);
-            }} /></label
-        ><label
-          >${this._t("end")}<input
-            type="time"
-            .value=${this.acOffPeakEnd}
-            @change=${(e: Event) => {
-              const v = (e.target as HTMLInputElement).value;
-              if (v) this._fire("acOffPeakEnd", v);
-            }}
-        /></label>
+      <div class="settings-section">
+        <div class="threshold-grid">
+          ${this._timeField("acOffPeakStart", this.acOffPeakStart, "start")}
+          ${this._timeField("acOffPeakEnd", this.acOffPeakEnd, "end")}
+        </div>
+        <p class="note">${this._t("utc_hint")}</p>
       </div>
-      <p class="hint">${this._t("utc_hint")}</p>
       <div class="settings-section">
         <rs-list-row
           switch
@@ -69,78 +56,68 @@ export class RsSettingsTariff extends RsSettingsBase {
           .disabled=${!this.acTariffEnabled}
           @toggle-changed=${(e: CustomEvent<boolean>) => this._fire("acMorningBoostEnabled", e.detail)}
         ></rs-list-row>
+        ${numberRow({
+          hass: this.hass,
+          label: this._t("lead"),
+          unit: "min",
+          min: 5,
+          max: 120,
+          step: 5,
+          value: this.acMorningBoostMinutes,
+          onChange: (v) => this._fire("acMorningBoostMinutes", v),
+        })}
+        ${numberRow({
+          hass: this.hass,
+          kind: "temperature-delta",
+          label: this._t("stop_margin"),
+          info: this._t("stop_margin_hint"),
+          min: 0,
+          max: 1,
+          step: 0.1,
+          value: this.acMorningBoostStopMargin,
+          onChange: (v) => this._fire("acMorningBoostStopMargin", v),
+        })}
+        <p class="note">${this._t("hold_hint")}</p>
       </div>
-      <div class="threshold-grid">
-        <label
-          >${this._t("lead")}<input
-            type="number"
-            min="5"
-            max="120"
-            step="5"
-            .value=${String(this.acMorningBoostMinutes)}
-            @change=${(e: Event) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              if (v >= 5 && v <= 120) this._fire("acMorningBoostMinutes", v);
-            }} /></label
-        ><label
-          >${this._t("stop_margin")} (${tempUnit(this.hass)})<input
-            type="number"
-            min="0"
-            max=${this.hass.config.unit_system.temperature === "°F" ? 1.8 : 1}
-            step="0.1"
-            .value=${String(this.hass.config.unit_system.temperature === "°F" ? this.acMorningBoostStopMargin * 1.8 : this.acMorningBoostStopMargin)}
-            @change=${(e: Event) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              const offset = this.hass.config.unit_system.temperature === "°F" ? v / 1.8 : v;
-              if (offset >= 0 && offset <= 1) this._fire("acMorningBoostStopMargin", offset);
-            }}
-        /></label>
+      <div class="settings-section">
+        <h3 class="section-title">${this._t("rooms")}</h3>
+        ${eligible.map(
+          ([id, room]) =>
+            html`<rs-list-row
+              switch
+              wrap
+              .heading=${room.display_name || this.hass.areas?.[id]?.name || id}
+              .checked=${this.acMorningBoostRooms.includes(id)}
+              @toggle-changed=${(e: CustomEvent<boolean>) => this._toggleRoom(id, e.detail)}
+            ></rs-list-row>`,
+        )}
+        ${!eligible.length ? html`<p class="note">${this._t("no_rooms")}</p>` : nothing}
       </div>
-      <p class="hint">${this._t("stop_margin_hint")}</p>
-      <p class="hint">${this._t("hold_hint")}</p>
-      <b>${this._t("rooms")}</b>
-      <div class="checks">
-        ${eligible.map(([id, room]) => html`<label><input type="checkbox" .checked=${this.acMorningBoostRooms.includes(id)} @change=${(e: Event) => this._fire("acMorningBoostRooms", (e.target as HTMLInputElement).checked ? [...this.acMorningBoostRooms, id] : this.acMorningBoostRooms.filter((a) => a !== id))} />${room.display_name || this.hass.areas?.[id]?.name || id}</label>`)}
-      </div>
-      ${!eligible.length ? html`<p class="hint">${this._t("no_rooms")}</p>` : ""}
     `;
   }
+
+  private _timeField(key: string, value: string, label: string) {
+    return html`<ha-textfield
+      type="time"
+      .label=${this._t(label)}
+      .value=${value}
+      @change=${(e: Event) => {
+        const v = (e.target as HTMLInputElement).value;
+        if (v) this._fire(key, v);
+      }}
+    ></ha-textfield>`;
+  }
+
+  private _toggleRoom(areaId: string, on: boolean) {
+    const others = this.acMorningBoostRooms.filter((a) => a !== areaId);
+    this._fire("acMorningBoostRooms", on ? [...others, areaId] : others);
+  }
+
   static styles = [
     RsSettingsBase.settingsBaseStyles,
     css`
-      label {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        font-size: var(--ha-font-size-m, 14px);
-      }
-      input {
-        padding: 10px;
-        min-width: 0;
-        border: 1px solid var(--divider-color);
-        border-radius: 8px;
-        background: var(--card-background-color);
-        color: var(--primary-text-color);
-        font: inherit;
-      }
-      .hint {
-        color: var(--secondary-text-color);
-        font-size: calc(13px * var(--ha-font-size-scale, 1));
-        line-height: 1.5;
-      }
-      .checks {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 16px;
-        margin-top: 16px;
-      }
-      .checks label {
-        flex-direction: row;
-        align-items: center;
-      }
-      input[type="checkbox"] {
-        width: 20px;
-        height: 20px;
+      ha-textfield {
+        width: 100%;
       }
     `,
   ];

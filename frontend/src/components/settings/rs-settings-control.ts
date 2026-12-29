@@ -13,7 +13,6 @@ import { formatHours } from "../../utils/format";
 import "../shared/rs-segmented";
 import "../shared/rs-info-icon";
 import "../shared/rs-field";
-import "../shared/rs-number-field";
 
 const CONTROL_DOCS_URL =
   "https://github.com/snazzybean/roommind/blob/main/docs/control-and-devices.md";
@@ -145,16 +144,18 @@ export class RsSettingsControl extends RsSettingsBase {
       </div>
 
       <div class="settings-section">
-        <rs-number-field
-          data-key="window-close-delay"
-          .label=${localize("settings.window_close_delay", l)}
-          .info=${localize("settings.window_close_delay_hint", l)}
-          suffix="s"
-          .min=${0}
-          .value=${this.windowCloseDelay}
-          @value-changed=${(e: CustomEvent<{ value: number }>) =>
-            this._fire("windowCloseDelay", e.detail.value)}
-        ></rs-number-field>
+        <h3 class="section-title">${localize("settings.section_window", l)}</h3>
+        ${numberRow({
+          hass: this.hass,
+          label: localize("settings.window_close_delay", l),
+          info: localize("settings.window_close_delay_hint", l),
+          unit: "s",
+          min: 0,
+          max: 3600,
+          step: 30,
+          value: this.windowCloseDelay,
+          onChange: (v) => this._fire("windowCloseDelay", v),
+        })}
       </div>
 
       <div class="settings-section">

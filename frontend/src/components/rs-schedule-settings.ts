@@ -22,6 +22,7 @@ import {
 import { formatMinutes, formatNumber } from "../utils/format";
 import { RsScheduleBase } from "./shared/rs-schedule-base";
 import { inputStyles } from "../styles/input-styles";
+import { formStyles } from "../styles/form-styles";
 import { priceShiftLabel } from "./room-detail/rs-price-shift";
 import { isAdmin, isEditableSchedule, readWeek } from "../utils/schedule-api";
 import { dayTimes, nowInZone, parseTime, type Week } from "../utils/schedule-week";
@@ -178,7 +179,12 @@ export class RsScheduleSettings extends RsScheduleBase {
   static styles = [
     RsScheduleBase.sharedStyles,
     inputStyles,
+    formStyles,
     css`
+      .preheat-group {
+        margin-top: var(--rs-space-6);
+      }
+
       .inline-warning.in-list {
         margin: 0 16px 8px;
       }
@@ -523,9 +529,12 @@ export class RsScheduleSettings extends RsScheduleBase {
   private _renderPreheatLimitField(l: string) {
     if (!this._preheatLimitShown()) return nothing;
     const hint = provenanceHint(this.effective, "preheat_max_minutes", this._preheatLimitText(), l);
-    return html`<rs-number-field
+    return html`<div class="group preheat-group">
+      <h4 class="group-title">${localize("learning.section_preheat", l)}</h4>
+      <rs-number-field
         .label=${localize("learning.preheat_limit", l)}
         .info=${localize("learning.preheat_hint", l)}
+        .hint=${hint ?? ""}
         suffix="min"
         .min=${0}
         .max=${720}
@@ -533,7 +542,7 @@ export class RsScheduleSettings extends RsScheduleBase {
         @value-changed=${(e: CustomEvent<{ value: number }>) =>
           this._fireValue("preheat-max-changed", e.detail.value)}
       ></rs-number-field>
-      ${hint ? html`<p class="note">${hint}</p>` : nothing}`;
+    </div>`;
   }
 
   /**

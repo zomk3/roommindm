@@ -125,11 +125,9 @@ export class RsSettingsMold extends RsSettingsBase {
       <div class="settings-section">
         <h3 class="section-title">${localize("mold.dehumidifier", l)}</h3>
         <p class="note">${localize("mold.dehumidifier_desc", l)}</p>
-        <div class="threshold-grid sub">
-          ${this._minutesField("dehumidifierDelayMinutes", this.dehumidifierDelayMinutes, "mold.dehumidifier_delay", 120)}
-          ${this._minutesField("dehumidifierMinOnMinutes", this.dehumidifierMinOnMinutes, "mold.dehumidifier_min_on", 60)}
-          ${this._minutesField("dehumidifierMinOffMinutes", this.dehumidifierMinOffMinutes, "mold.dehumidifier_min_off", 60)}
-        </div>
+        ${this._minutesRow("dehumidifierDelayMinutes", this.dehumidifierDelayMinutes, "mold.dehumidifier_delay", 120)}
+        ${this._minutesRow("dehumidifierMinOnMinutes", this.dehumidifierMinOnMinutes, "mold.dehumidifier_min_on", 60)}
+        ${this._minutesRow("dehumidifierMinOffMinutes", this.dehumidifierMinOffMinutes, "mold.dehumidifier_min_off", 60)}
         <rs-list-row
           switch
           wrap
@@ -201,18 +199,18 @@ export class RsSettingsMold extends RsSettingsBase {
     `;
   }
 
-  private _minutesField(key: string, value: number, label: TranslationKey, max: number) {
+  private _minutesRow(key: string, value: number, label: TranslationKey, max: number) {
     const l = this.hass.language;
-    return html`<rs-number-field
-      .label=${localize(label, l)}
-      suffix="min"
-      .hint=${localize(`${label}_hint` as TranslationKey, l)}
-      .min=${0}
-      .max=${max}
-      .step=${1}
-      .value=${value}
-      @value-changed=${(e: CustomEvent<{ value: number }>) => this._fire(key, e.detail.value)}
-    ></rs-number-field>`;
+    return numberRow({
+      hass: this.hass,
+      label: localize(label, l),
+      secondary: localize(`${label}_hint` as TranslationKey, l),
+      unit: "min",
+      min: 0,
+      max,
+      value,
+      onChange: (v) => this._fire(key, v),
+    });
   }
 
   private _timeField(key: string, value: string, label: TranslationKey) {
