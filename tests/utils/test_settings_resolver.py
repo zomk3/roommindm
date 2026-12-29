@@ -104,3 +104,15 @@ def test_dehumidifier_upper_is_the_room_humidity_max_or_the_default():
     assert effective({"humidity_max": 65}, {}, "dehumidifier_upper") == (65, "room")
     assert effective({"humidity_max": None}, {}, "dehumidifier_upper") == (60, "default")
     assert effective({}, {}, "dehumidifier_upper") == (60, "default")
+
+
+@pytest.mark.parametrize(
+    ("room", "settings", "value", "source"),
+    [
+        ({}, {}, 0, "default"),
+        ({"window_close_delay": None}, {"window_close_delay": 300}, 300, "global"),
+        ({"window_close_delay": 0}, {"window_close_delay": 300}, 0, "room"),
+    ],
+)
+def test_window_close_delay_inherits(room, settings, value, source):
+    assert effective(room, settings, "window_close_delay") == (value, source)

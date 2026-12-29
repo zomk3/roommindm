@@ -581,7 +581,7 @@ _DEVICE_SCHEMA = vol.Schema(
         vol.Optional("roommind_schedule_id"): str,
         vol.Optional("window_sensors"): [str],
         vol.Optional("window_open_delay"): vol.Coerce(int),
-        vol.Optional("window_close_delay"): vol.Coerce(int),
+        vol.Optional("window_close_delay"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0))),
         vol.Optional("comfort_temp"): _TARGET_TEMP,
         vol.Optional("eco_temp"): _TARGET_TEMP,
         vol.Optional("comfort_heat"): _TARGET_TEMP,

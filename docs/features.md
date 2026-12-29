@@ -112,7 +112,7 @@ Periodic cycling of idle TRV valves to prevent seizing and calcification.
 
 ### Windows and doors
 
-Pauses climate control when windows or doors are open, with configurable open/close delays.
+Pauses climate control when windows or doors are open, with configurable open/close delays. The open delay (how long a window must be open before RoomMind pauses) is set per room. The close delay (how long RoomMind waits before it resumes) has a default for all rooms under Settings > Control; a room can set its own value, and an empty field means the default. When updating, rooms with a close delay of 0 take the default, which is 0 until you change it.
 
 After a restart, RoomMind waits until the window sensors report a state (at most 5 minutes; a sensor that is still unavailable then counts as closed). A sensor that no longer exists at all (deleted or renamed) counts as closed right away once Home Assistant has finished starting, with a warning in the log. A sensor that drops out briefly keeps its last state.
 

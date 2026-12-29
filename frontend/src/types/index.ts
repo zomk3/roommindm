@@ -332,7 +332,8 @@ export interface RoomConfig {
   follow_device_setpoint?: boolean;
   window_sensors: string[];
   window_open_delay: number;
-  window_close_delay: number;
+  /** Seconds; null = the value from the settings. */
+  window_close_delay: number | null;
   climate_mode: ClimateMode;
   cooling_interlock_entities?: string[];
   cooling_interlock_delay?: number;
@@ -427,6 +428,7 @@ export interface GlobalSettings {
   outdoor_humidity_sensor: string;
   outdoor_cooling_min?: number;
   outdoor_heating_max?: number;
+  window_close_delay?: number;
   control_mode?: "mpc" | "bangbang";
   comfort_weight?: number;
   weather_entity?: string;

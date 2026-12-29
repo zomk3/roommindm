@@ -165,6 +165,19 @@ def _migrate_settings(settings: dict, rooms: dict[str, dict] | None = None) -> b
     return True
 
 
+def _migrate_window_close_delay(settings: dict, rooms: dict[str, dict]) -> bool:
+    """Every room stored a close delay of 0 as default; it now means "inherit" (``None``).
+
+    Only while there is no global value: from then on a room's 0 is its own choice.
+    """
+    if "window_close_delay" in settings:
+        return False
+    zero = [room for room in rooms.values() if room.get("window_close_delay") == 0]
+    for room in zero:
+        room["window_close_delay"] = None
+    return bool(zero)
+
+
 class RoomMindStore:
     """Manage room configuration storage for RoomMind."""
 
@@ -211,6 +224,7 @@ class RoomMindStore:
                 override_migrated += 1
         orphan_settings_removed = [k for k in _ORPHAN_SETTINGS_KEYS if self._settings.pop(k, None) is not None]
         settings_migrated = _migrate_settings(self._settings, self._data)
+        delay_migrated = _migrate_window_close_delay(self._settings, self._data)
         if (
             device_migrated
             or hp_migrated
@@ -218,6 +232,7 @@ class RoomMindStore:
             or upper_migrated
             or orphan_settings_removed
             or settings_migrated
+            or delay_migrated
         ):
             await self._async_save()
         if device_migrated:
@@ -453,7 +468,7 @@ class RoomMindStore:
             "roommind_schedule_id": config.get("roommind_schedule_id", ""),
             "window_sensors": config.get("window_sensors", []),
             "window_open_delay": config.get("window_open_delay", 0),
-            "window_close_delay": config.get("window_close_delay", 0),
+            "window_close_delay": config.get("window_close_delay"),
             "comfort_temp": comfort_heat,
             "eco_temp": eco_heat,
             "comfort_heat": comfort_heat,

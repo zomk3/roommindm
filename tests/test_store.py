@@ -906,3 +906,21 @@ async def test_migrate_mold_intensity_empty_string_to_none(store):
 
     assert store.get_room("bad")["mold_prevention_intensity"] is None
     assert store.get_room("kueche")["mold_prevention_intensity"] == "light"
+
+
+@pytest.mark.asyncio
+async def test_window_close_delay_of_zero_becomes_inherit_before_a_global_value_exists(store):
+    """Every room stored 0 as default; without a global value that 0 was never a choice."""
+    rooms = {"a": {"area_id": "a", "window_close_delay": 0}, "b": {"area_id": "b", "window_close_delay": 120}}
+    store._store.async_load = AsyncMock(return_value={"rooms": rooms, "settings": {}})
+    await store.async_load()
+    assert store.get_rooms()["a"]["window_close_delay"] is None
+    assert store.get_rooms()["b"]["window_close_delay"] == 120
+
+
+@pytest.mark.asyncio
+async def test_window_close_delay_of_zero_stays_once_a_global_value_exists(store):
+    rooms = {"a": {"area_id": "a", "window_close_delay": 0}}
+    store._store.async_load = AsyncMock(return_value={"rooms": rooms, "settings": {"window_close_delay": 300}})
+    await store.async_load()
+    assert store.get_rooms()["a"]["window_close_delay"] == 0

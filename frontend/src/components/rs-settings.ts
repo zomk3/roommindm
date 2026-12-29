@@ -101,6 +101,7 @@ const SETTINGS: [keyof GlobalSettings, SettingSync][] = [
   ["outdoor_humidity_sensor", plain("outdoorHumiditySensor", "")],
   ["outdoor_cooling_min", plain("outdoorCoolingMin", 16)],
   ["outdoor_heating_max", plain("outdoorHeatingMax", 22)],
+  ["window_close_delay", plain("windowCloseDelay", 0)],
   ["control_mode", plain("controlMode", "mpc")],
   ["comfort_weight", plain("comfortWeight", 70)],
   ["weather_entity", plain("weatherEntity", "")],
@@ -226,6 +227,7 @@ export class RsSettings extends LitElement {
   @state() private _outdoorHumiditySensor = "";
   @state() private _outdoorCoolingMin = 16;
   @state() private _outdoorHeatingMax = 22;
+  @state() private _windowCloseDelay = 0;
   @state() private _controlMode: "mpc" | "bangbang" = "mpc";
   @state() private _comfortWeight = 70;
   @state() private _weatherEntity = "";
@@ -534,6 +536,7 @@ export class RsSettings extends LitElement {
           .comfortWeight=${this._comfortWeight}
           .outdoorCoolingMin=${this._outdoorCoolingMin}
           .outdoorHeatingMax=${this._outdoorHeatingMax}
+          .windowCloseDelay=${this._windowCloseDelay}
           .predictionEnabled=${this._predictionEnabled}
           .scheduleOffAction=${this._scheduleOffAction}
           @setting-changed=${this._onSettingChanged}

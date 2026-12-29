@@ -1,9 +1,10 @@
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { customElement } from "../utils/define";
-import type { HomeAssistant, HassArea, RoomFanMode, RoomLiveData } from "../types";
+import type { HomeAssistant, HassArea, RoomFanMode, RoomLiveData, EffectiveMap } from "../types";
 import { getEntitiesForArea } from "../utils/room-state";
 import { localize, type TranslationKey } from "../utils/localize";
+import { effectiveValue, provenanceHint } from "../utils/provenance";
 import { openEntityInfo } from "../utils/events";
 import { tempUnit } from "../utils/temperature";
 import { formatMinutes, formatNumber, formatPercent } from "../utils/format";
@@ -90,7 +91,8 @@ export class RsSensorSection extends LitElement {
   @property({ type: Number }) public occupancyEcoDelay = DEFAULT_OCCUPANCY_ECO_DELAY;
   @property({ attribute: false }) public windowSensors: Set<string> = new Set();
   @property({ type: Number }) public windowOpenDelay = 0;
-  @property({ type: Number }) public windowCloseDelay = 0;
+  @property({ type: Number }) public windowCloseDelay: number | null = null;
+  @property({ attribute: false }) public effective?: EffectiveMap;
   @property({ type: String }) public co2Sensor = "";
   @property({ type: Number }) public co2Threshold = DEFAULT_CO2_THRESHOLD;
   @property({ type: String }) public vocSensor = "";
@@ -175,13 +177,13 @@ export class RsSensorSection extends LitElement {
 
   private _renderViewMode() {
     const l = this.hass.language;
+    const closeDelay =
+      this.windowCloseDelay ?? effectiveValue(this.effective, "window_close_delay", 0);
     const delays = [
       this.windowOpenDelay
         ? `${localize("devices.window_open_delay", l)}: ${this.windowOpenDelay} s`
         : "",
-      this.windowCloseDelay
-        ? `${localize("devices.window_close_delay", l)}: ${this.windowCloseDelay} s`
-        : "",
+      closeDelay ? `${localize("devices.window_close_delay", l)}: ${closeDelay} s` : "",
     ].filter(Boolean);
     const occupancyNote =
       this.occupancyEcoEnabled && this.occupancySensors.size > 0
@@ -905,10 +907,21 @@ export class RsSensorSection extends LitElement {
         <rs-number-field
           .label=${localize("devices.window_close_delay", l)}
           .info=${localize("sensors.window_close_delay_info", l)}
+          .hint=${
+            this.windowCloseDelay == null
+              ? provenanceHint(
+                  this.effective,
+                  "window_close_delay",
+                  `${effectiveValue(this.effective, "window_close_delay", 0)} s`,
+                  l,
+                )
+              : ""
+          }
           suffix="s"
           .min=${0}
+          allow-empty
           .value=${this.windowCloseDelay}
-          @value-changed=${(e: CustomEvent<{ value: number }>) =>
+          @value-changed=${(e: CustomEvent<{ value: number | null }>) =>
             this._fireSensorChanged("window_close_delay", e.detail.value)}
         ></rs-number-field>
       </div>

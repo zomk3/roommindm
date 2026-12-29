@@ -437,6 +437,33 @@ class TestRoomMindCoordinator:
         assert room_state["window_open"] is True
 
     @pytest.mark.asyncio
+    async def test_global_window_close_delay_applies_to_a_room_without_one(self, hass, mock_config_entry):
+        """Test that climate stays paused until close_delay has elapsed."""
+        room_with_delay = {
+            **SAMPLE_ROOM,
+            "window_sensors": ["binary_sensor.living_room_window"],
+            "window_close_delay": None,
+        }
+        store = _make_store_mock({"living_room_abc12345": room_with_delay}, {"window_close_delay": 300})
+        hass.data = {"roommind": {"store": store}}
+
+        hass.states.get = MagicMock(
+            side_effect=make_mock_states_get(
+                window_sensors={"binary_sensor.living_room_window": "off"},
+            )
+        )
+        hass.services.async_call = AsyncMock()
+
+        coordinator = _create_coordinator(hass, mock_config_entry)
+        # Pre-set: room was paused (window was open), now window is closed but delay not met
+        coordinator.window_manager._paused["living_room_abc12345"] = True
+        data = await coordinator._async_update_data()
+
+        room_state = data["rooms"]["living_room_abc12345"]
+        assert room_state["mode"] == "idle"
+        assert room_state["window_open"] is True
+
+    @pytest.mark.asyncio
     async def test_window_close_delay_reached(self, hass, mock_config_entry):
         """Test that climate resumes once close_delay has elapsed after window closed."""
         room_with_delay = {

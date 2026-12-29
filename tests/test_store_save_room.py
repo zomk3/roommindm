@@ -89,7 +89,7 @@ async def test_create_defaults(store):
     assert room["schedule_selector_entity"] == ""
     assert room["window_sensors"] == []
     assert room["window_open_delay"] == 0
-    assert room["window_close_delay"] == 0
+    assert room["window_close_delay"] is None
     assert room["presence_persons"] == []
     assert room["display_name"] == ""
     assert room["heating_system_type"] == ""

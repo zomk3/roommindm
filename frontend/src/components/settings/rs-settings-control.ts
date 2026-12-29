@@ -13,6 +13,7 @@ import { formatHours } from "../../utils/format";
 import "../shared/rs-segmented";
 import "../shared/rs-info-icon";
 import "../shared/rs-field";
+import "../shared/rs-number-field";
 
 const CONTROL_DOCS_URL =
   "https://github.com/snazzybean/roommind/blob/main/docs/control-and-devices.md";
@@ -24,6 +25,7 @@ export class RsSettingsControl extends RsSettingsBase {
   @property({ type: Number }) public comfortWeight = 70;
   @property({ type: Number }) public outdoorCoolingMin = 16;
   @property({ type: Number }) public outdoorHeatingMax = 22;
+  @property({ type: Number }) public windowCloseDelay = 0;
   @property({ type: Boolean }) public predictionEnabled = true;
   @property({ type: String }) public scheduleOffAction: "eco" | "off" = "eco";
   /** Slider position while dragging, so the pre-heat line follows before the value is saved. */
@@ -140,6 +142,19 @@ export class RsSettingsControl extends RsSettingsBase {
             .text=${localize("settings.prediction_enabled_hint", l)}
           ></rs-info-icon>
         </rs-list-row>
+      </div>
+
+      <div class="settings-section">
+        <rs-number-field
+          data-key="window-close-delay"
+          .label=${localize("settings.window_close_delay", l)}
+          .info=${localize("settings.window_close_delay_hint", l)}
+          suffix="s"
+          .min=${0}
+          .value=${this.windowCloseDelay}
+          @value-changed=${(e: CustomEvent<{ value: number }>) =>
+            this._fire("windowCloseDelay", e.detail.value)}
+        ></rs-number-field>
       </div>
 
       <div class="settings-section">

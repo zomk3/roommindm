@@ -218,7 +218,7 @@ const ROOM_FIELDS: [string, RoomFieldSync][] = [
   ["price_shift", plain("_priceShift", (c) => c?.price_shift ?? 0)],
   ["window_sensors", asSet("_selectedWindowSensors", (c) => c?.window_sensors ?? [])],
   ["window_open_delay", plain("_windowOpenDelay", (c) => c?.window_open_delay ?? 0)],
-  ["window_close_delay", plain("_windowCloseDelay", (c) => c?.window_close_delay ?? 0)],
+  ["window_close_delay", plain("_windowCloseDelay", (c) => c?.window_close_delay ?? null)],
   ["climate_mode", plain("_climateMode", (c) => c?.climate_mode ?? "auto")],
   ["schedules", plain("_schedules", (c) => c?.schedules ?? [])],
   [
@@ -394,7 +394,7 @@ export class RsRoomDetail extends LitElement {
   @state() private _moldPreventionIntensity: string | null = null;
   @state() private _selectedWindowSensors: Set<string> = new Set();
   @state() private _windowOpenDelay = 0;
-  @state() private _windowCloseDelay = 0;
+  @state() private _windowCloseDelay: number | null = null;
   @state() private _climateMode: ClimateMode = "auto";
   @state() private _schedules: ScheduleEntry[] = [];
   @state() private _scheduleSelectorEntity = "";
@@ -1034,6 +1034,7 @@ export class RsRoomDetail extends LitElement {
         .windowSensors=${this._selectedWindowSensors}
         .windowOpenDelay=${this._windowOpenDelay}
         .windowCloseDelay=${this._windowCloseDelay}
+        .effective=${this.config?.effective}
         .heatingSystemType=${resolveHeatingSystemType(this._devices)}
         .language=${l}
       ></rs-sensor-section>
@@ -1318,6 +1319,7 @@ export class RsRoomDetail extends LitElement {
             .windowSensors=${this._selectedWindowSensors}
             .windowOpenDelay=${this._windowOpenDelay}
             .windowCloseDelay=${this._windowCloseDelay}
+            .effective=${this.config?.effective}
             .heatingSystemType=${resolveHeatingSystemType(this._devices)}
             .language=${this.hass.language}
             @sensor-changed=${this._onSensorChanged}
@@ -1756,7 +1758,7 @@ export class RsRoomDetail extends LitElement {
     } else if (key === "window_open_delay") {
       this._windowOpenDelay = value as number;
     } else if (key === "window_close_delay") {
-      this._windowCloseDelay = value as number;
+      this._windowCloseDelay = value as number | null;
     } else if (key === "mold_enabled") {
       this._moldEnabled = value as boolean;
     } else if (key === "mold_prevention_intensity") {
