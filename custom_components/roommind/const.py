@@ -200,6 +200,7 @@ DEFAULT_OUTDOOR_COOLING_MIN = 16  # Hard block: NEVER cool if outdoor < this
 DEFAULT_OUTDOOR_HEATING_MAX = 22  # Don't heat if outdoor > this
 HEATING_BOOST_TARGET = 30  # Fallback TRV heating boost (used when entity max_temp unavailable)
 AC_HEATING_BOOST_TARGET = 30  # Fallback AC heating boost (used when entity max_temp unavailable)
+AC_HEATING_BOOST_MAX = 35.0  # Wall thermostats report up to 50 °C; no room needs a setpoint above this (#717)
 AC_COOLING_BOOST_TARGET = 16  # Fallback AC cooling boost (used when entity min_temp unavailable)
 MIN_POWER_FRACTION = 0.15  # Minimum non-zero power fraction (prevents TRV dead zone)
 DEFAULT_COMFORT_WEIGHT = 70  # Default comfort_weight slider value
@@ -508,6 +509,9 @@ DEVICE_SETPOINT_GAP_SECONDS = 300
 SETBACK_CONFIRM_SECONDS = 180
 # A setback send without any device report since is sent again after this long.
 SETBACK_PROBE_RESEND_SECONDS = 600
+# A device whose state turned unknown this recently is still starting (MQTT until its first message): its
+# setback waits for the mode. IR devices stay unknown and get the off after this.
+SETBACK_UNKNOWN_GRACE_SECONDS = 300
 # A resolved target that moved by more than this since the last active command is a deliberate change (°C)
 COMPRESSOR_HOLD_RETARGET_TOLERANCE = 0.05
 # Compressor hold: a heating unit keeps its boost until the room is this far above the heating target

@@ -12,7 +12,6 @@ from homeassistant.core import HomeAssistant
 
 from ..const import (
     AC_COOLING_BOOST_TARGET,
-    AC_HEATING_BOOST_TARGET,
     CLIMATE_MODE_COOL_ONLY,
     CLIMATE_MODE_HEAT_ONLY,
     DAMPER_SHUT,
@@ -28,7 +27,12 @@ from ..const import (
     is_override_active,
     is_override_off,
 )
-from ..control.mpc_controller import MPCController, device_max_ha
+from ..control.mpc_controller import (
+    MPCController,
+    ac_heating_boost,
+    ac_setpoint_in_head_frame,
+    device_max_ha,
+)
 from ..control.thermal_model import RoomModelManager
 from ..managers.ac_coil_dry_manager import AcCoilDryManager, CoilDryRoomResult
 from ..managers.ac_dry_manager import AcDryManager, AcDryRoomResult, dry_stop_temp
@@ -434,7 +438,13 @@ class DeviceSetpointsMixin:
             rs.setdefault("shared_idle_devices", []).append(eid)
         if only_shared:
             rs["commanded_mode"] = decision.mode if served else MODE_IDLE
-        if share.has_sensor and (only_shared or rs["mode"] == MODE_IDLE) and not self._only_feeds(eid, share.room):
+        own_trv = any(e not in share.votes for e in get_trv_eids(share.room.get("devices", [])))
+        if (
+            share.has_sensor
+            and (only_shared or rs["mode"] == MODE_IDLE)
+            and not self._only_feeds(eid, share.room)
+            and not (running == MODE_HEATING and own_trv)
+        ):
             rs["mode"] = running
             power = decision.power_fraction if decision.mode != MODE_IDLE else MIN_POWER_FRACTION
             rs["heating_power"] = round(power * 100) if running != MODE_IDLE else 0
@@ -711,11 +721,12 @@ class DeviceSetpointsMixin:
                 return _within_device_range(sp, None, device_max_temp, boost_caps[0])
             return _within_device_range(sp, None, ac_device_max_temp, boost_caps[1])
         if cmd.device_type == "thermostat":
-            boost = device_max_temp if device_max_temp is not None else HEATING_BOOST_TARGET
+            boost = device_max = device_max_temp if device_max_temp is not None else HEATING_BOOST_TARGET
             cap = boost_caps[0]
         else:
-            boost = ac_device_max_temp if ac_device_max_temp is not None else AC_HEATING_BOOST_TARGET
+            boost = ac_heating_boost(ac_device_max_temp)
             cap = boost_caps[1]
+            device_max = ac_device_max_temp if ac_device_max_temp is not None else boost
         sp = round(current_temp + cmd.power_fraction * (boost - current_temp), 1)
         sp = max(target_temp, sp)
         sp = min(boost, sp)
@@ -724,8 +735,8 @@ class DeviceSetpointsMixin:
         shift = 0.0
         if cmd.device_type == "ac" and head_offsets:
             shift = head_offsets.get(cmd.entity_id, 0.0)
-            sp = min(boost, round(sp + shift, 1))
-        return _within_boost_cap(sp, cap, target_temp + shift, boost)
+            sp = min(device_max, round(ac_setpoint_in_head_frame(sp, shift, target_temp), 1))
+        return _within_boost_cap(sp, cap, target_temp + shift, device_max)
 
     @staticmethod
     def _compute_device_setpoint(
@@ -767,7 +778,7 @@ class DeviceSetpointsMixin:
             if has_thermostats:
                 boost = device_max_temp if device_max_temp is not None else HEATING_BOOST_TARGET
             else:
-                boost = ac_device_max_temp if ac_device_max_temp is not None else AC_HEATING_BOOST_TARGET
+                boost = ac_heating_boost(ac_device_max_temp)
             if not has_thermostats and not has_acs:
                 return None
             sp = round(current_temp + power_fraction * (boost - current_temp), 1)
@@ -777,8 +788,9 @@ class DeviceSetpointsMixin:
                 return _within_boost_cap(sp, boost_caps[0], target_temp, boost)
             if ac_boost is not None:
                 sp = min(sp, target_temp + ac_boost)
-            sp = min(boost, round(sp + head_offset, 1))
-            return _within_boost_cap(sp, boost_caps[1], target_temp + head_offset, boost)
+            device_max = ac_device_max_temp if ac_device_max_temp is not None else boost
+            sp = min(device_max, round(ac_setpoint_in_head_frame(sp, head_offset, target_temp), 1))
+            return _within_boost_cap(sp, boost_caps[1], target_temp + head_offset, device_max)
 
         if mode == MODE_COOLING and has_acs:
             boost = device_min_temp if device_min_temp is not None else AC_COOLING_BOOST_TARGET

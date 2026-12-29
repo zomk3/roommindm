@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import logging
+from typing import Any, cast
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
@@ -124,6 +125,24 @@ def _migrate_room(room: dict) -> dict:
 
 # Key of the store in hass.data[DOMAIN]; one store serves the config entry and the websocket API
 DATA_STORE = "store"
+
+
+def _copy_json[T](value: T) -> T:
+    """Deep copy of stored data. Rooms are read many times per cycle; ``copy.deepcopy`` takes several times as long."""
+    kind = type(value)
+    copied: Any
+    if kind is dict:
+        copied = {k: _copy_json(v) for k, v in cast(dict, value).items()}
+    elif kind is list:
+        copied = [_copy_json(v) for v in cast(list, value)]
+    elif kind in _IMMUTABLE:
+        return value
+    else:
+        copied = copy.deepcopy(value)
+    return cast(T, copied)
+
+
+_IMMUTABLE = frozenset((str, int, float, bool, type(None)))
 _ORPHAN_SETTINGS_KEYS = ("heating_threshold", "cooling_threshold")
 _LEGACY_PRESENCE_OVERRIDE_KEYS = ("presence_clears_override", "presence_ends_override")
 
@@ -256,7 +275,7 @@ class RoomMindStore:
 
     def get_rooms(self) -> dict[str, dict]:
         """Return a deep copy of all rooms (with migration applied)."""
-        rooms = copy.deepcopy(dict(self._data))
+        rooms = _copy_json(self._data)
         for room in rooms.values():
             _migrate_room(room)
         return rooms
@@ -266,13 +285,13 @@ class RoomMindStore:
         room = self._data.get(area_id)
         if room is None:
             return None
-        result = copy.deepcopy(room)
+        result = _copy_json(room)
         _migrate_room(result)
         return result
 
     def get_settings(self) -> dict:
         """Return a deep copy of global settings."""
-        return copy.deepcopy(dict(self._settings))
+        return _copy_json(self._settings)
 
     async def async_save_settings(self, changes: dict) -> dict:
         """Merge changes into global settings and persist.
@@ -359,7 +378,7 @@ class RoomMindStore:
 
     def get_thermal_data(self) -> dict:
         """Return a deep copy of thermal learning data."""
-        return copy.deepcopy(dict(self._thermal_data))
+        return _copy_json(self._thermal_data)
 
     async def async_save_thermal_data(self, data: dict) -> None:
         """Replace thermal learning data and persist."""

@@ -513,12 +513,24 @@ async def test_an_eco_room_in_auto_counts_from_its_comfort(hass, mock_config_ent
     assert (house.states[FURNACE].state == "heat") is running
 
 
-async def test_an_eco_room_in_auto_is_not_cooled_down_to_its_eco_heat_target(hass, mock_config_entry):
+@pytest.mark.parametrize(("bedroom", "running"), [(19.5, True), (18.5, False)])
+async def test_an_eco_room_in_auto_is_not_cooled_down_to_its_eco_heat_target(hass, mock_config_entry, bedroom, running):
     rooms = [room("bedroom", climate_mode="auto", **ECO), room("living", climate_mode="auto")]
-    house = House(hass, mock_config_entry, rooms, bedroom=18.5, living=26.0)
+    house = House(hass, mock_config_entry, rooms, bedroom=bedroom, living=26.0)
     house.states["sensor.outdoor_temp"].state = "30.0"
     await house.cycle()
-    assert house.states[FURNACE].state == "off"
+    assert (house.states[FURNACE].state == "cool") is running
+
+
+@pytest.mark.parametrize(("eco", "running"), [({}, False), ({"override_heat": 18.3, "override_cool": 21.7}, True)])
+async def test_a_warm_room_inside_its_eco_band_lets_the_others_heat(hass, mock_config_entry, eco, running):
+    """Set to eco, a room must stop holding the device back (#728)."""
+    band = {"comfort_heat": 19.5, "comfort_cool": 20.5, "eco_heat": 18.3, "eco_cool": 21.7}
+    kitchen = room("kitchen", climate_mode="auto", **band, **({**ECO, **eco} if eco else {}))
+    hall = room("hall", climate_mode="auto", comfort_heat=19.5, comfort_cool=22.0)
+    house = House(hass, mock_config_entry, [kitchen, hall], kitchen=21.2, hall=18.9)
+    await house.cycle()
+    assert (house.states[FURNACE].state == "heat") is running
 
 
 async def test_the_radiator_heats_when_the_others_keep_the_shared_ac_off(hass, mock_config_entry):
@@ -955,3 +967,31 @@ async def test_a_setback_device_is_back_in_cool_after_coil_drying(hass, mock_con
     await house.cycle(21)
     calls = [(c.args[1], c.args[2].get("hvac_mode")) for c in house.hass.services.async_call.call_args_list]
     assert [c for c in calls if c[0] in ("set_hvac_mode", "turn_off")] == [("set_hvac_mode", "cool")]
+
+
+async def test_a_room_with_its_own_trv_off_shows_idle_while_shared_device_heats(hass, mock_config_entry):
+    """A room whose own TRV is off does not report heating when a shared device heats another room (#722)."""
+    rooms = [
+        room("kitchen"),
+        room("bedroom", devices=[device(TRV, "trv"), device()], climate_mode="auto"),
+    ]
+    house = House(hass, mock_config_entry, rooms, kitchen=19.0, bedroom=23.0)
+    live = await house.cycle()
+    assert house.states[FURNACE].state == "heat"
+    assert house.states[TRV].state == "off"
+    assert live["kitchen"]["mode"] == MODE_HEATING
+    assert (live["bedroom"]["mode"], live["bedroom"]["heating_power"]) == (MODE_IDLE, 0)
+
+
+async def test_a_room_with_its_own_trv_still_shows_cooling_from_shared_ac(hass, mock_config_entry):
+    """A room with its own TRV (no damper) still reports cooling when the shared unit cools (#722)."""
+    rooms = [
+        room("kitchen", climate_mode="auto"),
+        room("bedroom", devices=[device(TRV, "trv"), device()], climate_mode="auto"),
+    ]
+    house = House(hass, mock_config_entry, rooms, kitchen=27.0, bedroom=23.0)
+    house.states["sensor.outdoor_temp"].state = "30.0"
+    live = await house.cycle()
+    assert house.states[FURNACE].state == "cool"
+    assert live["kitchen"]["mode"] == MODE_COOLING
+    assert live["bedroom"]["mode"] == MODE_COOLING
