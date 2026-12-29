@@ -274,13 +274,13 @@ Works as for ACs (see [Setback](#setback) above): the TRV stays in heat with its
 
 ## AC Drying
 
-`Settings -> AC drying` (with a per-device override in `Devices`) keeps an AC's indoor fan running for a while after cooling stops, before the unit really switches off.
+`Settings -> Dry after cooling` (with a per-device override in `Devices`) keeps an AC's indoor fan running for a while after cooling stops, before the unit really switches off.
 
 Drying the inside of the AC this way cuts down on biofilm buildup and a musty smell on the next cooling start. It is off by default.
 
 ### Turning it on
 
-- Enable it globally in `Settings -> AC drying`.
+- Enable it globally in `Settings -> Dry after cooling`.
 - Or override a single device in `Devices`: `As global`, `Always on`, or `Always off`. Only `Climate Device` / AC entries offer this; radiator thermostats have nothing to dry.
 
 Drying time, the minimum cooling time before a run is worth it, an optional drain delay, drying mode (`fan_only` or `dry`), and fan speed are all configurable, both globally and per device. A device left on its default values falls back to the global setting.

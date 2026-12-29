@@ -131,7 +131,7 @@ Each room protects itself against mold in two independent ways, set in the room'
 
 | Per room | What it does | Needs |
 |---|---|---|
-| **Mold-prevention heating** (default on) | Raises the heating target on mold risk by the intensity from Settings → Mold protection | Mold prevention enabled in the settings |
+| **Preventive heating** (default on) | Raises the heating target on mold risk by the intensity from Settings → Mold protection | Mold prevention enabled in the settings |
 | **Automatic dehumidification** (default off) | Runs the room's dehumidifier from the room's upper humidity limit (**Humidity** card, default 60 %) down to its "switch off at" bound (default 50 %) | A dehumidifier under **Devices**, a humidity sensor under **Sensors** |
 
 The dehumidifier is a `humidifier` entity or the `switch` of its smart plug, chosen in the
@@ -153,7 +153,7 @@ Global dehumidifier settings (Settings → Mold protection → Dehumidifiers):
 | Switching delay | 10 min | A bound or mold risk must hold this long before switching on or off, so a shower peak does not start a full run. 0 = immediately |
 | Minimum run / minimum pause | 10 / 5 min | Compressor protection, measured from the device's last real state change, whoever caused it |
 | Quiet hours | off, 22:00–07:00 | No dehumidifying in this time, except on critical mold risk |
-| Airing hint | on | Notify when a room should be aired (see **Airing hint** below), at most every 2 hours. Off = the hint is still shown in the panel |
+| Airing notification | on | Notify when a room should be aired (see **Airing hint** below), at most every 2 hours. Off = the hint is still shown in the panel |
 | Prefer airing | off | While airing is recommended, wait 30 minutes before starting the dehumidifier (not on critical mold risk) |
 
 More behaviour per room:
@@ -163,7 +163,7 @@ More behaviour per room:
 - **Water tank full** - with a tank-full binary sensor (set under **Devices**, suggested from the same
   device), RoomMind sends no commands, notifies once and shows "water tank full".
 - **Fallback to heating** - while the dehumidifier cannot work (tank full or the device unavailable),
-  mold-prevention heating steps in, even if the room has it switched off.
+  preventive heating steps in, even if the room has it switched off.
 - **Status** - the room view and its card show "dehumidifier on · down to 50 % · today 2 h 5 min",
   why it is paused (window, quiet hours, tank), and the airing hint. Today's runtime starts at zero
   after a Home Assistant restart. Once a room has a dehumidifier, the overview bar adds
