@@ -909,18 +909,10 @@ async def test_migrate_mold_intensity_empty_string_to_none(store):
 
 
 @pytest.mark.asyncio
-async def test_window_close_delay_of_zero_becomes_inherit_before_a_global_value_exists(store):
-    """Every room stored 0 as default; without a global value that 0 was never a choice."""
+async def test_a_rooms_own_window_close_delay_is_dropped(store):
+    """The close delay is a global setting only; stored room values go."""
     rooms = {"a": {"area_id": "a", "window_close_delay": 0}, "b": {"area_id": "b", "window_close_delay": 120}}
     store._store.async_load = AsyncMock(return_value={"rooms": rooms, "settings": {}})
     await store.async_load()
-    assert store.get_rooms()["a"]["window_close_delay"] is None
-    assert store.get_rooms()["b"]["window_close_delay"] == 120
-
-
-@pytest.mark.asyncio
-async def test_window_close_delay_of_zero_stays_once_a_global_value_exists(store):
-    rooms = {"a": {"area_id": "a", "window_close_delay": 0}}
-    store._store.async_load = AsyncMock(return_value={"rooms": rooms, "settings": {"window_close_delay": 300}})
-    await store.async_load()
-    assert store.get_rooms()["a"]["window_close_delay"] == 0
+    assert "window_close_delay" not in store.get_rooms()["a"]
+    assert "window_close_delay" not in store.get_rooms()["b"]

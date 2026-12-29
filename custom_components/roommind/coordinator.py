@@ -144,7 +144,6 @@ from .utils.schedule_utils import (
     price_shifted,
 )
 from .utils.sensor_utils import read_sensor_value
-from .utils.settings_resolver import effective
 from .utils.temp_utils import ha_temp_to_celsius
 
 _LOGGER = logging.getLogger(__name__)
@@ -1309,7 +1308,7 @@ class RoomMindCoordinator(
                 area_id,
                 raw_state,
                 room.get("window_open_delay", 0),
-                effective(room, settings, "window_close_delay").value,
+                settings.get("window_close_delay", 0),
             )
         if window_open or window_pending:
             mode = MODE_IDLE

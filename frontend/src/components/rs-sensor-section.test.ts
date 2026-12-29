@@ -5,29 +5,27 @@ import type { HomeAssistant } from "../types";
 
 afterEach(() => document.body.replaceChildren());
 
-async function view(windowCloseDelay: number | null) {
+async function fields(editing: boolean) {
   const el = new RsSensorSection();
   el.hass = { language: "en", states: {}, entities: {}, devices: {} } as unknown as HomeAssistant;
+  el.area = { area_id: "living" } as unknown as RsSensorSection["area"];
   el.windowSensors = new Set(["binary_sensor.w"]);
-  el.windowCloseDelay = windowCloseDelay;
-  el.effective = {
-    window_close_delay: { value: windowCloseDelay ?? 300, source: "global" },
-  };
+  el.windowOpenDelay = 30;
+  el.editing = editing;
   document.body.append(el);
   await el.updateComplete;
-  // The rows render their texts from properties, in their own shadow roots
-  return [...el.shadowRoot!.querySelectorAll("rs-list-row")]
-    .map((row) => {
-      const r = row as unknown as { heading?: string; secondary?: string };
-      return `${r.heading ?? ""} ${r.secondary ?? ""}`;
+  // Fields and rows render their texts from properties, in their own shadow roots
+  return [...el.shadowRoot!.querySelectorAll("rs-number-field, rs-list-row")]
+    .map((node) => {
+      const n = node as unknown as { label?: string; secondary?: string };
+      return `${n.label ?? ""} ${n.secondary ?? ""}`;
     })
     .join("\n");
 }
 
-test("a room without its own close delay shows the inherited one", async () => {
-  expect(await view(null)).toContain("300 s");
-});
-
-test("a room's own close delay wins", async () => {
-  expect(await view(60)).toContain("60 s");
+test("a room sets the pause delay but no resume delay", async () => {
+  const edit = await fields(true);
+  expect(edit).toContain("Pause after");
+  expect(edit).not.toContain("Resume after");
+  expect(await fields(false)).not.toContain("Resume after");
 });

@@ -76,7 +76,6 @@ class _Rule:
 
 
 RULES: dict[str, _Rule] = {
-    "window_close_delay": _Rule("window_close_delay", "window_close_delay", 0),
     "mold_prevention_intensity": _Rule(
         "mold_prevention_intensity", "mold_prevention_intensity", DEFAULT_MOLD_PREVENTION_INTENSITY, unset=("",)
     ),
