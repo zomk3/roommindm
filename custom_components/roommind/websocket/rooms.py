@@ -36,6 +36,7 @@ from ..const import (
     ROOM_FAN_MODES,
     VENTILATION_DOMAINS,
     build_override_live,
+    is_heat_source_override_active,
     is_override_suppressed,
 )
 from ..control.direct_valve import async_release_valve
@@ -211,6 +212,8 @@ _ROOM_SAVE_FIELDS = (
     "heat_source_outdoor_threshold",
     "heat_source_ac_min_outdoor",
     "heat_source_price_aware",
+    "heat_source_schedules",
+    "heat_source_schedule_selector_entity",
     "valve_protection_exclude",
     "climate_control_enabled",
     "learning_enabled",
@@ -453,6 +456,20 @@ async def websocket_list_rooms(
             "cover_reason": live.get("cover_reason", ""),
             "active_cover_schedule_index": live.get("active_cover_schedule_index", -1),
             "active_heat_sources": live.get("active_heat_sources"),
+            "heat_source_mode": live.get("heat_source_mode", "auto"),
+            "heat_source_mode_origin": live.get("heat_source_mode_origin", "default"),
+            "heat_source_override": (
+                room_config.get("heat_source_override") if is_heat_source_override_active(room_config) else None
+            ),
+            "heat_source_override_until": (
+                room_config.get("heat_source_override_until") if is_heat_source_override_active(room_config) else None
+            ),
+            "heat_source_schedule_index": live.get("heat_source_schedule_index", -1),
+            "heat_source_next_change": live.get("heat_source_next_change"),
+            "heat_source_waiting": live.get("heat_source_waiting", False),
+            "heat_source_reason": live.get("heat_source_reason", ""),
+            "heat_source_configuration_warning": live.get("heat_source_configuration_warning", ""),
+            "heat_source_schedule_warnings": live.get("heat_source_schedule_warnings", []),
             "learning_paused_reason": learning_paused_reason,
             "heating_blocked_by_cooling": live.get("heating_blocked_by_cooling", False),
             "cooling_interlock_reason": live.get("cooling_interlock_reason"),
@@ -684,6 +701,8 @@ _DEVICE_SCHEMA = vol.Schema(
         vol.Optional("heat_source_outdoor_threshold"): vol.All(vol.Coerce(float), vol.Range(min=-20, max=25)),
         vol.Optional("heat_source_ac_min_outdoor"): vol.All(vol.Coerce(float), vol.Range(min=-30, max=40)),
         vol.Optional("heat_source_price_aware"): bool,
+        vol.Optional("heat_source_schedules"): [{vol.Required("entity_id"): str}],
+        vol.Optional("heat_source_schedule_selector_entity"): str,
         vol.Optional("climate_control_enabled"): bool,
         vol.Optional("learning_enabled"): bool,
         vol.Optional("ac_morning_boost"): bool,

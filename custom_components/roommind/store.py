@@ -27,6 +27,7 @@ from .const import (
     DEFAULT_OVERRIDE_DURATION_MINUTES,
     DEFAULT_ROOM_FAN_MODE,
     DOMAIN,
+    HEAT_SOURCE_MODES,
     OVERRIDE_DURATION_SCHEDULE,
     presence_override_from_legacy,
 )
@@ -119,6 +120,13 @@ def _migrate_room(room: dict) -> dict:
     _migrate_room_temps(room)
     _migrate_mold_intensity(room)
     _migrate_override_fields(room)
+    room.setdefault("heat_source_schedules", [])
+    room.setdefault("heat_source_schedule_selector_entity", "")
+    room.setdefault("heat_source_override", None)
+    room.setdefault("heat_source_override_until", None)
+    if room["heat_source_override"] not in HEAT_SOURCE_MODES:
+        room["heat_source_override"] = None
+        room["heat_source_override_until"] = None
     migrate_heat_pump_devices(room.get("devices", []))
     ensure_room_has_devices(room)
     _migrate_dehumidifier_upper(room)
@@ -531,6 +539,10 @@ class RoomMindStore:
             ),
             "heat_source_ac_min_outdoor": config.get("heat_source_ac_min_outdoor", DEFAULT_HEAT_SOURCE_AC_MIN_OUTDOOR),
             "heat_source_price_aware": config.get("heat_source_price_aware", False),
+            "heat_source_schedules": config.get("heat_source_schedules", []),
+            "heat_source_schedule_selector_entity": config.get("heat_source_schedule_selector_entity", ""),
+            "heat_source_override": config.get("heat_source_override"),
+            "heat_source_override_until": config.get("heat_source_override_until"),
             "climate_control_enabled": config.get("climate_control_enabled", True),
             "learning_enabled": config.get("learning_enabled", True),
             "ac_morning_boost": config.get("ac_morning_boost", False),

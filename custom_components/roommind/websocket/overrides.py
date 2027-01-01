@@ -11,12 +11,17 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
 from ..const import (
+    CLIMATE_MODE_COOL_ONLY,
+    HEAT_SOURCE_MODE_AUTO,
+    HEAT_SOURCE_MODES,
     OVERRIDE_CUSTOM,
     OVERRIDE_ENDS,
     OVERRIDE_TYPES,
 )
 from ..store import get_store
 from ..utils.schedule_utils import (
+    heat_source_override_hold_until,
+    heat_source_override_until_for_room,
     mask_override_band,
     override_hold_until,
     override_preset_band,
@@ -198,4 +203,127 @@ async def websocket_covers_clear_override(
         coordinator.clear_cover_override(area_id)
         await coordinator.async_request_refresh()
 
+    connection.send_result(msg["id"], {"success": True})
+
+
+# ---------------------------------------------------------------------------
+# Heat source override: independent from the temperature override
+# ---------------------------------------------------------------------------
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "roommind/heat_source_override/set",
+        vol.Required("area_id"): str,
+        vol.Required("source"): vol.In(HEAT_SOURCE_MODES),
+        vol.Optional("duration"): vol.Coerce(float),
+        vol.Optional("permanent", default=False): bool,
+        vol.Optional("until_schedule_change", default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def websocket_heat_source_override_set(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg: dict,
+) -> None:
+    """Force auto, AC-only or radiators-only for a room."""
+    store = get_store(hass)
+    area_id = msg["area_id"]
+    room = store.get_room(area_id)
+    if room is None:
+        _send_error(connection, msg["id"], "not_found", "room_not_found", "Room '{area_id}' not found", area_id=area_id)
+        return
+    if room.get("is_outdoor", False):
+        _send_error(
+            connection,
+            msg["id"],
+            "invalid",
+            "heat_source_outdoor_room",
+            "Outdoor rooms do not have heat source control",
+        )
+        return
+
+    source = msg["source"]
+    climate_mode = room.get("climate_mode", "auto")
+    if climate_mode == CLIMATE_MODE_COOL_ONLY:
+        _send_error(
+            connection,
+            msg["id"],
+            "invalid",
+            "heat_source_cool_only",
+            "A heat-source override cannot be used in cool_only mode",
+        )
+        return
+    if source != HEAT_SOURCE_MODE_AUTO:
+        devices = room.get("devices", [])
+        has_ac = any(device.get("type") == "ac" for device in devices)
+        has_trv = any(device.get("type") == "trv" for device in devices)
+        if not has_ac or not has_trv or not room.get("temperature_sensor"):
+            _send_error(
+                connection,
+                msg["id"],
+                "invalid",
+                "heat_source_needs_both",
+                "A forced heat source requires a full-control room with both AC and radiators",
+            )
+            return
+
+    duration = msg.get("duration")
+    permanent = msg.get("permanent", False)
+    until_schedule_change = msg.get("until_schedule_change", False)
+    if sum((duration is not None, permanent, until_schedule_change)) > 1:
+        _send_error(connection, msg["id"], "invalid", "override_end_conflict", "Set only one override end")
+        return
+    if duration is not None and duration <= 0:
+        _send_error(
+            connection, msg["id"], "invalid", "override_duration_not_positive", "Duration must be longer than zero"
+        )
+        return
+
+    now = time.time()
+    if duration is not None:
+        override_until = now + duration * 3600
+    elif permanent:
+        override_until = None
+    elif until_schedule_change:
+        override_until = heat_source_override_hold_until(hass, room, now)
+    else:
+        override_until = heat_source_override_until_for_room(hass, room, now)
+
+    await store.async_update_room(
+        area_id,
+        {"heat_source_override": source, "heat_source_override_until": override_until},
+    )
+    coordinator = _get_coordinator(hass)
+    if coordinator:
+        await coordinator.async_request_refresh()
+    connection.send_result(msg["id"], {"success": True, "heat_source_override_until": override_until})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "roommind/heat_source_override/clear",
+        vol.Required("area_id"): str,
+    }
+)
+@websocket_api.async_response
+async def websocket_heat_source_override_clear(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg: dict,
+) -> None:
+    """Clear the source override and return to the source schedule."""
+    store = get_store(hass)
+    area_id = msg["area_id"]
+    if store.get_room(area_id) is None:
+        _send_error(connection, msg["id"], "not_found", "room_not_found", "Room '{area_id}' not found", area_id=area_id)
+        return
+    await store.async_update_room(
+        area_id,
+        {"heat_source_override": None, "heat_source_override_until": None},
+    )
+    coordinator = _get_coordinator(hass)
+    if coordinator:
+        await coordinator.async_request_refresh()
     connection.send_result(msg["id"], {"success": True})

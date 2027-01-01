@@ -18,6 +18,7 @@ import {
   COVER_OPEN,
   DAY_GROUPS,
   blockPosition,
+  blockSource,
   blockTemps,
   clearDay,
   copyDay,
@@ -37,8 +38,11 @@ import {
   withPosition,
   withPositions,
   withPreheat,
+  withSource,
+  withSources,
   withTemps,
   type BlockPreheat,
+  type HeatSourceScheduleMode,
   type ScheduleBlock,
   timeRange,
   type Week,
@@ -112,7 +116,7 @@ export class RsScheduleEditor extends LitElement {
   @property({ type: String }) public roomId = "";
   @property({ attribute: false }) public rooms: Record<string, RoomConfig> = {};
   /** "cover" for a cover schedule, "climate" for a room temperature one, "" = from its use. */
-  @property({ type: String }) public kind: "" | "climate" | "cover" = "";
+  @property({ type: String }) public kind: "" | "climate" | "cover" | "heat_source" = "";
   @property({ type: String }) public scheduleOffAction: "eco" | "off" = "eco";
   /** Global control mode: only MPC rooms pre-heat (block `preheat`). */
   @property({ type: String }) public controlMode: "mpc" | "bangbang" = "mpc";
@@ -665,8 +669,12 @@ export class RsScheduleEditor extends LitElement {
   }
 
   private _change(week: Week) {
-    // A cover block without position closes the covers: every block gets one written
-    this._week = this._cover || this._coverUsers().length ? withPositions(week) : week;
+    // Source blocks always carry an explicit mode; cover blocks an explicit position.
+    this._week = this._source
+      ? withSources(week)
+      : this._cover || this._coverUsers().length
+        ? withPositions(week)
+        : week;
     if (this._open && !this._week[this._open.day]?.[this._open.index]) this._closeBlock();
     this._scheduleSave();
   }
@@ -763,8 +771,14 @@ export class RsScheduleEditor extends LitElement {
    * A cover schedule: asked for by the page that opened it, else used only for covers, else
    * used by no room and its blocks carry positions.
    */
+  private get _source(): boolean {
+    if (this.kind) return this.kind === "heat_source";
+    return Object.values(this._rooms).some((room) => this._uses(room.heat_source_schedules));
+  }
+
   private get _cover(): boolean {
     if (this.kind) return this.kind === "cover";
+    if (this._source) return false;
     const rooms = Object.values(this._rooms);
     const climate = rooms.some((r) => this._uses(r.schedules));
     const cover = rooms.some((r) => this._uses(r.cover_schedules));
@@ -797,8 +811,15 @@ export class RsScheduleEditor extends LitElement {
       }));
   }
 
+  private _sourceUsers(rooms: Record<string, RoomConfig> = this._rooms): UsingRoom[] {
+    return Object.values(rooms)
+      .filter((room) => this._uses(room.heat_source_schedules))
+      .map((room) => this._using(room));
+  }
+
   /** Rooms using the helper the way this page edits it. */
   private _users(rooms: Record<string, RoomConfig> = this._rooms): UsingRoom[] {
+    if (this._source) return this._sourceUsers(rooms);
     return this._cover ? this._coverUsers(rooms) : this._climateUsers(rooms);
   }
 
@@ -862,6 +883,14 @@ export class RsScheduleEditor extends LitElement {
     return formatPercent(pos, this.hass);
   }
 
+  private _sourceText(block: ScheduleBlock): string {
+    const mode = blockSource(block);
+    const l = this.hass.language;
+    if (mode === "ac") return localize("heat_source.mode_ac", l);
+    if (mode === "radiators") return localize("heat_source.mode_radiators", l);
+    return localize("heat_source.mode_auto", l);
+  }
+
   /** Cover blocks: the more closed, the stronger the tint. */
   private _coverLook() {
     const days = this._dayNames("long");
@@ -878,7 +907,28 @@ export class RsScheduleEditor extends LitElement {
     };
   }
 
+  private _sourceLook() {
+    const days = this._dayNames("long");
+    return (block: ScheduleBlock, day: number): BlockLook => {
+      const mode = blockSource(block);
+      const text = this._sourceText(block);
+      return {
+        label: text,
+        short: text,
+        description: `${days[day]} ${this._range(block)}, ${text}`,
+        color:
+          mode === "auto"
+            ? "var(--secondary-text-color)"
+            : mode === "ac"
+              ? "var(--rs-cool)"
+              : "var(--rs-heat)",
+        tint: mode === "auto" ? 8 : 24,
+      };
+    };
+  }
+
   private _lookFactory(rooms: RoomConfig[]) {
+    if (this._source) return this._sourceLook();
     if (this._cover) return this._coverLook();
     const coolOnly = rooms.length > 0 && rooms.every((r) => r.climate_mode === "cool_only");
     const ref = rooms[0];
@@ -1130,6 +1180,23 @@ export class RsScheduleEditor extends LitElement {
 
   private _renderLegend(modeRooms: RoomConfig[]) {
     const l = this.hass.language;
+    if (this._source) {
+      return html`<div class="legend">
+        <span
+          ><i class="swatch" style="--swatch:var(--secondary-text-color);--swatch-tint:8%"></i>
+          <b>${localize("heat_source.mode_auto", l)}</b>
+          ${localize("heat_source.legend_auto", l)}</span
+        >
+        <span
+          ><i class="swatch" style="--swatch:var(--rs-cool);--swatch-tint:24%"></i>
+          <b>${localize("heat_source.mode_ac", l)}</b></span
+        >
+        <span
+          ><i class="swatch" style="--swatch:var(--rs-heat);--swatch-tint:24%"></i>
+          <b>${localize("heat_source.mode_radiators", l)}</b></span
+        >
+      </div>`;
+    }
     if (this._cover) {
       return html`<div class="legend">
         <span
@@ -1262,10 +1329,22 @@ export class RsScheduleEditor extends LitElement {
         return html`<rs-list-row
           ?clickable=${editable}
           ?chevron=${editable}
-          icon=${this._cover ? "mdi:blinds" : usesComfort(b) ? "mdi:sofa" : "mdi:thermometer"}
+          icon=${
+            this._source
+              ? blockSource(b) === "ac"
+                ? "mdi:air-conditioner"
+                : blockSource(b) === "radiators"
+                  ? "mdi:radiator"
+                  : "mdi:autorenew"
+              : this._cover
+                ? "mdi:blinds"
+                : usesComfort(b)
+                  ? "mdi:sofa"
+                  : "mdi:thermometer"
+          }
           icon-color=${lk.color}
           .heading=${this._range(b)}
-          .value=${this._cover ? this._positionText(b) : this._tempText(b, true)}
+          .value=${this._source ? this._sourceText(b) : this._cover ? this._positionText(b) : this._tempText(b, true)}
           data-day=${day}
           data-index=${index}
           @row-click=${(e: Event) => this._openBlock(day, index, e.currentTarget as HTMLElement)}
@@ -1344,9 +1423,11 @@ export class RsScheduleEditor extends LitElement {
       .nextDayName=${names[(open.day + 1) % 7]}
       .blockKey=${open.key}
       .cover=${this._cover}
-      .preheatSides=${preheatSides}
+      .heatSource=${this._source}
+      .preheatSides=${this._source ? "" : preheatSides}
       .gateOnly=${this._cover && users.length > 0 && users.every((u) => u.coverMode === "gate")}
       @block-position=${this._onFormPosition}
+      @block-source=${this._onFormSource}
       @block-preheat=${this._onFormPreheat}
       @block-times=${this._onFormTimes}
       @block-split=${this._onFormSplit}
@@ -1543,6 +1624,23 @@ export class RsScheduleEditor extends LitElement {
       start: block.start,
       end: block.end,
       data: withPosition(block.data, e.detail.position),
+    };
+    this._change(
+      this._week.map((day, d) =>
+        d === open.day ? day.map((b, i) => (i === open.index ? nextBlock : b)) : day,
+      ),
+    );
+  }
+
+  private _onFormSource(e: CustomEvent<{ source: HeatSourceScheduleMode }>) {
+    const open = this._open;
+    if (!open) return;
+    const block = this._week[open.day][open.index];
+    if (!block) return;
+    const nextBlock: ScheduleBlock = {
+      start: block.start,
+      end: block.end,
+      data: withSource(block.data, e.detail.source),
     };
     this._change(
       this._week.map((day, d) =>
@@ -1775,12 +1873,18 @@ export class RsScheduleEditor extends LitElement {
     const shifted: string[] = [];
     const selectorLast: string[] = [];
     for (const u of users) {
-      const list = (this._cover ? u.config.cover_schedules : u.config.schedules) ?? [];
+      const list = this._source
+        ? (u.config.heat_source_schedules ?? [])
+        : ((this._cover ? u.config.cover_schedules : u.config.schedules) ?? []);
       const index = list.findIndex((s) => s.entity_id === this.entityId);
       const rest = list.filter((s) => s.entity_id !== this.entityId);
       if (rest.length === 0) comfort.push(u.name);
       else if (
-        this._cover ? u.config.cover_schedule_selector_entity : u.config.schedule_selector_entity
+        this._source
+          ? u.config.heat_source_schedule_selector_entity
+          : this._cover
+            ? u.config.cover_schedule_selector_entity
+            : u.config.schedule_selector_entity
       ) {
         if (index < list.length - 1) shifted.push(u.name);
         else selectorLast.push(u.name);
@@ -1821,9 +1925,11 @@ export class RsScheduleEditor extends LitElement {
         effects.comfort.length
           ? html`<p>
               ${localize(
-                this._cover
-                  ? "schedule_editor.delete_effect_cover_none"
-                  : "schedule_editor.delete_effect_comfort",
+                this._source
+                  ? "schedule_editor.delete_effect_source_none"
+                  : this._cover
+                    ? "schedule_editor.delete_effect_cover_none"
+                    : "schedule_editor.delete_effect_comfort",
                 l,
                 {
                   rooms: join(effects.comfort),
@@ -1887,7 +1993,7 @@ export class RsScheduleEditor extends LitElement {
    */
   private async _dropFromRoom(
     room: RoomConfig,
-    kinds: Array<"climate" | "cover"> = ["climate", "cover"],
+    kinds: Array<"climate" | "cover" | "heat_source"> = ["climate", "cover", "heat_source"],
   ) {
     const changes: Record<string, unknown> = {};
     if (kinds.includes("climate") && this._uses(room.schedules)) {
@@ -1895,6 +2001,11 @@ export class RsScheduleEditor extends LitElement {
     }
     if (kinds.includes("cover") && this._uses(room.cover_schedules)) {
       changes.cover_schedules = (room.cover_schedules ?? []).filter(
+        (s) => s.entity_id !== this.entityId,
+      );
+    }
+    if (kinds.includes("heat_source") && this._uses(room.heat_source_schedules)) {
+      changes.heat_source_schedules = (room.heat_source_schedules ?? []).filter(
         (s) => s.entity_id !== this.entityId,
       );
     }
@@ -1913,7 +2024,11 @@ export class RsScheduleEditor extends LitElement {
       }
       // Built from the stored room, so a schedule added meanwhile is not dropped with it.
       const room = (await this._fetchRooms())[this.roomId];
-      if (room) await this._dropFromRoom(room, [this._cover ? "cover" : "climate"]);
+      if (room) {
+        await this._dropFromRoom(room, [
+          this._source ? "heat_source" : this._cover ? "cover" : "climate",
+        ]);
+      }
       this._dialog = null;
       this._closed();
     } catch (err) {

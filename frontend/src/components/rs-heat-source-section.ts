@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { property } from "lit/decorators.js";
 import { customElement } from "../utils/define";
-import type { ClimateMode, HomeAssistant } from "../types";
+import type { ClimateMode, HomeAssistant, RoomConfig, ScheduleEntry } from "../types";
 import { localize } from "../utils/localize";
 import { tokens } from "../styles/tokens";
 import { formStyles } from "../styles/form-styles";
@@ -10,6 +10,7 @@ import { formatTempLocale, tempUnit, toDisplayDelta } from "../utils/temperature
 import "./shared/rs-number-field";
 import "./shared/rs-info-icon";
 import "./shared/rs-list-row";
+import "./rs-heat-source-schedule";
 
 /** Mirrors HEAT_SOURCE_HYSTERESIS / HEAT_SOURCE_LARGE_GAP_MULTIPLIER (const.py). */
 const HYSTERESIS_K = 0.3;
@@ -34,6 +35,13 @@ export class RsHeatSourceSection extends LitElement {
   @property({ type: String }) public climateMode: ClimateMode = "auto";
   /** The AC limit is at the heating limit: the AC never heats (#476). */
   @property({ type: Boolean }) public acCoolOnly = false;
+  @property({ type: String }) public roomId = "";
+  @property({ attribute: false }) public rooms: Record<string, RoomConfig> = {};
+  @property({ type: String }) public roomName = "";
+  @property({ attribute: false }) public heatSourceSchedules: ScheduleEntry[] = [];
+  @property({ type: String }) public heatSourceScheduleSelectorEntity = "";
+  @property({ type: Number }) public activeScheduleIndex = -1;
+  @property({ type: String }) public configurationWarning = "";
 
   static styles = [
     tokens,
@@ -80,14 +88,25 @@ export class RsHeatSourceSection extends LitElement {
 
     if (!this.editing) {
       return html`<rs-list-row
-        clickable
-        chevron
-        icon="mdi:swap-horizontal"
-        .heading=${localize("heat_source.toggle", l)}
-        .secondary=${this._ruleText()}
-        .value=${localize(this.enabled ? "detail.on" : "detail.off", l)}
-        @row-click=${this._fireEdit}
-      ></rs-list-row>`;
+          clickable
+          chevron
+          icon="mdi:swap-horizontal"
+          .heading=${localize("heat_source.toggle", l)}
+          .secondary=${this._ruleText()}
+          .value=${localize(this.enabled ? "detail.on" : "detail.off", l)}
+          @row-click=${this._fireEdit}
+        ></rs-list-row>
+        <rs-heat-source-schedule
+          .hass=${this.hass}
+          .rooms=${this.rooms}
+          .roomId=${this.roomId}
+          .roomName=${this.roomName}
+          .schedules=${this.heatSourceSchedules}
+          .selectorEntity=${this.heatSourceScheduleSelectorEntity}
+          .activeIndex=${this.activeScheduleIndex}
+          .configurationWarning=${this.configurationWarning}
+          .editing=${false}
+        ></rs-heat-source-schedule>`;
     }
 
     const both = this.primaryDelta * BOTH_MULTIPLIER + HYSTERESIS_K;
@@ -166,6 +185,20 @@ export class RsHeatSourceSection extends LitElement {
             </div>`
           : nothing
       }
+      <div class="group">
+        <h4 class="group-title">${localize("room.section.heat_source_schedule", l)}</h4>
+        <rs-heat-source-schedule
+          .hass=${this.hass}
+          .rooms=${this.rooms}
+          .roomId=${this.roomId}
+          .roomName=${this.roomName}
+          .schedules=${this.heatSourceSchedules}
+          .selectorEntity=${this.heatSourceScheduleSelectorEntity}
+          .activeIndex=${this.activeScheduleIndex}
+          .configurationWarning=${this.configurationWarning}
+          .editing=${true}
+        ></rs-heat-source-schedule>
+      </div>
     `;
   }
 

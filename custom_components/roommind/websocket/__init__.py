@@ -12,7 +12,13 @@ from .model import (
     websocket_thermal_reset,
     websocket_thermal_reset_all,
 )
-from .overrides import websocket_covers_clear_override, websocket_override_clear, websocket_override_set
+from .overrides import (
+    websocket_covers_clear_override,
+    websocket_heat_source_override_clear,
+    websocket_heat_source_override_set,
+    websocket_override_clear,
+    websocket_override_set,
+)
 from .rooms import (
     websocket_delete_room,
     websocket_device_rooms,
@@ -42,6 +48,8 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_delete_room)
     websocket_api.async_register_command(hass, websocket_override_set)
     websocket_api.async_register_command(hass, websocket_override_clear)
+    websocket_api.async_register_command(hass, websocket_heat_source_override_set)
+    websocket_api.async_register_command(hass, websocket_heat_source_override_clear)
     websocket_api.async_register_command(hass, websocket_get_settings)
     websocket_api.async_register_command(hass, websocket_save_settings)
     websocket_api.async_register_command(hass, websocket_get_analytics)

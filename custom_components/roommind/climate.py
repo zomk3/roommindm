@@ -40,6 +40,8 @@ from .const import (
     DEFAULT_COMFORT_HEAT,
     DEFAULT_OUTDOOR_HEATING_MAX,
     DOMAIN,
+    HEAT_SOURCE_MODE_AUTO,
+    HEAT_SOURCE_MODES,
     MAX_TARGET_TEMP,
     MIN_TARGET_TEMP,
     MODE_COOLING,
@@ -49,6 +51,7 @@ from .const import (
     OVERRIDE_ECO,
     OVERRIDE_OFF,
     OVERRIDE_TURN_ON_REFRESH_DELAY_S,
+    is_heat_source_override_active,
     is_override_active,
     is_override_off,
 )
@@ -61,6 +64,8 @@ from .utils.area_utils import rooms_with_area
 from .utils.device_utils import get_ac_eids, get_trv_eids
 from .utils.schedule_utils import (
     band_in_force,
+    heat_source_override_hold_until,
+    heat_source_override_until_for_room,
     mask_override_band,
     override_hold_until,
     override_preset_band,
@@ -103,6 +108,18 @@ SET_OVERRIDE_SCHEMA: dict[Any, Any] = {
     vol.Optional(ATTR_UNTIL_NEXT_CHANGE): cv.boolean,
 }
 
+SERVICE_SET_HEAT_SOURCE_OVERRIDE = "set_heat_source_override"
+SERVICE_CLEAR_HEAT_SOURCE_OVERRIDE = "clear_heat_source_override"
+ATTR_SOURCE = "source"
+ATTR_PERMANENT = "permanent"
+SET_HEAT_SOURCE_OVERRIDE_SCHEMA: dict[Any, Any] = {
+    vol.Required(ATTR_SOURCE): vol.In(HEAT_SOURCE_MODES),
+    vol.Exclusive(ATTR_DURATION, "source_override_end"): cv.positive_time_period,
+    vol.Exclusive(ATTR_UNTIL, "source_override_end"): cv.datetime,
+    vol.Optional(ATTR_UNTIL_NEXT_CHANGE): cv.boolean,
+    vol.Optional(ATTR_PERMANENT): cv.boolean,
+}
+
 
 def _create_room_climates(
     coordinator: RoomMindCoordinator,
@@ -141,6 +158,13 @@ def async_register_actions(hass: HomeAssistant) -> None:
         schema=SET_OVERRIDE_SCHEMA,
         func=_async_handle_set_override,
     )
+    for action, schema, handler in (
+        (SERVICE_SET_HEAT_SOURCE_OVERRIDE, SET_HEAT_SOURCE_OVERRIDE_SCHEMA, _async_handle_set_heat_source_override),
+        (SERVICE_CLEAR_HEAT_SOURCE_OVERRIDE, {}, _async_handle_clear_heat_source_override),
+    ):
+        service.async_register_platform_entity_service(
+            hass, DOMAIN, action, entity_domain=CLIMATE_DOMAIN, schema=schema, func=handler
+        )
 
 
 async def _async_handle_set_override(entity: ClimateEntity, call: ServiceCall) -> None:
@@ -152,6 +176,34 @@ async def _async_handle_set_override(entity: ClimateEntity, call: ServiceCall) -
             translation_placeholders={"entity_id": entity.entity_id, "action": f"{DOMAIN}.{SERVICE_SET_OVERRIDE}"},
         )
     await entity.async_set_override_with_end(dict(call.data))
+
+
+async def _async_handle_set_heat_source_override(entity: ClimateEntity, call: ServiceCall) -> None:
+    """Route the independent source override to a room climate entity."""
+    if not isinstance(entity, RoomMindRoomClimate):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="action_not_supported",
+            translation_placeholders={
+                "entity_id": entity.entity_id,
+                "action": f"{DOMAIN}.{SERVICE_SET_HEAT_SOURCE_OVERRIDE}",
+            },
+        )
+    await entity.async_set_heat_source_override_with_end(dict(call.data))
+
+
+async def _async_handle_clear_heat_source_override(entity: ClimateEntity, call: ServiceCall) -> None:
+    """Restore the source schedule through the room climate entity."""
+    if not isinstance(entity, RoomMindRoomClimate):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="action_not_supported",
+            translation_placeholders={
+                "entity_id": entity.entity_id,
+                "action": f"{DOMAIN}.{SERVICE_CLEAR_HEAT_SOURCE_OVERRIDE}",
+            },
+        )
+    await entity.async_clear_heat_source_override()
 
 
 def _current_band(coordinator: RoomMindCoordinator, area_id: str, room: dict) -> tuple[float | None, float | None]:
@@ -600,9 +652,19 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
         room = self._room()
         live = self._live()
         until = room.get("override_until") if self._override_in_force() else None
+        source_override_active = is_heat_source_override_active(room)
+        source_until = room.get("heat_source_override_until") if source_override_active else None
         vacation_until = self._store().get_settings().get("vacation_until")
         return {
             "override_until": dt_util.utc_from_timestamp(until).isoformat() if until else None,
+            "heat_source_mode": live.get("heat_source_mode", "auto"),
+            "heat_source_mode_origin": live.get("heat_source_mode_origin", "default"),
+            "heat_source_override": room.get("heat_source_override") if source_override_active else None,
+            "heat_source_override_until": (
+                dt_util.utc_from_timestamp(source_until).isoformat() if source_until else None
+            ),
+            "heat_source_waiting": bool(live.get("heat_source_waiting", False)),
+            "heat_source_configuration_warning": live.get("heat_source_configuration_warning", ""),
             "window_open": bool(live.get("window_open", False)),
             "presence_away": bool(live.get("presence_away", False)),
             "occupancy_vacant": bool(live.get("occupancy_vacant", False)),
@@ -805,6 +867,72 @@ class RoomMindRoomClimate(_RoomPerWrite, RoomMindRoomEntity, ClimateEntity):
         if heat is not None and cool is not None and cool < heat:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="override_cool_below_heat")
         await self._async_set_override(heat, cool, override_type, end)
+
+    def _heat_source_override_end(self, data: dict[str, Any]) -> float | None:
+        """Resolve a source-override end using the source schedule, never the temperature one."""
+        duration: timedelta | None = data.get(ATTR_DURATION)
+        until: datetime | None = data.get(ATTR_UNTIL)
+        until_next = data.get(ATTR_UNTIL_NEXT_CHANGE, False)
+        permanent = data.get(ATTR_PERMANENT, False)
+        if sum((duration is not None, until is not None, until_next, permanent)) > 1:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="override_end_conflict")
+        if until_next:
+            return heat_source_override_hold_until(self.coordinator.hass, self._room())
+        if permanent:
+            return None
+        if duration is not None:
+            if duration.total_seconds() <= 0:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN, translation_key="override_duration_not_positive"
+                )
+            return time.time() + duration.total_seconds()
+        if until is not None:
+            if until.tzinfo is None:
+                until = until.replace(tzinfo=dt_util.get_default_time_zone())
+            timestamp = until.timestamp()
+            if timestamp <= time.time():
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="override_until_in_past")
+            return timestamp
+        return heat_source_override_until_for_room(self.coordinator.hass, self._room())
+
+    async def async_set_heat_source_override_with_end(self, data: dict[str, Any]) -> None:
+        """Set auto/AC/radiators independently of the temperature override."""
+        room = self._room()
+        if room.get("is_outdoor", False):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="outdoor_room_no_control",
+                translation_placeholders={"entity_id": self.entity_id},
+            )
+        source = data[ATTR_SOURCE]
+        climate_mode = room.get("climate_mode", "auto")
+        if climate_mode == CLIMATE_MODE_COOL_ONLY:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="heat_source_cool_only")
+        if source != HEAT_SOURCE_MODE_AUTO and (
+            not get_ac_eids(room.get("devices", []))
+            or not get_trv_eids(room.get("devices", []))
+            or not room.get("temperature_sensor")
+        ):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="heat_source_needs_both")
+        override_until = self._heat_source_override_end(data)
+        await self._store().async_update_room(
+            self._area_id,
+            {
+                "heat_source_override": source,
+                "heat_source_override_until": override_until,
+            },
+        )
+        self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()
+
+    async def async_clear_heat_source_override(self) -> None:
+        """Return to the source schedule without touching the temperature override."""
+        await self._store().async_update_room(
+            self._area_id,
+            {"heat_source_override": None, "heat_source_override_until": None},
+        )
+        self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Off switches the room's devices off and stops control; heat/cool/heat_cool pick the climate mode."""

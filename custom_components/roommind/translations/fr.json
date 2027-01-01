@@ -117,6 +117,15 @@
     "group_member_not_climate": {
       "message": "Le membre {entity_id} du groupe de compresseurs n'est pas une entité climatique."
     },
+    "heat_source_cool_only": {
+      "message": "Impossible d'imposer une source de chaleur en mode refroidissement seul."
+    },
+    "heat_source_needs_both": {
+      "message": "Imposer une source de chaleur nécessite une pièce en contrôle complet avec climatiseur et radiateurs."
+    },
+    "heat_source_outdoor_room": {
+      "message": "Les pièces extérieures n'ont pas de commande de source de chaleur."
+    },
     "helper_blocks_invalid": {
       "message": "{day} : cet assistant contient des blocs non valides."
     },
@@ -287,6 +296,36 @@
           "description": "S'applique jusqu'au prochain changement du planning actif. Sans planning, elle s'applique jusqu'à modification ; un planning illisible y met fin après 6 heures."
         }
       }
+    },
+    "set_heat_source_override": {
+      "name": "Définir la dérogation de source de chaleur",
+      "description": "Force temporairement le mode Auto, climatisation seule ou radiateurs seuls, indépendamment de la dérogation de température.",
+      "fields": {
+        "source": {
+          "name": "Source de chaleur",
+          "description": "Auto ignore temporairement une source forcée par le programme. Aucun repli sur l'autre source."
+        },
+        "duration": {
+          "name": "Durée",
+          "description": "Durée de la dérogation de source."
+        },
+        "until": {
+          "name": "Jusqu'à",
+          "description": "Quand la dérogation prend fin."
+        },
+        "until_next_change": {
+          "name": "Jusqu'au prochain changement du programme des sources",
+          "description": "Utilise le programme des sources, pas celui des températures."
+        },
+        "permanent": {
+          "name": "Permanent",
+          "description": "Conservé jusqu'à l'annulation de la dérogation."
+        }
+      }
+    },
+    "clear_heat_source_override": {
+      "name": "Restaurer le programme des sources",
+      "description": "Annule la dérogation de source et revient au programme sans modifier la dérogation de température."
     }
   },
   "selector": {
@@ -294,6 +333,13 @@
       "options": {
         "comfort": "Confort",
         "eco": "Éco"
+      }
+    },
+    "heat_source_mode": {
+      "options": {
+        "auto": "Auto",
+        "ac": "Climatisation seule",
+        "radiators": "Radiateurs seuls"
       }
     }
   }

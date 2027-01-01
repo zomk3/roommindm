@@ -162,6 +162,12 @@
       <ClimateEntityStateAttribute.CURRENT_TEMPERATURE: 'current_temperature'>: 20.5,
       'external_heat': False,
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Wohnzimmer',
+      'heat_source_configuration_warning': '',
+      'heat_source_mode': 'auto',
+      'heat_source_mode_origin': 'default',
+      'heat_source_override': None,
+      'heat_source_override_until': None,
+      'heat_source_waiting': False,
       <ClimateEntityStateAttribute.HVAC_ACTION: 'hvac_action'>: <HVACAction.HEATING: 'heating'>,
       <ClimateEntityCapabilityAttribute.HVAC_MODES: 'hvac_modes'>: list([
         <HVACMode.OFF: 'off'>,

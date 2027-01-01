@@ -110,6 +110,7 @@ class RoomStateMixin:
         compressor_protection_reason: str | None = None,
         compressor_protection_until: float | None = None,
         coil_dry: CoilDryRoomResult | None = None,
+        heat_source_live: dict[str, Any] | None = None,
         household_state: dict[str, Any] | None = None,
     ) -> dict:
         """Build the final room state dictionary."""
@@ -239,6 +240,21 @@ class RoomStateMixin:
             "cover_forced_reason": (cover_result.forced_reason if cover_eids else ""),
             "active_cover_schedule_index": (cover_result.active_cover_schedule_index if cover_eids else -1),
             "active_heat_sources": self.heat_source_states.get(area_id),
+            **(
+                heat_source_live
+                or {
+                    "heat_source_mode": "auto",
+                    "heat_source_mode_origin": "default",
+                    "heat_source_override": None,
+                    "heat_source_override_until": None,
+                    "heat_source_schedule_index": -1,
+                    "heat_source_next_change": None,
+                    "heat_source_waiting": False,
+                    "heat_source_reason": "",
+                    "heat_source_configuration_warning": "",
+                    "heat_source_schedule_warnings": [],
+                }
+            ),
             "ac_cheap_heating_allowed": bool(room.get("ac_cheap_heating_allowed", False)),
             **(household_state or {}),
             "compressor_protection_active": compressor_protection_reason is not None,

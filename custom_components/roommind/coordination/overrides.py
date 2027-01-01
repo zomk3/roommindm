@@ -11,6 +11,7 @@ from ..const import (
     OVERRIDE_TURN_ON_REFRESH_DELAY_S,
     PRESENCE_OVERRIDE_END,
     PRESENCE_OVERRIDE_END_DELAY_S,
+    is_heat_source_override_active,
     is_override_active,
     presence_override_mode,
 )
@@ -100,3 +101,30 @@ class OverrideSeedMixin:
         if current is None or any(current.get(k) != held.get(k) for k in _OVERRIDE_CLEARED):
             return
         await store.async_update_room(area_id, dict(_OVERRIDE_CLEARED))
+
+    def _expire_heat_source_override(self, room: dict) -> dict:
+        """Return the room without an expired source override and clear it race-safely."""
+        source = room.get("heat_source_override")
+        if source is None or is_heat_source_override_active(room):
+            return room
+        until = room.get("heat_source_override_until")
+        area_id = room.get("area_id", "unknown")
+        self.hass.async_create_task(self._async_end_heat_source_override_if_unchanged(area_id, source, until))
+        return {**room, "heat_source_override": None, "heat_source_override_until": None}
+
+    async def _async_end_heat_source_override_if_unchanged(
+        self, area_id: str, source: str, until: float | None
+    ) -> None:
+        """Do not erase a source override replaced while the room cycle was running."""
+        store = get_store(self.hass)
+        current = store.get_room(area_id)
+        if (
+            current is None
+            or current.get("heat_source_override") != source
+            or current.get("heat_source_override_until") != until
+        ):
+            return
+        await store.async_update_room(
+            area_id,
+            {"heat_source_override": None, "heat_source_override_until": None},
+        )
