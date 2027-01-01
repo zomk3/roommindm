@@ -128,6 +128,7 @@ class LearningMixin:
         power_fraction: float,
         window_open: bool,
         raw_open: bool,
+        external_heat: bool,
         q_residual: float,
         shading_factor: float | None,
         q_occupancy: float,
@@ -358,6 +359,7 @@ class LearningMixin:
                 ekf_pf=ekf_pf,
                 window_open=window_open,
                 raw_open=raw_open,
+                external_heat=external_heat,
                 q_residual=q_residual_training,
                 # A sun sensor's input already sits behind the covers where it should
                 shading_factor=(shading_factor if shading_factor is not None else 0.0) if room_solar is None else 1.0,

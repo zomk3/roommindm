@@ -79,7 +79,7 @@ def _own_entity_error(entity_id: str) -> RoomMindValidationError:
 
 def _validate_no_own_entities(config: dict, own_prefix: str) -> RoomMindValidationError | None:
     """Check that no RoomMind-owned entities are assigned. Returns the error or None."""
-    for field in ("thermostats", "acs", "window_sensors", "covers", "occupancy_sensors"):
+    for field in ("thermostats", "acs", "window_sensors", "covers", "occupancy_sensors", "external_heat_sensors"):
         for eid in config.get(field, []):
             if eid.split(".", 1)[-1].startswith(own_prefix):
                 return _own_entity_error(eid)

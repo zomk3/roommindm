@@ -14,8 +14,11 @@ from homeassistant.helpers import config_validation as cv
 from ..const import (
     CLIMATE_MODES,
     DEFAULT_CONTROL_MODE,
+    DEFAULT_EXTERNAL_HEAT_DELTA_OFF,
+    DEFAULT_EXTERNAL_HEAT_DELTA_ON,
     DEFAULT_OUTDOOR_HEATING_MAX,
     DOMAIN,
+    EXTERNAL_HEAT_DOMAINS,
     FAN_QUIET_TIME_PATTERN,
     HUMIDITY_DEVICE_DOMAINS,
     HUMIDITY_LIMIT_GAP,
@@ -197,6 +200,11 @@ _ROOM_SAVE_FIELDS = (
     "covers_window_hold",
     "cover_min_positions",
     "ignore_presence",
+    "external_heat_sensors",
+    "external_heat_delta_on",
+    "external_heat_delta_off",
+    "external_heat_power_threshold",
+    "external_heat_cooldown",
     "is_outdoor",
     "heat_source_orchestration",
     "heat_source_primary_delta",
@@ -294,6 +302,31 @@ def _validate_humidity_control(
     return None
 
 
+def _validate_external_heat(room: dict) -> tuple[str, str] | None:
+    """Check the merged room: a lit source must switch off below where it switched on.
+
+    Checked after the merge like the humidity limits, because the auto-save sends one field at a
+    time and a single delta must still be compared with the stored other one. The room's own
+    temperature sensor cannot also be the sensor next to the stove: it would compare with itself.
+
+    Args:
+        room: the stored room with the fields of this save merged in.
+
+    Returns ``(error code, message)`` or None.
+    """
+    delta_on = room.get("external_heat_delta_on", DEFAULT_EXTERNAL_HEAT_DELTA_ON)
+    delta_off = room.get("external_heat_delta_off", DEFAULT_EXTERNAL_HEAT_DELTA_OFF)
+    if delta_off >= delta_on:
+        return (
+            websocket_api.ERR_INVALID_FORMAT,
+            "The off gap of a heat source sensor must be below its on gap",
+        )
+    room_sensor = room.get("temperature_sensor", "")
+    if room_sensor and room_sensor in room.get("external_heat_sensors", []):
+        return "invalid_entity", f"'{room_sensor}' is the room temperature sensor, not a heat source sensor"
+    return None
+
+
 def _validate_no_duplicate_devices(config: dict) -> RoomMindValidationError | None:
     """Check for duplicate entity_ids in devices[]. Returns the error or None."""
     device_eids = [d["entity_id"] for d in config.get("devices", [])]
@@ -362,6 +395,8 @@ async def websocket_list_rooms(
             "heating_power": live.get("heating_power", 0),
             "device_setpoint": live.get("device_setpoint"),
             "window_open": live.get("window_open", False),
+            "external_heat_active": live.get("external_heat_active", False),
+            "external_heat_until": live.get("external_heat_until"),
             **build_override_live(
                 room_config,
                 suppressed=is_override_suppressed(room_config, settings, live.get("presence_away", False)),
@@ -599,6 +634,13 @@ _DEVICE_SCHEMA = vol.Schema(
         vol.Optional("schedules"): [{vol.Required("entity_id"): str}],
         vol.Optional("schedule_selector_entity"): str,
         vol.Optional("roommind_schedule_id"): str,
+        vol.Optional("external_heat_sensors"): [
+            vol.All(str, vol.Match(rf"^({'|'.join(EXTERNAL_HEAT_DOMAINS)})\.[a-z0-9_]+$"))
+        ],
+        vol.Optional("external_heat_delta_on"): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=20)),
+        vol.Optional("external_heat_delta_off"): vol.All(vol.Coerce(float), vol.Range(min=0, max=20)),
+        vol.Optional("external_heat_power_threshold"): vol.All(vol.Coerce(float), vol.Range(min=0, max=10000)),
+        vol.Optional("external_heat_cooldown"): vol.All(vol.Coerce(int), vol.Range(min=0, max=720)),
         vol.Optional("window_sensors"): [str],
         vol.Optional("window_open_delay"): vol.Coerce(int),
         vol.Optional("comfort_temp"): _TARGET_TEMP,
@@ -803,7 +845,10 @@ def _room_config_error(
         return "invalid_entity", err
     if err := _validate_no_duplicate_devices(config):
         return "duplicate_entity", err
-    return _validate_humidity_control(hass, area_id, {**rooms.get(area_id, {}), **config}, config, rooms)
+    merged = {**rooms.get(area_id, {}), **config}
+    if humidity_err := _validate_humidity_control(hass, area_id, merged, config, rooms):
+        return humidity_err
+    return _validate_external_heat(merged)
 
 
 async def _async_apply_room_configs(

@@ -523,9 +523,11 @@ export function buildChartSeries(
   const heatingBandData = band((p) => p.mode === "heating");
   const coolingBandData = band((p) => p.mode === "cooling");
   const windowBandData = band((p) => p.window_open);
+  const stoveBandData = band((p) => !!p.external_heat);
   const hasHeating = hasValue(heatingBandData);
   const hasCooling = hasValue(coolingBandData);
   const hasWindow = hasValue(windowBandData);
+  const hasStove = hasValue(stoveBandData);
   const dehumidifierBandData = band((p) => !!p.dehumidifier_on);
   const ventilationBandData = band((p) => !!p.ventilation);
   const hasDehumidifier = hasValue(dehumidifierBandData);
@@ -558,6 +560,24 @@ export function buildChartSeries(
       showSymbol: false,
       lineStyle: { width: 0 },
       areaStyle: { color: colors.cool, opacity: 0.55, origin: "start" },
+      tooltip: { show: false },
+      yAxisIndex: 0,
+      z: -1,
+      connectNulls: false,
+    });
+  }
+
+  // A stove or fireplace RoomMind does not control (#9): explains a rise the model did not expect
+  if (hasStove) {
+    series.push({
+      id: "external_heat_events",
+      type: "line",
+      name: localize("analytics.external_heat_period", l),
+      color: colors.heat,
+      data: stoveBandData,
+      showSymbol: false,
+      lineStyle: { width: 0 },
+      areaStyle: { color: colors.heat, opacity: 0.12, origin: "start" },
       tooltip: { show: false },
       yAxisIndex: 0,
       z: -1,
@@ -609,6 +629,24 @@ export function buildChartSeries(
       showSymbol: false,
       lineStyle: { width: 0 },
       areaStyle: { color: "rgba(38, 166, 154, 0.08)", origin: "start" },
+      tooltip: { show: false },
+      yAxisIndex: 0,
+      z: -1,
+      connectNulls: false,
+    });
+  }
+
+  // A stove or fireplace RoomMind does not control (#9): explains a rise the model did not expect
+  if (hasStove) {
+    series.push({
+      id: "external_heat_events",
+      type: "line",
+      name: localize("analytics.external_heat_period", l),
+      color: colors.heat,
+      data: stoveBandData,
+      showSymbol: false,
+      lineStyle: { width: 0 },
+      areaStyle: { color: colors.heat, opacity: 0.12, origin: "start" },
       tooltip: { show: false },
       yAxisIndex: 0,
       z: -1,
@@ -938,6 +976,7 @@ export function buildChartOptions(
             parts.push(localize("analytics.cooling_period", l));
           }
           if (closest.window_open) parts.push(localize("analytics.window_open_period", l));
+          if (closest.external_heat) parts.push(localize("analytics.external_heat_period", l));
           if (closest.dehumidifier_on) parts.push(localize("analytics.dehumidifier_period", l));
           if (closest.ventilation) parts.push(localize("analytics.ventilation_period", l));
           if (parts.length > 0) {

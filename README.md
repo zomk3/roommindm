@@ -65,7 +65,7 @@ RoomMind turns the thermostats, radiator valves and air conditioners you already
   </tr>
   <tr>
     <td>🏠 <b>Around the room</b></td>
-    <td>Pause while a window is open · cover shading, night close and cover schedules · mold risk with notifications and prevention · humidity limits with ventilation, dehumidifier, humidifier and AC dry · CO₂/VOC with ventilation control · electricity price shifts the target · valve protection · hints for low batteries, devices that do not respond and rooms that heat but stay cold</td>
+    <td>Pause while a window is open or a stove or fireplace burns · cover shading, night close and cover schedules · mold risk with notifications and prevention · humidity limits with ventilation, dehumidifier, humidifier and AC dry · CO₂/VOC with ventilation control · electricity price shifts the target · valve protection · hints for low batteries, devices that do not respond and rooms that heat but stay cold</td>
   </tr>
   <tr>
     <td>📊 <b>Insight</b></td>
@@ -261,7 +261,7 @@ The per-room switches `switch.roommind_{area_id}_cover_auto` and `switch.roommin
 | `hvac_action` | What RoomMind is doing: `heating`, `cooling`, `idle` or `off` |
 | Current temperature and humidity | The room's readings |
 
-Attributes: `override_until`, `window_open`, `presence_away`, `occupancy_vacant`, `vacation`. An open window shows as `idle` with `window_open: true`.
+Attributes: `override_until`, `window_open`, `presence_away`, `occupancy_vacant`, `vacation`, `external_heat`. An open window shows as `idle` with `window_open: true`, a burning stove or fireplace as `idle` with `external_heat: true`.
 
 How long a target or preset set here holds is chosen per room on the room page under Schedule → Manual changes:
 

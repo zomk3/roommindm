@@ -539,3 +539,24 @@ async def test_every_room_keeps_its_own_damper(store):
     await store.async_save_room("bedroom", {"devices": [_shared(damper_entities=["cover.bed"], damper_min_open=30)]})
     assert store.get_room("kitchen")["devices"] == [_shared(damper_entities=["cover.kitchen"], damper_min_open=30)]
     assert store.get_room("bedroom")["devices"][0]["damper_entities"] == ["cover.bed"]
+
+
+# ---------------------------------------------------------------------------
+# Unmanaged heat sources (stove, fireplace)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_update_external_heat_fields_merges(store):
+    """Saving only the external heat fields keeps the rest of the room."""
+    await store.async_load()
+    await store.async_save_room("stove_room", {"temperature_sensor": "sensor.room_temp"})
+    room = await store.async_save_room(
+        "stove_room",
+        {"external_heat_sensors": ["sensor.stove_temp"], "external_heat_delta_on": 4.0},
+    )
+
+    assert room["external_heat_sensors"] == ["sensor.stove_temp"]
+    assert room["external_heat_delta_on"] == 4.0
+    assert room["external_heat_delta_off"] == 1.5
+    assert room["temperature_sensor"] == "sensor.room_temp"

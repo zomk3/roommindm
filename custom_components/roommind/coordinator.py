@@ -102,6 +102,7 @@ from .managers.dehumidifier_manager import DehumidifierManager
 from .managers.device_response_manager import DeviceResponseManager
 from .managers.device_setpoint_tracker import DeviceSetpointTracker
 from .managers.ekf_training_manager import EkfTrainingManager
+from .managers.external_heat_manager import ExternalHeatManager, ExternalHeatThresholds
 from .managers.head_offset_tracker import HeadOffsetTracker, shared_offset_key
 from .managers.heat_source_observer import HeatSourceObserver
 from .managers.heat_source_orchestrator import DeviceCommand, HeatSourcePlan, evaluate_heat_sources
@@ -189,6 +190,7 @@ class RoomMindCoordinator(
         self._outdoor_unavailable_cycles: int = 0
         self._outdoor_warning_sent: bool = False
         self.window_manager = WindowManager()
+        self.external_heat_manager = ExternalHeatManager()
         self.previous_modes: dict[str, str] = {}
         self.model_manager: RoomModelManager = RoomModelManager()
         self._model_loaded = False
@@ -616,6 +618,7 @@ class RoomMindCoordinator(
                             "mode": mode,
                             "predicted_temp": predicted,
                             "window_open": rs.get("window_open", False),
+                            "external_heat": rs.get("external_heat_active", False),
                             "heating_power": rs.get("heating_power", 0),
                             "solar_irradiance": round(self.current_q_solar, 3),
                             "blind_position": rs.get("blind_position"),
@@ -849,6 +852,8 @@ class RoomMindCoordinator(
                 "heating_power": 0,
                 "device_setpoint": None,
                 "window_open": False,
+                "external_heat_active": False,
+                "external_heat_until": None,
                 "override_active": False,
                 "override_type": None,
                 "override_heat": None,
@@ -1351,6 +1356,20 @@ class RoomMindCoordinator(
             area_name=_get_area_name(self.hass, area_id),
         )
 
+        # Pause climate control while a stove or fireplace RoomMind does not control burns
+        # or cools down (#9): it heats the room on its own, and in auto mode its overshoot
+        # would start the AC. Like an open window it wins over overrides and every mode.
+        external_heat_eids: list[str] = room.get("external_heat_sensors", [])
+        external_heat_active = bool(external_heat_eids) and self.external_heat_manager.update(
+            area_id,
+            {eid: self.hass.states.get(eid) for eid in external_heat_eids},
+            current_temp,
+            ExternalHeatThresholds.from_room(room),
+        )
+        if external_heat_active:
+            mode = MODE_IDLE
+            power_fraction = 0.0
+
         climate_active = settings.get("climate_control_active", True) and room.get("climate_control_enabled", True)
         # Before this cycle's commands: the last ones had a cycle to show
         unresponsive = self._check_device_response(own_room, climate_active)
@@ -1733,7 +1752,7 @@ class RoomMindCoordinator(
         # The mode a room wanted before its uniform-mode group held it back; it still counts for the group (#533)
         group_wanted_mode: str | None = None
         uniform_held = False
-        if all_device_eids and climate_active and not window_open and not force_off:
+        if all_device_eids and climate_active and not window_open and not external_heat_active and not force_off:
             group_action = {MODE_HEATING: "heat", MODE_COOLING: "cool"}.get(mode)
             for eid in all_device_eids:
                 if self.compressor_manager.get_group_for_entity(eid) is None or eid in self._shared_ac.decisions:
@@ -1905,6 +1924,7 @@ class RoomMindCoordinator(
             disturbed=(
                 window_open
                 or raw_open
+                or external_heat_active
                 or not climate_active
                 or not has_external_sensor
                 or room.get("is_outdoor", False)
@@ -2000,7 +2020,8 @@ class RoomMindCoordinator(
             has_external_sensor=has_external_sensor,
             climate_active=climate_active,
             waiting_for_data=waiting_for_data,
-            window_open=window_open,
+            # A burning stove pauses the room like an open window: no dry run either
+            window_open=window_open or external_heat_active,
             force_off=force_off,
             current_temp=current_temp,
             compressor_forced_on=compressor_forced_on,
@@ -2209,6 +2230,7 @@ class RoomMindCoordinator(
             power_fraction=power_fraction,
             window_open=window_open,
             raw_open=raw_open,
+            external_heat=external_heat_active,
             q_residual=q_residual,
             shading_factor=shading_factor,
             room_solar=room_solar,
@@ -2259,6 +2281,7 @@ class RoomMindCoordinator(
             device_min_temp=device_min_temp,
             has_external_sensor=has_external_sensor,
             window_open=window_open,
+            external_heat_active=external_heat_active,
             presence_away=presence_away,
             occupancy_vacant=occupancy_vacant,
             force_off=force_off,

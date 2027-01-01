@@ -31,6 +31,7 @@ from ..managers.cooling_interlock import CoolingInterlock
 from ..managers.cover_orchestrator import CoverOrchestrator
 from ..managers.dehumidifier_manager import DehumidifierManager
 from ..managers.ekf_training_manager import EkfTrainingManager
+from ..managers.external_heat_manager import ExternalHeatManager
 from ..managers.heating_fault_manager import HeatingFaultManager
 from ..managers.humidity_manager import (
     HumidityTracker,
@@ -160,6 +161,7 @@ class RoomLifecycleMixin:
     sensor_entity_areas: set[str]
     switch_entity_areas: set[str]
     window_manager: WindowManager
+    external_heat_manager: ExternalHeatManager
 
     async def async_room_added(self, *rooms: dict) -> None:
         """Create entity platform entities for newly added/updated rooms and refresh data."""
@@ -417,6 +419,7 @@ class RoomLifecycleMixin:
 
         # Clean up in-memory state
         self.window_manager.remove_room(area_id)
+        self.external_heat_manager.remove_room(area_id)
         self.previous_modes.pop(area_id, None)
         self._delivered_modes.pop(area_id, None)
         self._override_seeded_at.pop(area_id, None)

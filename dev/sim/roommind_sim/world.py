@@ -341,6 +341,11 @@ class World:
         elif kind == "supply":
             boiler = self.devices[sensor.spec.params["device"]]
             true = boiler.supply_temp(self.zones[boiler.room].t_air)
+        elif kind == "stove":
+            stove = self.appliances[sensor.spec.params["appliance"]]
+            true = stove.stove_sensor_c(
+                self.zones[sensor.spec.room].t_air, float(sensor.spec.params.get("coupling", 0.05))
+            )
         else:
             return False
         return sensor.update(true, now, self.boot_time)

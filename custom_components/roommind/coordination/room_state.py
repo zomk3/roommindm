@@ -24,6 +24,7 @@ from ..managers.ac_coil_dry_manager import CoilDryRoomResult
 from ..managers.battery_manager import BatteryManager
 from ..managers.cover_orchestrator import CoverOrchestrator, CoverResult
 from ..managers.dehumidifier_manager import DehumidifierManager
+from ..managers.external_heat_manager import ExternalHeatManager
 from ..managers.head_offset_tracker import HeadOffsetTracker
 from ..managers.heat_source_orchestrator import HeatSourcePlan
 from ..managers.price_manager import PriceManager
@@ -46,6 +47,7 @@ _LOGGER = logging.getLogger("custom_components.roommind.coordinator")
 class RoomStateMixin:
     """The live state of a room as the panel, entities and diagnostics read it. Part of RoomMindCoordinator."""
 
+    external_heat_manager: ExternalHeatManager
     _compute_device_setpoint: Any
     _compute_device_setpoint_orchestrated: Any
     _cover_orchestrator: CoverOrchestrator
@@ -87,6 +89,7 @@ class RoomStateMixin:
         presence_away: bool,
         occupancy_vacant: bool,
         force_off: bool,
+        external_heat_active: bool,
         mode: str,
         power_fraction: float,
         mold_risk_level: str | None,
@@ -194,6 +197,9 @@ class RoomStateMixin:
                 ac_boost=_shown_boosts.pop() if len(_shown_boosts) == 1 else None,
             ),
             "window_open": window_open,
+            "external_heat_active": external_heat_active,
+            # End of the cooldown once the source is out, None while it burns
+            "external_heat_until": self.external_heat_manager.active_until(area_id) if external_heat_active else None,
             **build_override_live(
                 room,
                 suppressed=is_override_suppressed(room, settings, presence_away),

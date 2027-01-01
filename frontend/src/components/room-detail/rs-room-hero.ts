@@ -685,20 +685,22 @@ export class RsRoomHero extends LitElement {
               ? localize("hero.uniform_mode_info", l)
               : h.id === "overheat_hold"
                 ? localize("hero.overheat_hold_info", l)
-                : h.id === "shared_device"
-                  ? localize("hero.shared_device_info", l)
-                  : h.id === "setback"
-                    ? localize("hero.setback_info", l)
-                    : h.id === "battery"
-                      ? localize("hero.battery_info", l)
-                      : h.id === "heating_fault"
-                        ? localize("hero.heating_fault_info", l)
-                        : h.id === "unresponsive"
-                          ? localize("hero.unresponsive_info", l)
-                          : h.id === "learning_paused" &&
-                              live.learning_paused_reason === "outdoor_unavailable"
-                            ? localize("hero.mpc_learning_paused.outdoor_unavailable", l)
-                            : undefined,
+                : h.id === "external_heat"
+                  ? localize("hero.external_heat_info", l)
+                  : h.id === "shared_device"
+                    ? localize("hero.shared_device_info", l)
+                    : h.id === "setback"
+                      ? localize("hero.setback_info", l)
+                      : h.id === "battery"
+                        ? localize("hero.battery_info", l)
+                        : h.id === "heating_fault"
+                          ? localize("hero.heating_fault_info", l)
+                          : h.id === "unresponsive"
+                            ? localize("hero.unresponsive_info", l)
+                            : h.id === "learning_paused" &&
+                                live.learning_paused_reason === "outdoor_unavailable"
+                              ? localize("hero.mpc_learning_paused.outdoor_unavailable", l)
+                              : undefined,
       }));
     // Compressor protection without a known end has no card hint; the hero names it anyway.
     if (
