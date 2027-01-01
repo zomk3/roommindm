@@ -138,6 +138,7 @@ class LearningMixin:
         heat_target: float | None = None,
         climate_active: bool,
         coil_dry_skip_training: bool = False,
+        overheat_hold: bool = False,
         supply_withheld: bool = False,
         ac_drying: bool = False,
         compressor_held: set[str] | None = None,
@@ -311,6 +312,9 @@ class LearningMixin:
             and hold_running is None
             and not window_open
             and not raw_open
+            # Valves held open after an overheat-protected boiler stop: the boiler water's heat is
+            # an input the model does not know, so those few minutes are left out (resync after)
+            and not overheat_hold
             and current_temp_raw is not None
             and self.outdoor_temp_effective is not None
         ):

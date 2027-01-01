@@ -95,6 +95,7 @@ class RoomStateMixin:
         mold_prevention_active_room: bool,
         mold_prevention_temp_delta: float,
         shading_factor: float | None,
+        overheat_hold: tuple[bool, float | None] = (False, None),
         target_reason: str = "",
         mold_boost: float = 0.0,
         price_shift: tuple[float, float] = (0.0, 0.0),
@@ -210,6 +211,9 @@ class RoomStateMixin:
             "mold_surface_temp": (round(mold_surface_temp, 1) if mold_surface_temp is not None else None),
             "mold_prevention_active": mold_prevention_active_room,
             "mold_prevention_delta": mold_prevention_temp_delta,
+            # Valves held open after an overheat-protected boiler stop; until None while the boiler still runs
+            "overheat_hold_active": overheat_hold[0],
+            "overheat_hold_until": overheat_hold[1],
             "target_reason": target_reason,
             "mold_boost": mold_boost,
             "price_shift_heat": price_shift[0],

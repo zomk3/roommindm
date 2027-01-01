@@ -207,6 +207,7 @@ export type RoomHintId =
   | "mold_prevention"
   | "dehumidifier"
   | "ventilation"
+  | "overheat_hold"
   | "price_shift"
   | "preheat"
   | "learning_paused"
@@ -258,7 +259,7 @@ export function formatClock(unixS: number, locale: TimeLocale, now = Date.now())
 /**
  * Everything worth a hint for a room, most important first: mold risk, air quality, humidity,
  * device battery, device not responding, heating without effect, window open, not controlled, override (with end), outdoor limit, shared device
- * working for another room, compressor protection, away / room empty, mold prevention, price shift, setback, pre-heat, learning, room fan on.
+ * working for another room, compressor protection, away / room empty, mold prevention, overheat protection, price shift, setback, pre-heat, learning, room fan on.
  * Rooms without control only get the measured ones (mold risk, air quality, humidity, battery, device not responding, heating without effect).
  */
 export function roomHints(
@@ -416,6 +417,24 @@ export function roomHints(
         delta: `${formatNumber(ctx.displayDelta(live.mold_prevention_delta), { language: ctx.language })} ${ctx.unit}`,
       },
     });
+  }
+  if (live.overheat_hold_active) {
+    hints.push(
+      live.overheat_hold_until != null
+        ? {
+            id: "overheat_hold",
+            icon: "mdi:radiator",
+            severity: "info",
+            key: "card.hint.overheat_hold_until",
+            params: { time: formatClock(live.overheat_hold_until, clock, ctx.now) },
+          }
+        : {
+            id: "overheat_hold",
+            icon: "mdi:radiator",
+            severity: "info",
+            key: "card.hint.overheat_hold",
+          },
+    );
   }
   const price = priceShiftInfo(config);
   if (price) {

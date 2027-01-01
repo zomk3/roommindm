@@ -388,6 +388,8 @@ async def websocket_list_rooms(
             "mold_surface_temp": live.get("mold_surface_temp"),
             "mold_prevention_active": live.get("mold_prevention_active", False),
             "mold_prevention_delta": live.get("mold_prevention_delta", 0),
+            "overheat_hold_active": live.get("overheat_hold_active", False),
+            "overheat_hold_until": live.get("overheat_hold_until"),
             "dehumidifier_active": live.get("dehumidifier_active", False),
             "dehumidifier_lower_bound": live.get("dehumidifier_lower_bound", 50),
             "dehumidifier_status": live.get("dehumidifier_status", "off"),

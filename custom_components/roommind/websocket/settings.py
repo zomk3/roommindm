@@ -18,6 +18,7 @@ from ..const import (
     DEFAULT_COMPRESSOR_MIN_OFF_MINUTES,
     DEFAULT_COMPRESSOR_MIN_RUN_MINUTES,
     DEFAULT_CONFLICT_RESOLUTION,
+    DEFAULT_OVERHEAT_HOLD_S,
     DOMAIN,
     MASTER_ENTITY_DOMAINS,
     MASTER_OFF_MODE_OFF,
@@ -27,7 +28,9 @@ from ..const import (
     MASTER_SETPOINT_SOURCES,
     MAX_MASTER_DELAY_S,
     MAX_MASTER_TEMPERATURE,
+    MAX_OVERHEAT_HOLD_S,
     MIN_MASTER_TEMPERATURE,
+    MIN_OVERHEAT_HOLD_S,
     PRESENCE_OVERRIDE_END,
     PRESENCE_OVERRIDE_MODES,
     PRESENCE_OVERRIDE_PAUSE,
@@ -276,6 +279,10 @@ def _is_roommind_entity(hass: HomeAssistant, entity_id: str) -> bool:
                     vol.All(vol.Coerce(float), vol.Range(min=MIN_MASTER_TEMPERATURE, max=MAX_MASTER_TEMPERATURE)),
                 ),
                 vol.Optional("off_mode", default=MASTER_OFF_MODE_OFF): vol.In(MASTER_OFF_MODES),
+                vol.Optional("overheat_protection", default=False): bool,
+                vol.Optional("overheat_hold_seconds", default=DEFAULT_OVERHEAT_HOLD_S): vol.All(
+                    vol.Coerce(int), vol.Range(min=MIN_OVERHEAT_HOLD_S, max=MAX_OVERHEAT_HOLD_S)
+                ),
             }
         ],
     }

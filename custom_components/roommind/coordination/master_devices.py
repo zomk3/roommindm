@@ -21,6 +21,7 @@ from ..const import (
     MODE_COOLING,
     MODE_HEATING,
     MODE_IDLE,
+    OVERHEAT_REFRESH_S,
     SHARED_CHANGEOVER_S,
     SHARED_MIN_OFF_S,
     async_device_call,
@@ -103,6 +104,7 @@ class MasterDevicesMixin:
     _had_valid_temp: set[str]
     _startup_ts: float
     _master_delay_timers: dict[str, Callable[[], None]]
+    _overheat_timers: dict[str, Callable[[], None]]
     _master_setpoint_warned: set[str]
     _uniform_claims: dict[str, str]
     _woken_zones: dict[str, str]
@@ -584,12 +586,14 @@ class MasterDevicesMixin:
             for gid in self.compressor_manager.get_groups():
                 self.compressor_manager.set_desired_action(gid, None)
                 self.compressor_manager.clear_delay(gid)
+                self.compressor_manager.clear_overheat(gid)
             return
         self._master_setpoints.prune(
             g.master_entity for g in self.compressor_manager.get_groups().values() if g.setpoint_from_rooms
         )
         for gid, group in self.compressor_manager.get_groups().items():
             if not group.master_entity and not group.action_script and not group.enforce_uniform_mode:
+                self.compressor_manager.clear_overheat(gid)
                 continue
             try:
                 has_master = bool(group.master_entity)
@@ -620,6 +624,8 @@ class MasterDevicesMixin:
 
                 # 2./3. What the member rooms want
                 new_action = self._wanted_master_action(gid, group, room_states, rooms_config, settings)
+                # Others still want the master: rooms that stopped close as usual; else they are the last
+                self.compressor_manager.note_overheat_wish(gid, new_action)
 
                 # Startup guard: don't idle the master while a member room is
                 # still waiting for its first temperature reading.
@@ -721,6 +727,23 @@ class MasterDevicesMixin:
                     group.name,
                     exc_info=True,
                 )
+            finally:
+                self._schedule_overheat_refresh(gid)
+
+    def _schedule_overheat_refresh(self, group_id: str) -> None:
+        """Refresh after an overheat protection decision, and when a valve hold or wait ends."""
+        changed = self.compressor_manager.end_overheat_cycle(group_id)
+        left = OVERHEAT_REFRESH_S if changed else self.compressor_manager.overheat_hold_left(group_id)
+        if (old := self._overheat_timers.pop(group_id, None)) is not None:
+            old()
+        if left <= 0:
+            return
+
+        async def _due(_now: Any) -> None:
+            self._overheat_timers.pop(group_id, None)
+            await self.async_request_refresh()
+
+        self._overheat_timers[group_id] = async_call_later(self.hass, left + 0.1, _due)
 
     def _wanted_master_action(
         self,
@@ -970,6 +993,9 @@ class MasterDevicesMixin:
             await self._async_release_woken_zone(gid, rooms_config)
         if action != previous and group.action_script:
             await self._call_action_script(group, state, action)
+        # The master's own rooms take its heat as well: only when they stopped too are the group's rooms the last
+        heats_own = outcome.decision.mode == MODE_HEATING and action == "heat"
+        self.compressor_manager.note_overheat_wish(gid, "heat" if heats_own else wanted or "idle")
         self.compressor_manager.set_master_action(gid, action)
 
     def _observe_master_offsets(
@@ -1193,6 +1219,9 @@ class MasterDevicesMixin:
         for cancel in self._master_delay_timers.values():
             cancel()
         self._master_delay_timers.clear()
+        for cancel in self._overheat_timers.values():
+            cancel()
+        self._overheat_timers.clear()
 
     async def _call_action_script(
         self,

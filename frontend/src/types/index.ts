@@ -137,6 +137,9 @@ export interface RoomLiveData {
   ventilation_recommended?: boolean;
   ventilation_indoor_ah?: number | null;
   ventilation_outdoor_ah?: number | null;
+  /** Valves held open after an overheat-protected boiler stop; until (Unix s) null while the boiler still runs. */
+  overheat_hold_active?: boolean;
+  overheat_hold_until?: number | null;
   blind_position: number | null;
   cover_auto_paused: boolean;
   cover_override_until?: number | null;
@@ -267,6 +270,10 @@ export interface CompressorGroup {
   off_temperature?: number | null;
   /** "off": switch the thermostat off, "temperature": keep its heat mode at the off temperature. */
   off_mode?: MasterOffMode;
+  /** Boiler: when the last rooms stop, the main device switches off at once (replaces the run-on)
+   * and their valves stay open for overheat_hold_seconds. */
+  overheat_protection?: boolean;
+  overheat_hold_seconds?: number;
 }
 
 export type RoomFanMode = "heat" | "cool" | "both";

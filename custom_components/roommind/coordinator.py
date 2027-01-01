@@ -234,6 +234,10 @@ class RoomMindCoordinator(
         self.compressor_manager = CompressorGroupManager()
         # Refresh when a master's start delay or run-on ends (group id -> cancel)
         self._master_delay_timers: dict[str, Callable[[], None]] = {}
+        # Overheat protection: refresh when a group's valve hold ends
+        self._overheat_timers: dict[str, Callable[[], None]] = {}
+        # Rooms overheat protection keeps on their boiler's heat while it still fires (residual heat)
+        self._overheat_boiler_rooms: set[str] = set()
         # Groups whose master refused a setpoint, warned about once
         self._master_setpoint_warned: set[str] = set()
         # Rooms whose group master held back their heat last cycle (residual heat sees them idle)
@@ -863,6 +867,8 @@ class RoomMindCoordinator(
                 "dehumidifier_active": False,
                 "dehumidifier_status": "off",
                 "ventilation_recommended": False,
+                "overheat_hold_active": False,
+                "overheat_hold_until": None,
                 "shading_factor": 1.0,
                 "n_observations": 0,
                 "blind_position": None,
@@ -1805,6 +1811,44 @@ class RoomMindCoordinator(
                 delivered_mode = shared_mode or MODE_IDLE
             self._delivered_modes[area_id] = delivered_mode
 
+        # Overheat protection (boiler): a room that stops while its group's boiler heats is left as
+        # it is until the boiler decides; the last rooms keep their valves open until the boiler is
+        # off and the hold time has passed. The room itself is off (idle for the plan and the
+        # display); window, away and off hold all the same.
+        overheat_held_eids: set[str] = set()
+        overheat_waiting_eids: set[str] = set()
+        overheat_hold_active = False
+        overheat_hold_until: float | None = None
+        # The boiler still heats for the room (undecided or waiting for the boiler to stop)
+        overheat_boiler_on = False
+        # A device of several rooms (#276) follows its own decision, not this room's
+        trv_eids = get_trv_eids(own_room.get("devices", []))
+        overheat_gid = self.compressor_manager.overheat_group(trv_eids) if climate_active else None
+        if overheat_gid is not None:
+            overheat = self.compressor_manager.room_overheat_hold(
+                overheat_gid,
+                area_id,
+                was_heating=(
+                    self.previous_modes.get(area_id) == MODE_HEATING and area_id not in self._supply_withheld_rooms
+                ),
+                heating=mode == MODE_HEATING,
+            )
+            if overheat is not None:
+                group_eids = {
+                    eid
+                    for eid in trv_eids
+                    if self.compressor_manager.get_group_for_entity(eid) == overheat_gid and eid not in cycling_eids
+                }
+                overheat_boiler_on = overheat[1] is None and bool(group_eids)
+                if overheat[0] == "wait":
+                    overheat_waiting_eids = group_eids
+                else:
+                    overheat_held_eids = group_eids
+                    overheat_hold_active = bool(group_eids)
+                    overheat_hold_until = overheat[1] if overheat_hold_active else None
+        # The residual heat counts the stop once the boiler is off: until then the room still gets its heat
+        residual_mode = MODE_HEATING if overheat_boiler_on else delivered_mode
+
         # Shared-direction inhibition outranks a compressor minimum-run hold.
         # The manager itself retains the old direction during its minimum run.
         compressor_forced_off.update(shared_blocked - shared_hold)
@@ -1835,7 +1879,7 @@ class RoomMindCoordinator(
             area_id,
             model=self.model_manager.get_model(area_id),
             system_type=system_type if radiator else "",
-            mode=delivered_mode,
+            mode=residual_mode,
             current_temp=current_temp_raw,
             T_outdoor=self.outdoor_temp_effective,
             dt_minutes=UPDATE_INTERVAL / 60.0,
@@ -1878,21 +1922,26 @@ class RoomMindCoordinator(
             # with a boosted setpoint opens fully from a low pf on, and many never report
             # hvac_action. Its runs count at full power; the learned scale covers the rest.
             residual_pf = (
-                (1.0 if delivered_mode != MODE_IDLE else 0.0)
+                (1.0 if residual_mode != MODE_IDLE else 0.0)
                 if shared_eids
                 else 0.0
                 if supply_withheld
                 else 1.0
-                if radiator and mode == MODE_HEATING
+                if radiator and residual_mode == MODE_HEATING
                 else power_fraction
             )
-            self.residual_tracker.update(
-                area_id,
-                delivered_mode,
-                residual_pf,
-                previous_mode if shared_eids or area_id not in self._supply_withheld_rooms else MODE_IDLE,
-                q_residual=q_residual,
-            )
+            if area_id in self._overheat_boiler_rooms:
+                residual_prev = MODE_HEATING
+            elif shared_eids or area_id not in self._supply_withheld_rooms:
+                residual_prev = previous_mode
+            else:
+                residual_prev = MODE_IDLE
+            self.residual_tracker.update(area_id, residual_mode, residual_pf, residual_prev, q_residual=q_residual)
+
+        if overheat_boiler_on:
+            self._overheat_boiler_rooms.add(area_id)
+        else:
+            self._overheat_boiler_rooms.discard(area_id)
 
         if supply_withheld:
             self._supply_withheld_rooms.add(area_id)
@@ -1999,7 +2048,8 @@ class RoomMindCoordinator(
                     | interlock_excluded
                     | shared_unowned
                     | tariff_excluded
-                    | shared_idle_peers,
+                    | shared_idle_peers
+                    | overheat_waiting_eids,
                     heating_boost_target=device_max_temp,
                     ac_heating_boost_target=ac_device_max_temp,
                     cooling_boost_target=device_min_temp,
@@ -2012,6 +2062,7 @@ class RoomMindCoordinator(
                     window_open=window_open,
                     shared_eids=shared_eids,
                     resumed=coil_dry.resumed,
+                    valves_held_open=overheat_held_eids or None,
                 )
             except Exception:  # a device's integration may raise anything from its service
                 _LOGGER.warning(
@@ -2170,6 +2221,7 @@ class RoomMindCoordinator(
             shared_power=self._shared.power(feeding_eids, delivered_mode)
             if shared_eids and (delivered_mode != mode or not own_room["devices"])
             else None,
+            overheat_hold=bool(overheat_held_eids or overheat_waiting_eids),
         )
 
         room_state = self._build_room_state_dict(
@@ -2204,6 +2256,7 @@ class RoomMindCoordinator(
             mold_surface_temp=mold_surface_temp,
             mold_prevention_active_room=mold_prevention_active_room,
             mold_prevention_temp_delta=mold_prevention_temp_delta,
+            overheat_hold=(overheat_hold_active, overheat_hold_until),
             target_reason=target_reason,
             mold_boost=mold_boost,
             price_shift=price_shift,
