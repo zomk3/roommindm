@@ -6,32 +6,32 @@
 |------------------------------------------------------------------- | -------: | -------: | ------: | --------: |
 | custom\_components/roommind/\_\_init\_\_.py                        |      179 |       32 |     82% |135-136, 139-146, 151-168, 200-201, 204-214, 260, 278-279, 301-302 |
 | custom\_components/roommind/binary\_sensor.py                      |       60 |        0 |    100% |           |
-| custom\_components/roommind/climate.py                             |      489 |        1 |     99% |       769 |
+| custom\_components/roommind/climate.py                             |      547 |       21 |     96% |183-192, 197-206, 832, 878, 880, 882, 885, 889-896, 902, 916 |
 | custom\_components/roommind/config\_flow.py                        |        9 |        0 |    100% |           |
-| custom\_components/roommind/const.py                               |      351 |        0 |    100% |           |
+| custom\_components/roommind/const.py                               |      374 |        0 |    100% |           |
 | custom\_components/roommind/control/\_\_init\_\_.py                |        0 |        0 |    100% |           |
-| custom\_components/roommind/control/analytics\_simulator.py        |      257 |        2 |     99% |   93, 126 |
+| custom\_components/roommind/control/analytics\_simulator.py        |      287 |        2 |     99% |   97, 130 |
 | custom\_components/roommind/control/direct\_valve.py               |      243 |        0 |    100% |           |
-| custom\_components/roommind/control/mpc\_controller.py             |     2072 |       56 |     97% |378, 556-557, 563-564, 576-586, 1185-1187, 1411-1412, 1421-1422, 1805, 2760, 3000, 3003, 3129-3131, 3157-3159, 3161-3172, 3215, 3428-3430, 3526-3528, 3557-3559, 4097, 4109-4116, 4172, 4193, 4335, 4337, 4348, 4350, 4355, 4360, 4382, 4384 |
+| custom\_components/roommind/control/mpc\_controller.py             |     2136 |       57 |     97% |380, 558-559, 565-566, 578-588, 1187-1189, 1413-1414, 1423-1424, 1828, 1913, 2862, 3105, 3108, 3238-3240, 3266-3268, 3270-3281, 3324, 3537-3539, 3635-3637, 3669-3671, 4233, 4245-4252, 4308, 4329, 4471, 4473, 4484, 4486, 4491, 4496, 4518, 4520 |
 | custom\_components/roommind/control/mpc\_optimizer.py              |      600 |        4 |     99% |925, 1036, 1184, 1316 |
 | custom\_components/roommind/control/residual\_heat.py              |       65 |        1 |     98% |        85 |
 | custom\_components/roommind/control/solar.py                       |       83 |        1 |     99% |        75 |
 | custom\_components/roommind/control/thermal\_model.py              |      637 |        2 |     99% | 603, 1487 |
 | custom\_components/roommind/coordination/\_\_init\_\_.py           |        0 |        0 |    100% |           |
-| custom\_components/roommind/coordination/humidity.py               |      145 |        0 |    100% |           |
-| custom\_components/roommind/coordination/learning.py               |      300 |        3 |     99% |459-460, 511 |
-| custom\_components/roommind/coordination/lifecycle.py              |      297 |        0 |    100% |           |
-| custom\_components/roommind/coordination/master\_devices.py        |      666 |       25 |     96% |84-85, 146, 153, 159, 406, 411-416, 420, 448, 682, 718-719, 760, 850, 952, 1100-1101, 1120, 1186-1187, 1206-1211, 1228-1229 |
-| custom\_components/roommind/coordination/overrides.py              |       58 |        0 |    100% |           |
+| custom\_components/roommind/coordination/humidity.py               |      153 |        0 |    100% |           |
+| custom\_components/roommind/coordination/learning.py               |      303 |        3 |     99% |468-469, 520 |
+| custom\_components/roommind/coordination/lifecycle.py              |      304 |        0 |    100% |           |
+| custom\_components/roommind/coordination/master\_devices.py        |      687 |       27 |     96% |85-86, 148, 155, 161, 408, 413-418, 422, 450, 688, 724-725, 743-744, 783, 873, 975, 1126-1127, 1146, 1212-1213, 1235-1240, 1257-1258 |
+| custom\_components/roommind/coordination/overrides.py              |       72 |        0 |    100% |           |
 | custom\_components/roommind/coordination/prices.py                 |       39 |        1 |     97% |        56 |
-| custom\_components/roommind/coordination/room\_state.py            |       90 |        0 |    100% |           |
+| custom\_components/roommind/coordination/room\_state.py            |       92 |        0 |    100% |           |
 | custom\_components/roommind/coordination/sensors.py                |       96 |        0 |    100% |           |
 | custom\_components/roommind/coordination/setpoints.py              |      441 |       21 |     95% |310, 389-391, 398-399, 430-431, 470, 476-479, 527, 533-534, 592, 676-677, 727, 800 |
 | custom\_components/roommind/coordination/shared.py                 |       36 |        0 |    100% |           |
 | custom\_components/roommind/coordination/targets.py                |      124 |        0 |    100% |           |
-| custom\_components/roommind/coordinator.py                         |      961 |       21 |     98% |501-502, 511, 519-524, 533-535, 597, 883, 1047, 1171, 1808, 2011-2012, 2014, 2327 |
+| custom\_components/roommind/coordinator.py                         |     1039 |       31 |     97% |523-524, 533, 541-546, 555-557, 619, 923, 1021-1024, 1041-1044, 1147, 1271, 1534, 1978, 2055, 2200-2201, 2203, 2547 |
 | custom\_components/roommind/deprecation.py                         |       57 |        0 |    100% |           |
-| custom\_components/roommind/diagnostics.py                         |      214 |        0 |    100% |           |
+| custom\_components/roommind/diagnostics.py                         |      216 |        0 |    100% |           |
 | custom\_components/roommind/entity.py                              |       78 |        2 |     97% |   99, 106 |
 | custom\_components/roommind/errors.py                              |        6 |        0 |    100% |           |
 | custom\_components/roommind/managers/\_\_init\_\_.py               |        0 |        0 |    100% |           |
@@ -42,7 +42,7 @@
 | custom\_components/roommind/managers/boost\_limit\_tracker.py      |      144 |        0 |    100% |           |
 | custom\_components/roommind/managers/circulation\_manager.py       |      198 |        0 |    100% |           |
 | custom\_components/roommind/managers/command\_backoff.py           |       53 |        0 |    100% |           |
-| custom\_components/roommind/managers/compressor\_group\_manager.py |      391 |        4 |     99% |197, 370, 481, 513 |
+| custom\_components/roommind/managers/compressor\_group\_manager.py |      507 |        4 |     99% |216, 389, 622, 662 |
 | custom\_components/roommind/managers/cooling\_interlock.py         |       62 |        0 |    100% |           |
 | custom\_components/roommind/managers/cover\_manager.py             |      241 |        0 |    100% |           |
 | custom\_components/roommind/managers/cover\_orchestrator.py        |      306 |        4 |     99% |223, 698-700 |
@@ -50,10 +50,11 @@
 | custom\_components/roommind/managers/dehumidifier\_manager.py      |      299 |        7 |     98% |99, 151, 156-158, 189-190 |
 | custom\_components/roommind/managers/device\_response\_manager.py  |       47 |        0 |    100% |           |
 | custom\_components/roommind/managers/device\_setpoint\_tracker.py  |      214 |        0 |    100% |           |
-| custom\_components/roommind/managers/ekf\_training\_manager.py     |       88 |        0 |    100% |           |
+| custom\_components/roommind/managers/ekf\_training\_manager.py     |       89 |        0 |    100% |           |
+| custom\_components/roommind/managers/external\_heat\_manager.py    |      100 |        0 |    100% |           |
 | custom\_components/roommind/managers/head\_offset\_tracker.py      |       77 |        1 |     99% |       108 |
 | custom\_components/roommind/managers/heat\_source\_observer.py     |      107 |        4 |     96% |21, 61, 75-76 |
-| custom\_components/roommind/managers/heat\_source\_orchestrator.py |      127 |        0 |    100% |           |
+| custom\_components/roommind/managers/heat\_source\_orchestrator.py |      147 |        5 |     97% |83-90, 126, 138 |
 | custom\_components/roommind/managers/heating\_fault\_manager.py    |      139 |        0 |    100% |           |
 | custom\_components/roommind/managers/heating\_tariff.py            |       90 |        0 |    100% |           |
 | custom\_components/roommind/managers/humidity\_manager.py          |      101 |        0 |    100% |           |
@@ -74,33 +75,35 @@
 | custom\_components/roommind/repairs.py                             |       31 |        1 |     97% |        23 |
 | custom\_components/roommind/sensor.py                              |       59 |        0 |    100% |           |
 | custom\_components/roommind/services/\_\_init\_\_.py               |        0 |        0 |    100% |           |
-| custom\_components/roommind/services/analytics\_service.py         |      232 |        0 |    100% |           |
-| custom\_components/roommind/services/analytics\_stats.py           |      205 |        4 |     98% |80, 109, 117, 159 |
+| custom\_components/roommind/services/analytics\_service.py         |      234 |        0 |    100% |           |
+| custom\_components/roommind/services/analytics\_stats.py           |      205 |        4 |     98% |81, 110, 118, 160 |
 | custom\_components/roommind/services/model\_backtest.py            |       77 |        0 |    100% |           |
-| custom\_components/roommind/store.py                               |      342 |        0 |    100% |           |
+| custom\_components/roommind/store.py                               |      349 |        0 |    100% |           |
 | custom\_components/roommind/switch.py                              |      116 |        0 |    100% |           |
 | custom\_components/roommind/utils/\_\_init\_\_.py                  |        0 |        0 |    100% |           |
 | custom\_components/roommind/utils/area\_utils.py                   |       37 |        6 |     84% | 60-64, 67 |
-| custom\_components/roommind/utils/device\_utils.py                 |      267 |        0 |    100% |           |
-| custom\_components/roommind/utils/history\_store.py                |      190 |        2 |     99% |   104-105 |
+| custom\_components/roommind/utils/device\_utils.py                 |      280 |        0 |    100% |           |
+| custom\_components/roommind/utils/heat\_source\_mode.py            |       48 |        1 |     98% |        68 |
+| custom\_components/roommind/utils/history\_store.py                |      190 |        2 |     99% |   106-107 |
 | custom\_components/roommind/utils/mold\_utils.py                   |       34 |        0 |    100% |           |
 | custom\_components/roommind/utils/notification\_texts.py           |       14 |        0 |    100% |           |
 | custom\_components/roommind/utils/notification\_utils.py           |      147 |        0 |    100% |           |
 | custom\_components/roommind/utils/presence\_utils.py               |       67 |        0 |    100% |           |
 | custom\_components/roommind/utils/price\_utils.py                  |      231 |        3 |     99% |99, 207, 221 |
+| custom\_components/roommind/utils/quiet\_hours\_utils.py           |       37 |        0 |    100% |           |
 | custom\_components/roommind/utils/reusable\_schedule.py            |      116 |        3 |     97% |145, 152, 168 |
-| custom\_components/roommind/utils/schedule\_utils.py               |      379 |        0 |    100% |           |
+| custom\_components/roommind/utils/schedule\_utils.py               |      387 |        3 |     99% |   581-583 |
 | custom\_components/roommind/utils/sensor\_utils.py                 |       45 |        1 |     98% |        31 |
 | custom\_components/roommind/utils/settings\_resolver.py            |       55 |        0 |    100% |           |
 | custom\_components/roommind/utils/temp\_utils.py                   |       26 |        0 |    100% |           |
-| custom\_components/roommind/websocket/\_\_init\_\_.py              |       28 |        0 |    100% |           |
+| custom\_components/roommind/websocket/\_\_init\_\_.py              |       30 |        0 |    100% |           |
 | custom\_components/roommind/websocket/common.py                    |       41 |        1 |     98% |        52 |
 | custom\_components/roommind/websocket/model.py                     |       84 |        0 |    100% |           |
-| custom\_components/roommind/websocket/overrides.py                 |       83 |        0 |    100% |           |
-| custom\_components/roommind/websocket/rooms.py                     |      334 |        9 |     97% |726-733, 740-747, 936, 939, 957, 1067, 1097 |
+| custom\_components/roommind/websocket/overrides.py                 |      142 |       15 |     89% |235-236, 238-245, 276-277, 279-282, 289-292, 300, 320-321, 328 |
+| custom\_components/roommind/websocket/rooms.py                     |      347 |       11 |     97% |323, 329, 817-824, 831-838, 1030, 1033, 1051, 1161, 1191 |
 | custom\_components/roommind/websocket/schedules.py                 |       69 |        5 |     93% |72, 92, 126-128 |
-| custom\_components/roommind/websocket/settings.py                  |      103 |        2 |     98% |   334-337 |
-| **TOTAL**                                                          | **18002** |  **258** | **99%** |           |
+| custom\_components/roommind/websocket/settings.py                  |      103 |        2 |     98% |   347-350 |
+| **TOTAL**                                                          | **18738** |  **317** | **98%** |           |
 
 
 ## Setup coverage badge
