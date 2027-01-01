@@ -103,6 +103,8 @@ class HumidityAirMixin:
         current_temp: float | None,
         current_humidity: float | None,
         control_active: bool,
+        *,
+        ventilation_quiet: bool = False,
     ) -> dict[str, Any]:
         """Whether the room is past its humidity limits, with hysteresis (#518, #526).
 
@@ -136,6 +138,9 @@ class HumidityAirMixin:
         result["humidity_low"] = level == HUMIDITY_LOW
         controlled = control_active and room.get("climate_control_enabled", True)
         if level == HUMIDITY_HIGH and room.get("ventilation_entity") and controlled:
+            if ventilation_quiet:
+                # Quiet hours keep the fan off: judge the outdoor air as for a start, not a running fan
+                self._humidity.stop_venting(area_id)
             dries = self._humidity.ventilation_dries(
                 area_id, current_temp, current_humidity, self.outdoor_temp_effective, self.outdoor_humidity
             )
@@ -238,6 +243,7 @@ class HumidityAirMixin:
         """
         rooms = rooms_with_area(self.hass, get_store(self.hass).get_rooms())
         wanted: dict[str, bool] = {}
+        blocked: set[str] = set()
         if settings.get("climate_control_active", True):
             for area_id, room in rooms.items():
                 entity_id = room.get("ventilation_entity")
@@ -248,10 +254,15 @@ class HumidityAirMixin:
                 ):
                     continue
                 rs = room_states.get(area_id) or {}
+                if rs.get("ventilation_quiet"):
+                    blocked.add(entity_id)
+                    continue
                 bad = bool(rs.get("air_quality_bad")) or bool(rs.get("humidity_ventilate"))
                 wanted[entity_id] = wanted.get(entity_id, False) or bad
+        for entity_id in blocked:
+            wanted.pop(entity_id, None)
         try:
-            await self._ventilation.async_reconcile(wanted, time.time())
+            await self._ventilation.async_reconcile(wanted, time.time(), blocked)
         except Exception:  # one device group's failure must not stop the cycle
             _LOGGER.warning("Ventilation control failed", exc_info=True)
         for area_id, rs in room_states.items():

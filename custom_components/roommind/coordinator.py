@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CLIMATE_MODE_COOL_ONLY,
@@ -140,6 +141,7 @@ from .utils.device_utils import (
 )
 from .utils.history_store import HistoryStore
 from .utils.presence_utils import is_room_vacant
+from .utils.quiet_hours_utils import in_quiet_hours
 from .utils.schedule_utils import (
     price_shifted,
 )
@@ -887,6 +889,8 @@ class RoomMindCoordinator(
                 "coil_dry_until": None,
                 "coil_dry_entities": [],
                 "schedule_temp_warnings": [],
+                "ventilation_quiet": False,
+                "room_fan_quiet": False,
                 **_NO_AIR_QUALITY,
                 **_NO_HUMIDITY_CONTROL,
             }
@@ -897,8 +901,17 @@ class RoomMindCoordinator(
         own_room = self._without_devices(room, shared_eids | self._driven_elsewhere(area_id, room))
 
         air_quality = self._evaluate_air_quality(area_id, room)
+        # The room's fans stay off in their quiet hours: read by the ventilation and room fan reconcile
+        now_local = dt_util.now()
+        ventilation_quiet = in_quiet_hours(room, settings, "ventilation", now_local)
+        room_fan_quiet = in_quiet_hours(room, settings, "room_fan", now_local)
         humidity_control = self._evaluate_humidity(
-            area_id, room, current_temp, current_humidity, settings.get("climate_control_active", True)
+            area_id,
+            room,
+            current_temp,
+            current_humidity,
+            settings.get("climate_control_active", True),
+            ventilation_quiet=ventilation_quiet,
         )
 
         if has_external_sensor:
@@ -2339,6 +2352,8 @@ class RoomMindCoordinator(
         # The room's own dehumidifier (mold protection) also counts as running, next to the humidity limits
         own_dehumidifier = bool(room_state.get("dehumidifier_active"))
         room_state.update(humidity_control)
+        room_state["ventilation_quiet"] = ventilation_quiet
+        room_state["room_fan_quiet"] = room_fan_quiet
         room_state["dehumidifier_active"] = bool(room_state.get("dehumidifier_active")) or own_dehumidifier
         if waiting_for_data:
             room_state["waiting_for_data"] = True

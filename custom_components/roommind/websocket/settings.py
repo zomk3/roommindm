@@ -20,6 +20,7 @@ from ..const import (
     DEFAULT_CONFLICT_RESOLUTION,
     DEFAULT_OVERHEAT_HOLD_S,
     DOMAIN,
+    FAN_QUIET_TIME_PATTERN,
     MASTER_ENTITY_DOMAINS,
     MASTER_OFF_MODE_OFF,
     MASTER_OFF_MODES,
@@ -111,6 +112,8 @@ _SETTINGS_SAVE_FIELDS = (
     "mold_prevention_intensity",
     "mold_prevention_notify_enabled",
     "mold_prevention_notify_targets",
+    "fan_quiet_start",
+    "fan_quiet_end",
     "room_order",
     "group_by_floor",
     "floor_order",
@@ -241,6 +244,9 @@ def _is_roommind_entity(hass: HomeAssistant, entity_id: str) -> bool:
                 vol.Optional("notify_when", default="always"): vol.In(["always", "home_only"]),
             }
         ],
+        # General fan quiet hours, for rooms that switch them on without times of their own
+        vol.Optional("fan_quiet_start"): vol.Any("", vol.All(str, vol.Match(FAN_QUIET_TIME_PATTERN))),
+        vol.Optional("fan_quiet_end"): vol.Any("", vol.All(str, vol.Match(FAN_QUIET_TIME_PATTERN))),
         vol.Optional("room_order"): [str],
         vol.Optional("group_by_floor"): bool,
         vol.Optional("floor_order"): [str],

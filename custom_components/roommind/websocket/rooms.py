@@ -16,6 +16,7 @@ from ..const import (
     DEFAULT_CONTROL_MODE,
     DEFAULT_OUTDOOR_HEATING_MAX,
     DOMAIN,
+    FAN_QUIET_TIME_PATTERN,
     HUMIDITY_DEVICE_DOMAINS,
     HUMIDITY_LIMIT_GAP,
     MAX_CO2_THRESHOLD,
@@ -218,6 +219,14 @@ _ROOM_SAVE_FIELDS = (
     "solar_sensor",
     "room_fan_entity",
     "room_fan_mode",
+    "ventilation_quiet_enabled",
+    "ventilation_quiet_custom",
+    "ventilation_quiet_start",
+    "ventilation_quiet_end",
+    "room_fan_quiet_enabled",
+    "room_fan_quiet_custom",
+    "room_fan_quiet_start",
+    "room_fan_quiet_end",
     "ac_dry_enabled",
     "override_duration_mode",
     "override_duration_minutes",
@@ -369,6 +378,8 @@ async def websocket_list_rooms(
             "air_quality_reason": live.get("air_quality_reason"),
             "ventilation_active": live.get("ventilation_active", False),
             "room_fan_active": live.get("room_fan_active", False),
+            "ventilation_quiet": live.get("ventilation_quiet", False),
+            "room_fan_quiet": live.get("room_fan_quiet", False),
             # Devices with a low or empty battery (#229), worst first
             "battery": live.get("battery", []),
             # Heats but does not get warm: Unix time of the detection, None without a fault
@@ -487,6 +498,8 @@ async def websocket_list_rooms(
             "mold_detection_enabled": settings.get("mold_detection_enabled", False),
             "mold_prevention_enabled": settings.get("mold_prevention_enabled", False),
             "mold_prevention_intensity": settings.get("mold_prevention_intensity", "medium"),
+            "fan_quiet_start": settings.get("fan_quiet_start", ""),
+            "fan_quiet_end": settings.get("fan_quiet_end", ""),
         },
     )
 
@@ -659,6 +672,15 @@ _DEVICE_SCHEMA = vol.Schema(
             "", vol.All(str, vol.Match(rf"^({'|'.join(VENTILATION_DOMAINS)})\.[a-z0-9_]+$"))
         ),
         vol.Optional("room_fan_mode"): vol.In(ROOM_FAN_MODES),
+        # Quiet hours per fan: on/off, the general times or the room's own ("HH:MM", "" not set)
+        vol.Optional("ventilation_quiet_enabled"): bool,
+        vol.Optional("ventilation_quiet_custom"): bool,
+        vol.Optional("ventilation_quiet_start"): vol.Any("", vol.All(str, vol.Match(FAN_QUIET_TIME_PATTERN))),
+        vol.Optional("ventilation_quiet_end"): vol.Any("", vol.All(str, vol.Match(FAN_QUIET_TIME_PATTERN))),
+        vol.Optional("room_fan_quiet_enabled"): bool,
+        vol.Optional("room_fan_quiet_custom"): bool,
+        vol.Optional("room_fan_quiet_start"): vol.Any("", vol.All(str, vol.Match(FAN_QUIET_TIME_PATTERN))),
+        vol.Optional("room_fan_quiet_end"): vol.Any("", vol.All(str, vol.Match(FAN_QUIET_TIME_PATTERN))),
         vol.Optional("ac_dry_enabled"): bool,
         vol.Optional("override_duration_mode"): vol.In(OVERRIDE_DURATION_MODES),
         vol.Optional("override_duration_minutes"): vol.All(
