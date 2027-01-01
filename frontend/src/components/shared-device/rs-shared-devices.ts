@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
+import { customElement } from "../../utils/define";
 import type { DeviceConfig, HomeAssistant, RoomConfig, SharedDevice } from "../../types";
 import { errorText } from "../../utils/errors";
 import { fireSaveStatus } from "../../utils/events";

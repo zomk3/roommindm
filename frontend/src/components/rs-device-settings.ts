@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
+import { customElement } from "../utils/define";
 import type { DeviceConfig, DeviceType, HomeAssistant } from "../types";
 import { localize } from "../utils/localize";
 import { getSelectValue } from "../utils/events";
