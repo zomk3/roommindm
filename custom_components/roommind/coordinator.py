@@ -1637,6 +1637,7 @@ class RoomMindCoordinator(
                 votes={
                     eid: self._shared_vote(
                         eid,
+                        shared_eids,
                         room=room,
                         controller=controller,
                         mode=mode,
@@ -1789,6 +1790,10 @@ class RoomMindCoordinator(
         delivered_mode = MODE_IDLE if supply_withheld else mode
         feeding_eids = frozenset(eid for eid in shared_eids if not self._only_feeds(eid, room))
         shared_mode = self._shared.delivered(room, feeding_eids) if feeding_eids else None
+        if shared_mode == MODE_HEATING and all(
+            self._heats_through_own_valve(eid, room, shared_eids) for eid in feeding_eids
+        ):
+            shared_mode = MODE_IDLE
         if shared_eids:
             if delivered_mode == MODE_IDLE or not own_room["devices"]:
                 delivered_mode = shared_mode or MODE_IDLE
