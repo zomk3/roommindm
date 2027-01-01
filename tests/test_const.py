@@ -70,7 +70,12 @@ class TestIsOverrideSuppressed:
         assert is_override_suppressed(room, {"presence_override": "pause"}, True) is False
 
     def test_suppressed_when_all_conditions_met(self):
-        assert is_override_suppressed({}, {"presence_override": "pause"}, True) is True
+        room = {"override_home_seen": True}
+        assert is_override_suppressed(room, {"presence_override": "pause"}, True) is True
+
+    def test_set_from_away_applies_until_someone_was_home(self):
+        """Pre-heating from on the way home must not be paused right away (#736)."""
+        assert is_override_suppressed({}, {"presence_override": "pause"}, True) is False
 
 
 class TestPresenceOverrideMode:

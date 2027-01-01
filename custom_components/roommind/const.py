@@ -671,6 +671,9 @@ def is_override_suppressed(room: dict, settings: dict, presence_away: bool) -> b
         return False
     if room.get("ignore_presence", False):
         return False
+    # One set while the house was empty (pre-heating on the way home) applies until someone was home (#736)
+    if not room.get("override_home_seen", False):
+        return False
     return presence_override_mode(settings) == PRESENCE_OVERRIDE_PAUSE
 
 

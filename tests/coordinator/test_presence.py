@@ -91,6 +91,7 @@ class TestPresenceDetection:
             "override_cool": 25.0,
             "override_until": time.time() + 3600,
             "override_type": "boost",
+            "override_home_seen": True,
         }
         store = _make_store_mock({"living_room_abc12345": room_with_override})
         store.get_settings.return_value = {

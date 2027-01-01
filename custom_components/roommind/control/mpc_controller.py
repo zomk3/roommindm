@@ -991,6 +991,12 @@ async def async_idle_device(
             # hidden with customize (#687)
             side_hvac, set_mode = "heat", False
 
+        modes = (state.attributes.get("hvac_modes") or []) if state else []
+        if side_hvac == "auto" and "heat" in modes and "cool" not in modes and targets and targets.heat is not None:
+            # It cannot cool in "auto", so the lowered setpoint is safe there. Off would also stop
+            # what else the device does, such as a heat pump's hot water (#741)
+            side_hvac = "heat"
+
         if side_hvac in release_setback:
             _LOGGER.debug(
                 "Area '%s': setback of '%s' in %s ends in off "

@@ -1420,7 +1420,7 @@
   "presence.override_keep": "Conserver",
   "presence.override_pause": "Suspendre",
   "presence.override_end": "Terminer",
-  "presence.override_hint": "Conserver : elle s'applique jusqu'à sa fin. Suspendre : tant que personne n'est à la maison, la pièce suit la règle d'absence ; au retour de quelqu'un, elle s'applique de nouveau. Terminer : quand la maison est vide depuis 10 minutes, elle se termine définitivement. Elle ne se termine que si quelqu'un était à la maison pendant qu'elle s'appliquait ; réglée à distance (préchauffage), elle reste donc. Les pièces qui ignorent la présence ne sont pas concernées.",
+  "presence.override_hint": "Conserver : elle s'applique jusqu'à sa fin. Suspendre : tant que personne n'est à la maison, la pièce suit la règle d'absence ; au retour de quelqu'un, elle s'applique de nouveau. Réglée à distance (préchauffage), elle s'applique tout de suite. Terminer : quand la maison est vide depuis 10 minutes, elle se termine définitivement. Elle ne se termine que si quelqu'un était à la maison pendant qu'elle s'appliquait ; réglée à distance (préchauffage), elle reste donc. Les pièces qui ignorent la présence ne sont pas concernées.",
   "compressor.min_rooms": "Pièces nécessaires",
   "compressor.min_rooms_hint": "La chaudière ou l'unité extérieure ne fonctionne que tant qu'au moins ce nombre de pièces du groupe veulent chauffer (ou refroidir). 1 : chaque pièce l'allume.",
   "compressor.start_delay": "Délai de démarrage",

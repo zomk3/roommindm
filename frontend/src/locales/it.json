@@ -1420,7 +1420,7 @@
   "presence.override_keep": "Mantieni",
   "presence.override_pause": "Sospendi",
   "presence.override_end": "Termina",
-  "presence.override_hint": "Mantieni: vale fino alla scadenza. Sospendi: finché non c'è nessuno in casa la stanza segue la regola di assenza; quando qualcuno torna, vale di nuovo. Termina: quando la casa è vuota da 10 minuti, termina del tutto. Termina solo se qualcuno era in casa mentre valeva, quindi una impostata da fuori (preriscaldamento) resta. Le stanze che ignorano la presenza non sono interessate.",
+  "presence.override_hint": "Mantieni: vale fino alla scadenza. Sospendi: finché non c'è nessuno in casa la stanza segue la regola di assenza; quando qualcuno torna, vale di nuovo. Una impostata da fuori (preriscaldamento) vale subito. Termina: quando la casa è vuota da 10 minuti, termina del tutto. Termina solo se qualcuno era in casa mentre valeva, quindi una impostata da fuori (preriscaldamento) resta. Le stanze che ignorano la presenza non sono interessate.",
   "compressor.min_rooms": "Stanze necessarie",
   "compressor.min_rooms_hint": "La caldaia o l'unità esterna funziona solo finché almeno questo numero di stanze del gruppo vuole riscaldare (o raffrescare). 1: ogni stanza la accende.",
   "compressor.start_delay": "Ritardo di avvio",

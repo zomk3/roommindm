@@ -1420,7 +1420,7 @@
   "presence.override_keep": "Weiter gelten",
   "presence.override_pause": "Pausieren",
   "presence.override_end": "Beenden",
-  "presence.override_hint": "Weiter gelten: sie gilt, bis sie abläuft. Pausieren: solange niemand zu Hause ist, folgt der Raum der Abwesenheit; kommt jemand zurück, gilt sie wieder. Beenden: ist das Haus 10 Minuten am Stück leer, endet sie ganz. Sie endet nur, wenn während ihrer Laufzeit jemand zu Hause war; von unterwegs gesetzt (Vorheizen) bleibt sie also. Räume, die die Anwesenheit ignorieren, sind nicht betroffen.",
+  "presence.override_hint": "Weiter gelten: sie gilt, bis sie abläuft. Pausieren: solange niemand zu Hause ist, folgt der Raum der Abwesenheit; kommt jemand zurück, gilt sie wieder. Von unterwegs gesetzt (Vorheizen) gilt sie sofort. Beenden: ist das Haus 10 Minuten am Stück leer, endet sie ganz. Sie endet nur, wenn während ihrer Laufzeit jemand zu Hause war; von unterwegs gesetzt (Vorheizen) bleibt sie also. Räume, die die Anwesenheit ignorieren, sind nicht betroffen.",
   "compressor.min_rooms": "Benötigte Räume",
   "compressor.min_rooms_hint": "Der Kessel oder das Außengerät läuft nur, solange mindestens so viele Räume der Gruppe heizen (oder kühlen) wollen. 1: jeder Raum schaltet es ein.",
   "compressor.start_delay": "Startverzögerung",

@@ -32,13 +32,12 @@ from ..const import (
     OVERRIDE_DURATION_MINUTES,
     OVERRIDE_DURATION_PERMANENT,
     OVERRIDE_ECO,
-    PRESENCE_OVERRIDE_PAUSE,
     SCHEDULE_UNREADABLE_HOLD_HOURS,
     TargetTemps,
     has_override,
     is_override_active,
     is_override_off,
-    presence_override_mode,
+    is_override_suppressed,
 )
 from .price_utils import PriceSignal, apply_price_shift
 from .settings_resolver import effective
@@ -831,7 +830,7 @@ def make_target_resolver(
     vacation_temp = settings.get("vacation_temp")
     presence_away_action = settings.get("presence_away_action", "eco")
     schedule_off_action = settings.get("schedule_off_action", "eco")
-    presence_clears_override = presence_override_mode(settings) == PRESENCE_OVERRIDE_PAUSE
+    presence_clears_override = is_override_suppressed(room, settings, True)
     climate_mode = room.get("climate_mode", "auto")
     away_level = presence_away and presence_away_action == "away"
     override_off = is_override_off(room)

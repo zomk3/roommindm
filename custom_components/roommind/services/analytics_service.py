@@ -21,10 +21,9 @@ from ..const import (
     DEFAULT_OUTDOOR_HEATING_MAX,
     HEATING_SYSTEM_RADIATOR,
     MODE_IDLE,
-    PRESENCE_OVERRIDE_PAUSE,
     is_override_active,
     is_override_off,
-    presence_override_mode,
+    is_override_suppressed,
 )
 from ..control.mpc_controller import (
     DEFAULT_OUTDOOR_TEMP_FALLBACK,
@@ -227,7 +226,7 @@ async def _compute_target_forecast(
             block_temp_converter=None if room.get("roommind_schedule_id") else converter,
             presence_away_action=settings.get("presence_away_action", "eco"),
             schedule_off_action=settings.get("schedule_off_action", "eco"),
-            presence_clears_override=presence_override_mode(settings) == PRESENCE_OVERRIDE_PAUSE,
+            presence_clears_override=is_override_suppressed(room, settings, True),
             room_vacant=room_vacant,
             away_heat=room.get("away_heat"),
             away_cool=room.get("away_cool"),

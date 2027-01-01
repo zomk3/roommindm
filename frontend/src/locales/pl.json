@@ -486,7 +486,7 @@
   "presence.override_keep": "Zachowaj",
   "presence.override_pause": "Wstrzymaj",
   "presence.override_end": "Zakończ",
-  "presence.override_hint": "Zachowaj: obowiązuje do końca swojego czasu. Wstrzymaj: gdy nikogo nie ma w domu, pomieszczenie stosuje regułę nieobecności, a po powrocie domownika temperatura obowiązuje ponownie. Zakończ: gdy dom jest pusty przez 10 minut, temperatura tymczasowa kończy się na stałe. Kończy się tylko wtedy, gdy ktoś był w domu w czasie jej obowiązywania, więc temperatura ustawiona poza domem (aby nagrzać przed powrotem) zostaje. Nie dotyczy pomieszczeń, które ignorują obecność.",
+  "presence.override_hint": "Zachowaj: obowiązuje do końca swojego czasu. Wstrzymaj: gdy nikogo nie ma w domu, pomieszczenie stosuje regułę nieobecności, a po powrocie domownika temperatura obowiązuje ponownie. Ustawiona poza domem (aby nagrzać przed powrotem) działa od razu. Zakończ: gdy dom jest pusty przez 10 minut, temperatura tymczasowa kończy się na stałe. Kończy się tylko wtedy, gdy ktoś był w domu w czasie jej obowiązywania, więc temperatura ustawiona poza domem (aby nagrzać przed powrotem) zostaje. Nie dotyczy pomieszczeń, które ignorują obecność.",
   "presence.room_disabled": "Obecność jest wyłączona w ustawieniach. Ustawienia tutaj zaczną działać dopiero po jej włączeniu.",
   "presence.room_no_persons": "Nie dodano jeszcze osób w ustawieniach. Do tego czasu żadne pomieszczenie nie obniża temperatury ani nie wyłącza urządzeń z powodu nieobecności.",
   "presence.room_inactive": "Obecność nie ma wpływu",

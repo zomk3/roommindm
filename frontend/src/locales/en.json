@@ -1420,7 +1420,7 @@
   "presence.override_keep": "Keep",
   "presence.override_pause": "Pause",
   "presence.override_end": "End",
-  "presence.override_hint": "Keep: it applies until it runs out. Pause: while nobody is home the room follows the away rule, and the temperature applies again when someone comes back. End: once the house has been empty for 10 minutes, the temperature ends for good. It only ends if someone was home while it applied, so one set from away (pre-heating) stays. Rooms that ignore presence are not affected.",
+  "presence.override_hint": "Keep: it applies until it runs out. Pause: while nobody is home the room follows the away rule, and the temperature applies again when someone comes back. One set from away (pre-heating) applies at once. End: once the house has been empty for 10 minutes, the temperature ends for good. It only ends if someone was home while it applied, so one set from away (pre-heating) stays. Rooms that ignore presence are not affected.",
   "compressor.min_rooms": "Rooms needed",
   "compressor.min_rooms_hint": "The boiler or outdoor unit runs only while at least this many rooms of the group want to heat (or cool). 1: every room switches it on.",
   "compressor.start_delay": "Start delay",

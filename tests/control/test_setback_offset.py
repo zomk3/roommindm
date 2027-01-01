@@ -110,6 +110,16 @@ async def test_ac_in_auto_still_falls_back_to_off():
 
 
 @pytest.mark.asyncio
+async def test_heating_only_device_in_auto_is_set_back_and_stays_in_auto():
+    """A heat pump without cooling must not be switched off: its hot water would stop (#741)."""
+    hass, _ = _hass("auto", hvac_modes=["auto", "heat", "off"])
+    assert await async_idle_device(hass, "climate.dev", [_device()], targets=COMFORT)
+    assert [d["temperature"] for d in _sent(hass)] == [19.0]
+    assert _sent(hass, "set_hvac_mode") == []
+    assert "hvac_mode" not in _sent(hass)[0]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("mode", "targets", "expected"), [("heat", COMFORT, 7.0), ("cool", TargetTemps(None, 24.0), 30.0)]
 )
