@@ -119,6 +119,8 @@ class RoomLifecycleMixin:
     _heating_faults: HeatingFaultManager
     _humidity: HumidityTracker
     _idle_since: dict[str, float]
+    _heat_stopped_at: dict[str, float]
+    _heat_run_target: dict[str, float]
     _last_run_pf: dict[str, float]
     _mode_seeded: set[str]
     _outdoor_pause_shown: dict[str, str]
@@ -437,6 +439,8 @@ class RoomLifecycleMixin:
         self.sensor_entity_areas.discard(area_id)
         self.mode_on_since.pop(area_id, None)
         self._idle_since.pop(area_id, None)
+        self._heat_stopped_at.pop(area_id, None)
+        self._heat_run_target.pop(area_id, None)
         self._last_run_pf.pop(area_id, None)
         self._mode_seeded.discard(area_id)
         self._outdoor_pause_shown.pop(area_id, None)

@@ -72,6 +72,7 @@ class LearningMixin:
     _heating_faults: HeatingFaultManager
     _outdoor_heating_max: Callable[[], float]
     _idle_since: dict[str, float]
+    _heat_stopped_at: dict[str, float]
     _reports_idle: set[str]
     _last_run_pf: dict[str, float]
     _model_inputs: dict[str, dict[str, float]]
@@ -389,6 +390,8 @@ class LearningMixin:
             self.mode_on_since[area_id] = time.time()
         elif mode == MODE_IDLE:
             self.mode_on_since.pop(area_id, None)
+        if _prev_mode == MODE_HEATING and mode != MODE_HEATING:
+            self._heat_stopped_at[area_id] = time.time()
         if mode == MODE_IDLE and any(
             get_setback_auto_off(room["devices"], eid) and runs_by_itself(self.hass, eid, self._reports_idle)
             for eid in {*setback_eids, *(compressor_held or ())}
